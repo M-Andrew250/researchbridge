@@ -1315,14 +1315,95 @@ a.auth-welcome:hover {
    6. HERO SECTION
    ─────────────────────────────────────────────────────────────────────── */
 
+/* Light, airy hero: soft off-white base, slowly drifting pastel
+   colour blobs, a faint network graph (canvas), and a floating
+   product-preview card stack on the right. Theme-aware through the
+   --heading/--muted/--surface variables, so dark mode just works. */
 #hero {
+  --hero-base-1: #F7FAFE;
+  --hero-base-2: #EEF5FC;
+  --hero-blob-1: rgba(59, 158, 232, 0.30);   /* sky */
+  --hero-blob-2: rgba(45, 212, 191, 0.22);   /* soft teal */
+  --hero-blob-3: rgba(139, 152, 255, 0.20);  /* periwinkle */
+  --hero-card-bg: rgba(255, 255, 255, 0.78);
+  --hero-card-border: rgba(200, 217, 239, 0.9);
+  --hero-card-shadow: 0 24px 60px -20px rgba(10, 31, 68, 0.22);
+
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, var(--navy) 0%, #0d2d5e 60%, #163a75 100%);
+  background: linear-gradient(160deg, var(--hero-base-1) 0%, var(--hero-base-2) 100%);
   min-height: 91vh;
   display: flex;
   align-items: center;
-  padding: 80px 5% 130px;
+  justify-content: space-between;
+  gap: 3rem;
+  padding: 80px 5% 150px;
+}
+
+[data-theme="dark"] #hero {
+  --hero-base-1: #0c1528;
+  --hero-base-2: #111d36;
+  --hero-blob-1: rgba(59, 158, 232, 0.22);
+  --hero-blob-2: rgba(45, 212, 191, 0.12);
+  --hero-blob-3: rgba(139, 152, 255, 0.14);
+  --hero-card-bg: rgba(16, 26, 48, 0.78);
+  --hero-card-border: rgba(42, 59, 92, 0.9);
+  --hero-card-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.6);
+}
+
+/* ── DRIFTING COLOUR BLOBS ── */
+.hero-blob {
+  position: absolute;
+  z-index: 0;
+  border-radius: 50%;
+  filter: blur(70px);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.hero-blob-1 {
+  width: 520px;
+  height: 520px;
+  top: -140px;
+  right: 8%;
+  background: var(--hero-blob-1);
+  animation: heroBlobDrift1 22s ease-in-out infinite alternate;
+}
+
+.hero-blob-2 {
+  width: 440px;
+  height: 440px;
+  bottom: -120px;
+  left: -80px;
+  background: var(--hero-blob-2);
+  animation: heroBlobDrift2 26s ease-in-out infinite alternate;
+}
+
+.hero-blob-3 {
+  width: 360px;
+  height: 360px;
+  top: 30%;
+  left: 38%;
+  background: var(--hero-blob-3);
+  animation: heroBlobDrift3 30s ease-in-out infinite alternate;
+}
+
+@keyframes heroBlobDrift1 {
+  to { transform: translate(-120px, 90px) scale(1.12); }
+}
+@keyframes heroBlobDrift2 {
+  to { transform: translate(140px, -70px) scale(1.08); }
+}
+@keyframes heroBlobDrift3 {
+  to { transform: translate(-90px, -60px) scale(0.9); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-blob,
+  .hero-card,
+  .hero-chip {
+    animation: none !important;
+  }
 }
 
 /* ANIMATED NETWORK-GRAPH BACKGROUND */
@@ -1342,33 +1423,20 @@ a.auth-welcome:hover {
   }
 }
 
-/* DARK OVERLAY — keeps hero text/marquee legible over the animation */
-#hero::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    135deg,
-    rgba(10, 31, 68, 0.88) 0%,
-    rgba(13, 45, 94, 0.82) 50%,
-    rgba(22, 58, 117, 0.78) 100%
-  );
-  z-index: 1;
-}
-
 .hero-content {
   position: relative;
   z-index: 2;
   max-width: 640px;
+  flex: 1 1 0;
 }
 
 .hero-eyebrow {
   display: inline-block;
-  background: rgba(59, 158, 232, 0.15);
-  border: 1px solid rgba(59, 158, 232, 0.3);
+  background: rgba(59, 158, 232, 0.1);
+  border: 1px solid rgba(59, 158, 232, 0.28);
   border-radius: 20px;
   padding: 0.35rem 1rem;
-  color: var(--sky);
+  color: var(--royal);
   font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -1376,21 +1444,214 @@ a.auth-welcome:hover {
   margin-bottom: 1.4rem;
 }
 
+[data-theme="dark"] .hero-eyebrow {
+  color: var(--sky);
+}
+
 #hero h1 {
-  color: var(--on-dark);
+  color: var(--heading);
   margin-bottom: 1.2rem;
 }
 
 #hero h1 em {
   font-style: normal;
-  color: var(--sky);
+  background: linear-gradient(100deg, var(--royal) 0%, var(--sky) 55%, #2dd4bf 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+[data-theme="dark"] #hero h1 em {
+  background-image: linear-gradient(100deg, #6cb8f0 0%, var(--sky) 45%, #2dd4bf 100%);
 }
 
 .hero-sub {
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--muted);
   font-size: 1.05rem;
   margin-bottom: 2.2rem;
   max-width: 520px;
+}
+
+/* Outline buttons were styled for a dark background — on the light
+   hero they need dark text and a visible border. */
+#hero .btn-outline {
+  color: var(--heading);
+  border-color: var(--border);
+  background: rgba(255, 255, 255, 0.55);
+}
+
+[data-theme="dark"] #hero .btn-outline {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+#hero .btn-outline:hover {
+  border-color: var(--sky);
+  background: rgba(59, 158, 232, 0.1);
+}
+
+#hero .btn-primary {
+  box-shadow: 0 10px 24px -10px rgba(59, 158, 232, 0.8);
+}
+
+/* ── FLOATING PRODUCT PREVIEW (right side, decorative) ── */
+.hero-visual {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 420px;
+  height: 440px;
+}
+
+.hero-card,
+.hero-chip {
+  position: absolute;
+  background: var(--hero-card-bg);
+  border: 1px solid var(--hero-card-border);
+  box-shadow: var(--hero-card-shadow);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.hero-card {
+  border-radius: 18px;
+  padding: 1.25rem 1.4rem;
+}
+
+.hero-card-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.9rem;
+}
+
+/* Card 1 — survey responses bar chart */
+.hero-card-chart {
+  top: 0;
+  left: 0;
+  width: 300px;
+  animation: heroFloat 7s ease-in-out infinite;
+}
+
+.hero-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 120px;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--hero-card-border);
+}
+
+.hero-bars span {
+  flex: 1;
+  border-radius: 6px 6px 3px 3px;
+  background: linear-gradient(to top, var(--royal), var(--sky));
+  transform-origin: bottom;
+  animation: heroBarGrow 1.1s cubic-bezier(.2,.8,.2,1) both;
+}
+
+.hero-bars span:nth-child(2n) {
+  background: linear-gradient(to top, #14b8a6, #5eead4);
+}
+
+.hero-bars span:nth-child(1) { height: 45%; animation-delay: .10s; }
+.hero-bars span:nth-child(2) { height: 70%; animation-delay: .18s; }
+.hero-bars span:nth-child(3) { height: 55%; animation-delay: .26s; }
+.hero-bars span:nth-child(4) { height: 88%; animation-delay: .34s; }
+.hero-bars span:nth-child(5) { height: 64%; animation-delay: .42s; }
+.hero-bars span:nth-child(6) { height: 96%; animation-delay: .50s; }
+
+.hero-card-foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.6rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.hero-card-foot strong {
+  color: var(--heading);
+}
+
+/* Card 2 — course progress ring */
+.hero-card-progress {
+  right: 0;
+  top: 232px;
+  width: 280px;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  animation: heroFloat 8s ease-in-out -2.5s infinite;
+}
+
+.hero-ring {
+  --p: 72;
+  flex-shrink: 0;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, var(--hero-card-bg-solid, var(--surface)) 76%, transparent 78%),
+    conic-gradient(var(--sky) calc(var(--p) * 1%), var(--hero-card-border) 0);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--heading);
+}
+
+.hero-progress-text strong {
+  display: block;
+  color: var(--heading);
+  font-size: 0.92rem;
+  margin-bottom: 0.15rem;
+}
+
+.hero-progress-text span {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+/* Chip — certificate earned */
+.hero-chip {
+  left: 30px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem 1.1rem 0.65rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--heading);
+  animation: heroFloat 6s ease-in-out -1s infinite;
+}
+
+.hero-chip-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #14b8a6, #2dd4bf);
+  color: #fff;
+  font-size: 0.9rem;
+}
+
+@keyframes heroFloat {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-12px); }
+}
+
+@keyframes heroBarGrow {
+  from { transform: scaleY(0); }
+  to   { transform: scaleY(1); }
+}
+
+@media (max-width: 1080px) {
+  .hero-visual {
+    display: none;
+  }
 }
 
 .hero-buttons {
@@ -1411,12 +1672,16 @@ a.auth-welcome:hover {
   font-family: 'Playfair Display', serif;
   font-size: 2rem;
   font-weight: 700;
+  color: var(--royal);
+}
+
+[data-theme="dark"] .stat-num {
   color: var(--sky);
 }
 
 .stat-label {
   font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--muted);
   letter-spacing: 0.04em;
 }
 
@@ -1430,8 +1695,10 @@ a.auth-welcome:hover {
   overflow-x: hidden;
   overflow-y: visible;
   padding: 1.1rem 0 3rem;
-  background: linear-gradient(to top, rgba(6, 20, 46, 0.75), rgba(6, 20, 46, 0.1));
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--hero-card-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid var(--hero-card-border);
 }
 
 .hero-course-track {
@@ -1468,7 +1735,7 @@ a.auth-welcome:hover {
 }
 
 .hero-course-logo:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(59, 158, 232, 0.1);
   transform: scale(1.22);
   z-index: 5;
 }
@@ -1482,7 +1749,7 @@ a.auth-welcome:hover {
 }
 
 .hero-course-logo-label {
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--heading);
   font-size: 0.88rem;
   font-weight: 600;
   white-space: nowrap;
