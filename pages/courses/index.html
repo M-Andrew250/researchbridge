@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>
+    // Applied before any CSS renders, so the page never flashes the
+    // wrong theme on load. The click handler that sets this value
+    // lives in js/main.js — this is only the "read it back" half.
+    (function () {
+      if (localStorage.getItem('rbc-theme') === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="description" content="Browse all ResearchBridge short courses — Excel, Python, Stata, SPSS, R, NVivo, Power BI and KoBoToolbox. Learn online at your own pace or in person in Kigali, with a certificate on completion." />
+  <title>All Courses | ResearchBridge Consulting</title>
+
+  <!-- Social sharing preview (Open Graph / Twitter) for the live site. -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="ResearchBridge Consulting" />
+  <meta property="og:title" content="All Courses | ResearchBridge Consulting" />
+  <meta property="og:description" content="Browse all ResearchBridge short courses — Excel, Python, Stata, SPSS, R, NVivo, Power BI and KoBoToolbox. Online or in person in Kigali, certificate included." />
+  <meta property="og:url" content="https://researchbridgeconsulting.com/pages/courses/" />
+  <meta property="og:image" content="https://researchbridgeconsulting.com/images/ResearchBridge%20Banner.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="All Courses | ResearchBridge Consulting" />
+  <meta name="twitter:description" content="Browse all ResearchBridge short courses — Excel, Python, Stata, SPSS, R, NVivo, Power BI and KoBoToolbox. Online or in person in Kigali, certificate included." />
+  <meta name="twitter:image" content="https://researchbridgeconsulting.com/images/ResearchBridge%20Banner.png" />
+
+  <link rel="stylesheet" href="../../css/style.css" />
+  <link rel="stylesheet" href="../../css/courses-catalog.css" />
+  <link rel="icon" type="image/png" href="../../images/logo.png" />
+</head>
+<body>
+
+<!-- SCROLL PROGRESS -->
+<div class="progress-bar" id="progressBar"></div>
+
+  <!-- NAVBAR -->
+  <nav id="navbar">
+    <a href="../../" class="logo">
+            <img src="../../images/logo.png" alt="ResearchBridge Consulting" class="logo-img" />
+            <span class="logo-text">Research<span>Bridge</span></span>
+    </a>
+
+    <!-- HAMBURGER BUTTON -->
+    <button class="nav-hamburger" id="navHamburger" aria-label="Toggle menu">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+
+    <ul class="nav-links" id="navLinks">
+      <li><a href="../about">About</a></li>
+
+      <li class="nav-dropdown-item">
+        <a href="../../#services" class="nav-dropdown-trigger">
+          Services <span class="dropdown-arrow">›</span>
+        </a>
+        <div class="nav-dropdown">
+          <a href="../../pages/thesis-editing">
+            <span class="icon-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span> Thesis Editing &amp; Proofreading
+          </a>
+          <a href="../../pages/data-analysis">
+            <span class="icon-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="19" y1="20" x2="19" y2="15"/></svg></span> Data Collection &amp; Analysis
+          </a>
+          <a href="../../pages/research-design">
+            <span class="icon-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6.5L4.5 18a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L15 8.5V2"/><path d="M8.5 2h7"/><path d="M6.5 14h11"/></svg></span> Research Project Design
+          </a>
+          <a href="../../pages/capacity-building">
+            <span class="icon-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c0 1.5 2.5 3 6 3s6-1.5 6-3v-5"/><path d="M22 10v6"/></svg></span> Capacity Building &amp; Training
+          </a>
+        </div>
+      </li>
+
+      <li><a href="./" aria-current="page">Courses</a></li>
+
+      <li><a href="../contact">Contact Us</a></li>
+      <li class="nav-mobile-auth">
+        <div class="nav-mobile-auth-loggedout">
+          <a href="../../pages/login">Log In</a>
+          <a href="../../pages/signup" class="nav-mobile-signup">Sign Up</a>
+        </div>
+        <div class="nav-mobile-auth-loggedin" style="display:none;">
+          <a href="../../pages/dashboard"><span class="icon-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="19" y1="20" x2="19" y2="15"/></svg></span> Dashboard</a>
+          <a href="../../pages/profile"><span>👤</span> Profile</a>
+          <a href="#" class="nav-mobile-logout"><span>🚪</span> Log Out</a>
+        </div>
+      </li>
+
+    </ul>
+
+    <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode">
+      <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+    </button>
+    <div class="nav-auth" id="navAuth">
+      <!-- Logged out state -->
+      <div class="auth-logged-out" id="authLoggedOut">
+          <a href="../../pages/login" class="auth-btn-login">Log In</a>
+          <a href="../../pages/signup" class="auth-btn-signup">Sign Up</a>
+      </div>
+      <!-- Logged in state -->
+      <div class="auth-logged-in account-dropdown" id="authLoggedIn" style="display:none;">
+          <button type="button" class="account-trigger" id="accountTrigger">
+              <span id="authWelcome">Logged in as User</span>
+              <span class="dropdown-arrow">›</span>
+          </button>
+          <div class="nav-dropdown" id="accountMenu">
+              <a href="../../pages/dashboard"><span class="icon-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="19" y1="20" x2="19" y2="15"/></svg></span> Dashboard</a>
+              <a href="../../pages/profile"><span>👤</span> Profile</a>
+              <a href="#" id="authLogout"><span>🚪</span> Log Out</a>
+          </div>
+      </div>
+    </div>
+
+  </nav>
+
+
+  <!-- HEADER -->
+  <header class="catalog-header">
+    <div class="catalog-header-inner">
+      <nav class="catalog-breadcrumb" aria-label="Breadcrumb">
+        <a href="../../">Home</a>
+        <span aria-hidden="true">›</span>
+        <span>Courses</span>
+      </nav>
+      <h1>All courses</h1>
+      <p>Practical, hands-on short courses in the tools researchers and analysts
+      use every day. Learn online at your own pace, or join an in-person class in Kigali.</p>
+      <div class="catalog-highlights">
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.48 12.89 17 22l-5-3-5 3 1.52-9.11"/></svg> Certificate on completion</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg> Online, self-paced</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg> In person in Kigali</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg> Beginner to advanced</span>
+      </div>
+    </div>
+  </header>
+
+
+  <!-- CATALOG -->
+  <main class="catalog">
+
+    <div class="catalog-toolbar">
+      <label class="catalog-search">
+        <span class="visually-hidden" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);">Search courses</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" id="catalogSearch" placeholder="Search for a course or tool" autocomplete="off" />
+      </label>
+      <label class="catalog-sort">
+        Sort by
+        <select id="catalogSort">
+          <option value="featured">Featured</option>
+          <option value="shortest">Shortest first</option>
+          <option value="longest">Longest first</option>
+          <option value="az">Title: A–Z</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="catalog-chips" id="catalogChips" role="group" aria-label="Filter by category"></div>
+
+    <p class="catalog-count" id="catalogCount" aria-live="polite"></p>
+
+    <div class="catalog-grid" id="catalogGrid"></div>
+
+    <div class="catalog-empty" id="catalogEmpty" hidden>
+      <h2>No courses match your search</h2>
+      <p>Try a different keyword, or browse all categories.</p>
+      <button type="button" id="catalogReset">Show all courses</button>
+    </div>
+
+    <noscript>
+      <ul>
+        <li><a href="excel">Excel for Professionals</a></li>
+        <li><a href="python">Python for Data Science</a></li>
+        <li><a href="stata">Stata for Econometrics &amp; Research</a></li>
+        <li><a href="spss">SPSS for Statistical Analysis</a></li>
+        <li><a href="r">R for Statistical Computing</a></li>
+        <li><a href="nvivo">NVivo for Qualitative Research</a></li>
+        <li><a href="powerbi">Power BI for Data Visualization</a></li>
+        <li><a href="kobo">KoBoToolbox for Survey &amp; Data Collection</a></li>
+      </ul>
+    </noscript>
+
+    <section class="catalog-help" aria-labelledby="catalogHelpTitle">
+      <div>
+        <h2 id="catalogHelpTitle">Not sure which course fits you?</h2>
+        <p>Tell us about your research or job, and we'll recommend where to start.
+        We also run group training for organisations.</p>
+      </div>
+      <div class="catalog-help-actions">
+        <a href="../contact" class="cc-btn cc-btn-ghost">Contact us</a>
+        <a href="../capacity-building" class="cc-btn cc-btn-primary">Training for teams</a>
+      </div>
+    </section>
+
+  </main>
+
+
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a href="../../" class="logo">
+          <img src="../../images/logo.png" alt="ResearchBridge Consulting" class="logo-img" />
+          <span class="logo-text">Research<span>Bridge</span></span>
+        </a>
+        <p>Empowering individuals and institutions through
+        research excellence and data skills training.</p>
+        <div class="footer-social">
+          <a href="https://www.facebook.com/researchbridgeconsulting/" target="_blank" rel="noopener" class="social-icon" aria-label="Facebook">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/></svg>
+          </a>
+          <a href="https://www.instagram.com/researchbridgeconsulting/" target="_blank" rel="noopener" class="social-icon" aria-label="Instagram">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg>
+          </a>
+          <a href="https://www.linkedin.com/company/researchbridge-consulting-ltd/" target="_blank" rel="noopener" class="social-icon" aria-label="LinkedIn">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.850 3.37-1.850 3.601 0 4.267 2.370 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+          </a>
+          <a href="https://www.youtube.com/@ResearchBridgeconsulting" target="_blank" rel="noopener" class="social-icon" aria-label="YouTube">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.070 0 12 0 12s0 3.930.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.930 24 12 24 12s0-3.930-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+          </a>
+        </div>
+      </div>
+      <div class="footer-links">
+        <p class="footer-heading">Quick Links</p>
+        <ul>
+          <li><a href="../about">About</a></li>
+          <li><a href="../../#services">Services</a></li>
+          <li><a href="./">Courses</a></li>
+          <li><a href="../contact">Contact</a></li>
+        </ul>
+      </div>
+      <div class="footer-links">
+        <p class="footer-heading">Contact</p>
+        <ul>
+          <li><a href="mailto:info@researchbridgeconsulting.com">Email Us</a></li>
+          <li><a href="https://wa.me/250781878576" target="_blank" rel="noopener">WhatsApp Us</a></li>
+          <li><span>Kigali, Rwanda</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>&copy; <span id="copyrightYear">2025</span> ResearchBridge Consulting. All rights reserved.</p>
+      <a href="#">Back to top ↑</a>
+    </div>
+  </footer>
+
+  <script src="../../js/main.js"></script>
+
+  <script>
+    // ── COURSE CATALOG ──
+    // Course facts below are copied from each course page in this
+    // folder (title, level, duration, modules, instructor). Update both
+    // places together when a course changes.
+    const COURSES = [
+      { slug: 'excel', title: 'Excel for Professionals', category: 'Data Analysis',
+        icon: 'excel.png', tint: ['#D8F0E2', '#A9DDBE'], weeks: 2,
+        instructor: 'Data Analyst & Excel Specialist',
+        summary: 'Learn Excel from the ground up — spreadsheets, formulas, pivot tables and dynamic dashboards.',
+        modules: ['Excel Foundations', 'Formulas & Functions', 'Data Cleaning & Management', 'Pivot Tables & Charts', 'Dashboards & Reporting'],
+        keywords: 'spreadsheet pivot dashboard microsoft' },
+      { slug: 'python', title: 'Python for Data Science', category: 'Programming',
+        icon: 'python-logo.svg', tint: ['#DCE8F5', '#FFF1B8'], weeks: 6,
+        instructor: 'Data Scientist & Python Specialist',
+        summary: 'Programming, data analysis, visualisation and machine learning fundamentals with Python.',
+        modules: ['Python Foundations', 'Data Handling with Pandas', 'Data Visualisation', 'Statistical Analysis', 'Automation & APIs', 'Introduction to Machine Learning'],
+        keywords: 'pandas machine learning coding' },
+      { slug: 'stata', title: 'Stata for Econometrics & Research', category: 'Statistics',
+        icon: 'stata-logo.png', tint: ['#DCE7F2', '#B5CDE6'], weeks: 5,
+        instructor: 'Econometrician & Stata Specialist',
+        summary: 'Econometric analysis, regression modelling and research data management — the tool of choice for economists.',
+        modules: ['Stata Foundations', 'Data Management', 'Descriptive Statistics & Graphics', 'Regression Analysis', 'Panel Data & Advanced Models'],
+        keywords: 'econometrics regression panel economics' },
+      { slug: 'spss', title: 'SPSS for Statistical Analysis', category: 'Statistics',
+        icon: 'spss-logo.png', tint: ['#E0E7FF', '#BFCBF5'], weeks: 4,
+        instructor: 'Statistician & SPSS Specialist',
+        summary: 'Data management, hypothesis testing and research reporting with IBM SPSS.',
+        modules: ['SPSS Foundations', 'Data Cleaning & Transformation', 'Descriptive Statistics & Charts', 'Inferential Statistics', 'Regression & Advanced Tests'],
+        keywords: 'ibm hypothesis testing statistics' },
+      { slug: 'r', title: 'R for Statistical Computing', category: 'Programming',
+        icon: 'r-logo.svg', tint: ['#DDE7F7', '#B9CCEE'], weeks: 5,
+        instructor: 'Statistician & R Specialist',
+        summary: 'Data analysis, visualisation and reproducible research workflows in R.',
+        modules: ['R Foundations', 'Data Wrangling with tidyverse', 'Data Visualisation with ggplot2', 'Statistical Analysis', 'Reproducible Research with R Markdown'],
+        keywords: 'tidyverse ggplot rstudio markdown statistics coding' },
+      { slug: 'nvivo', title: 'NVivo for Qualitative Research', category: 'Qualitative Research',
+        icon: 'nvivo-logo.jpg', tint: ['#DDF3EF', '#B4E3DA'], weeks: 4,
+        instructor: 'Qualitative Researcher & NVivo Specialist',
+        summary: 'Coding, thematic analysis and organising qualitative data for your thesis or research project.',
+        modules: ['NVivo Foundations', 'Coding & Node Management', 'Qualitative Analysis Approaches', 'Queries & Exploration', 'Visualisation & Reporting'],
+        keywords: 'interviews thematic coding thesis' },
+      { slug: 'powerbi', title: 'Power BI for Data Visualization', category: 'Data Visualisation',
+        icon: 'powerbi-logo.svg', tint: ['#FFF4C7', '#FCDD7A'], weeks: 4,
+        instructor: 'Business Intelligence & Power BI Specialist',
+        summary: 'Build interactive dashboards and business intelligence reports with Power BI.',
+        modules: ['Power BI Foundations', 'Data Transformation with Power Query', 'Data Modelling & Relationships', 'Dashboard Design & Visualisations', 'Publishing & Sharing'],
+        keywords: 'dashboard bi reports microsoft visualization' },
+      { slug: 'kobo', title: 'KoBoToolbox for Survey & Data Collection', category: 'Data Collection',
+        icon: 'kobo-logo.png', tint: ['#E3EEF8', '#C3D8EE'], weeks: 3,
+        instructor: 'Field Research & KoBoToolbox Specialist',
+        summary: 'Design surveys, collect field data and manage research or M&E data with KoBoToolbox.',
+        modules: ['KoBoToolbox Foundations', 'Advanced Form Design', 'Deployment & Field Data Collection', 'Data Management & Export'],
+        keywords: 'kobo survey field monitoring evaluation odk forms' },
+    ];
+
+    const CATEGORIES = ['All', ...new Set(COURSES.map(c => c.category))];
+
+    const ICONS = {
+      check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+      calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+      online: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+    };
+
+    const esc = (s) => String(s).replace(/[&<>"']/g, ch => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+    ));
+
+    const grid = document.getElementById('catalogGrid');
+    const countEl = document.getElementById('catalogCount');
+    const emptyEl = document.getElementById('catalogEmpty');
+    const searchEl = document.getElementById('catalogSearch');
+    const sortEl = document.getElementById('catalogSort');
+    const chipsEl = document.getElementById('catalogChips');
+
+    const state = { category: 'All', query: '', sort: 'featured' };
+
+    function cardHtml(c) {
+      const weeks = `${c.weeks} week${c.weeks === 1 ? '' : 's'}`;
+      return `
+        <article class="cc" data-slug="${c.slug}" style="--cc-tint:${c.tint[0]};--cc-tint-2:${c.tint[1]};">
+          <div class="cc-thumb" aria-hidden="true">
+            <div class="cc-thumb-bg"></div>
+            <span class="cc-category">${esc(c.category)}</span>
+            <div class="cc-logo"><img src="../../images/${c.icon}" alt="" loading="lazy" /></div>
+          </div>
+          <div class="cc-body">
+            <h2 class="cc-title"><a href="${c.slug}">${esc(c.title)}</a></h2>
+            <p class="cc-instructor">${esc(c.instructor)}</p>
+            <div class="cc-meta">
+              <span>${weeks}</span>
+              <span>${c.modules.length} modules</span>
+              <span>All levels</span>
+            </div>
+            <div class="cc-next is-loading" data-next>&nbsp;</div>
+            <div class="cc-badges">
+              <span class="cc-badge cc-badge-cert">Certificate</span>
+              <span class="cc-badge cc-badge-mode">Online</span>
+              <span class="cc-badge cc-badge-mode">In-person</span>
+            </div>
+          </div>
+
+          <div class="cc-pop" role="group" aria-label="${esc(c.title)} details">
+            <h3>${esc(c.title)}</h3>
+            <p class="cc-pop-meta"><strong>Certificate</strong>${weeks} · ${c.modules.length} modules · Beginner – Advanced</p>
+            <p>${esc(c.summary)}</p>
+            <p class="cc-pop-label">What you'll learn</p>
+            <ul>${c.modules.slice(0, 4).map(m => `<li>${ICONS.check}<span>${esc(m)}</span></li>`).join('')}</ul>
+            <div class="cc-pop-actions">
+              <a href="../enrol?course=${c.slug}" class="cc-btn cc-btn-primary">Enrol now</a>
+              <a href="${c.slug}" class="cc-btn cc-btn-ghost" tabindex="-1">Details</a>
+            </div>
+          </div>
+        </article>`;
+    }
+
+    function renderChips() {
+      chipsEl.innerHTML = CATEGORIES.map(cat => {
+        const n = cat === 'All' ? COURSES.length : COURSES.filter(c => c.category === cat).length;
+        return `<button type="button" class="catalog-chip" data-cat="${esc(cat)}" aria-pressed="${cat === state.category}">${esc(cat)} (${n})</button>`;
+      }).join('');
+    }
+
+    function visibleCourses() {
+      const q = state.query.trim().toLowerCase();
+      let list = COURSES.filter(c =>
+        (state.category === 'All' || c.category === state.category) &&
+        (!q || [c.title, c.category, c.summary, c.keywords, c.modules.join(' ')].join(' ').toLowerCase().includes(q))
+      );
+      if (state.sort === 'shortest') list = [...list].sort((a, b) => a.weeks - b.weeks);
+      if (state.sort === 'longest') list = [...list].sort((a, b) => b.weeks - a.weeks);
+      if (state.sort === 'az') list = [...list].sort((a, b) => a.title.localeCompare(b.title));
+      return list;
+    }
+
+    function render() {
+      const list = visibleCourses();
+      grid.innerHTML = list.map(cardHtml).join('');
+      countEl.textContent = `${list.length} course${list.length === 1 ? '' : 's'}` +
+        (state.category !== 'All' ? ` in ${state.category}` : '') +
+        (state.query.trim() ? ` matching “${state.query.trim()}”` : '');
+      emptyEl.hidden = list.length > 0;
+      grid.hidden = list.length === 0;
+      placePopovers();
+      list.forEach(c => fillNextWorkshop(c.slug));
+    }
+
+    // ── NEXT IN-PERSON DATE ──
+    // One request per course, cached so filtering and sorting don't
+    // refetch. Uses the same public endpoint as the homepage cards.
+    const workshopCache = {};
+
+    function nextWorkshop(slug) {
+      if (!workshopCache[slug]) {
+        workshopCache[slug] = fetch(`${window.rbcApiBaseUrl}/api/workshops?course=${encodeURIComponent(slug)}`)
+          .then(res => (res.ok ? res.json() : []))
+          .then(list => (Array.isArray(list) ? list[0] || null : null))
+          .catch(() => null);
+      }
+      return workshopCache[slug];
+    }
+
+    async function fillNextWorkshop(slug) {
+      const next = await nextWorkshop(slug);
+      const el = grid.querySelector(`.cc[data-slug="${slug}"] [data-next]`);
+      if (!el) return;
+      el.classList.remove('is-loading');
+      if (next) {
+        const date = new Date(next.start_date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+        el.innerHTML = `${ICONS.calendar}<span>Next in-person: ${esc(date)}</span>`;
+      } else {
+        el.innerHTML = `${ICONS.online}<span>Online · start anytime</span>`;
+      }
+    }
+
+    // ── POPOVER SIDE ──
+    // Open the popover on whichever side of the card has room. Done up
+    // front (not on hover) because a hidden popover still takes up
+    // space, and one hanging off the right edge would make the whole
+    // page scroll sideways.
+    function placePopovers() {
+      grid.querySelectorAll('.cc').forEach(card => {
+        const rect = card.getBoundingClientRect();
+        card.classList.toggle('pop-left', rect.right + 370 > document.documentElement.clientWidth);
+      });
+    }
+
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(placePopovers, 100);
+    });
+
+    // ── CONTROLS ──
+    chipsEl.addEventListener('click', (e) => {
+      const chip = e.target.closest('.catalog-chip');
+      if (!chip) return;
+      state.category = chip.dataset.cat;
+      renderChips();
+      render();
+    });
+
+    searchEl.addEventListener('input', () => {
+      state.query = searchEl.value;
+      render();
+    });
+
+    sortEl.addEventListener('change', () => {
+      state.sort = sortEl.value;
+      render();
+    });
+
+    document.getElementById('catalogReset').addEventListener('click', () => {
+      state.category = 'All';
+      state.query = '';
+      searchEl.value = '';
+      renderChips();
+      render();
+      searchEl.focus();
+    });
+
+    renderChips();
+    render();
+  </script>
+
+
+<!-- WHATSAPP BUTTON -->
+<a href="https://wa.me/250781878576?text=Hello%20ResearchBridge%2C%20I%20would%20like%20to%20know%20more%20about%20your%20courses."
+   class="whatsapp-btn"
+   target="_blank"
+   rel="noopener"
+   title="Chat with us on WhatsApp">
+  <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+</a>
+
+</body>
+</html>

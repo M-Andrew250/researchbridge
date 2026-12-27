@@ -29,6 +29,9 @@
 /pages/thesis-editing.html           /pages/thesis-editing                 301
 /pages/thesis-request.html           /pages/thesis-request                 301
 /pages/verify-certificate.html       /pages/verify-certificate             301
+# The courses catalog is a folder index, so it must end in a slash for
+# its relative links to work.
+/pages/courses                       /pages/courses/                       301
 /pages/courses/excel.html            /pages/courses/excel                  301
 /pages/courses/kobo.html             /pages/courses/kobo                   301
 /pages/courses/nvivo.html            /pages/courses/nvivo                  301

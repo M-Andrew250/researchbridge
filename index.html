@@ -79,92 +79,7 @@
             </li>
 
             <!-- COURSES DROPDOWN -->
-            <li class="nav-dropdown-item">
-                <a href="#courses" class="nav-dropdown-trigger">
-                Courses <span class="dropdown-arrow">›</span>
-                </a>
-                <div class="nav-dropdown" id="navCoursesDropdown">
-                    <div class="nav-course-item" data-slug="excel">
-                        <a href="pages/courses/excel" class="nav-course-row">
-                            <span><img src="images/excel.png" alt="" class="icon-img" /></span> Excel for Professionals
-                        </a>
-                        <div class="nav-course-panel">
-                            <div class="course-hover-training" data-training></div>
-                            <a href="#" class="course-hover-online-btn" data-online-cta>Take Online Course →</a>
-                        </div>
-                    </div>
-
-                    <div class="nav-course-item" data-slug="python">
-                        <a href="pages/courses/python" class="nav-course-row">
-                            <span><img src="images/python-logo.svg" alt="" class="icon-img" /></span> Python for Data Science
-                        </a>
-                        <div class="nav-course-panel">
-                            <div class="course-hover-training" data-training></div>
-                            <a href="#" class="course-hover-online-btn" data-online-cta>Take Online Course →</a>
-                        </div>
-                    </div>
-
-                    <div class="nav-course-item" data-slug="stata">
-                        <a href="pages/courses/stata" class="nav-course-row">
-                            <span><img src="images/stata-logo.png" alt="" class="icon-img" /></span> Stata for Econometrics
-                        </a>
-                        <div class="nav-course-panel">
-                            <div class="course-hover-training" data-training></div>
-                            <a href="#" class="course-hover-online-btn" data-online-cta>Take Online Course →</a>
-                        </div>
-                    </div>
-
-                    <div class="nav-course-item" data-slug="spss">
-                        <a href="pages/courses/spss" class="nav-course-row">
-                            <span><img src="images/spss-logo.png" alt="" class="icon-img" /></span> SPSS for Statistical Analysis
-                        </a>
-                        <div class="nav-course-panel">
-                            <div class="course-hover-training" data-training></div>
-                            <a href="#" class="course-hover-online-btn" data-online-cta>Take Online Course →</a>
-                        </div>
-                    </div>
-
-                    <div class="nav-course-item" data-slug="r">
-                        <a href="pages/courses/r" class="nav-course-row">
-                            <span><img src="images/r-logo.svg" alt="" class="icon-img" /></span> R for Statistical Computing
-                        </a>
-                        <div class="nav-course-panel">
-                            <div class="course-hover-training" data-training></div>
-                            <a href="#" class="course-hover-online-btn" data-online-cta>Take Online Course →</a>
-                        </div>
-                    </div>
-
-                    <div class="nav-course-item" data-slug="nvivo">
-                        <a href="pages/courses/nvivo" class="nav-course-row">
-                            <span><img src="images/nvivo-logo.jpg" alt="" class="icon-img" /></span> NVivo for Qualitative Research
-                        </a>
-                        <div class="nav-course-panel">
-                            <div class="course-hover-training" data-training></div>
-                            <a href="#" class="course-hover-online-btn" data-online-cta>Take Online Course →</a>
-                        </div>
-                    </div>
-
-                    <div class="nav-course-item" data-slug="powerbi">
-                        <a href="pages/courses/powerbi" class="nav-course-row">
-                            <span><img src="images/powerbi-logo.svg" alt="" class="icon-img" /></span> Power BI for Data Visualization
-                        </a>
-                        <div class="nav-course-panel">
-                            <div class="course-hover-training" data-training></div>
-                            <a href="#" class="course-hover-online-btn" data-online-cta>Take Online Course →</a>
-                        </div>
-                    </div>
-
-                    <div class="nav-course-item" data-slug="kobo">
-                        <a href="pages/courses/kobo" class="nav-course-row">
-                            <span><img src="images/kobo-logo.png" alt="" class="icon-img" /></span> KoBoToolbox for Data Collection
-                        </a>
-                        <div class="nav-course-panel">
-                            <div class="course-hover-training" data-training></div>
-                            <a href="#" class="course-hover-online-btn" data-online-cta>Take Online Course →</a>
-                        </div>
-                    </div>
-                </div>
-            </li>
+            <li><a href="pages/courses/">Courses</a></li>
 
             <li><a href="pages/contact">Contact Us</a></li>
       <li class="nav-mobile-auth">
@@ -609,6 +524,10 @@
             </a>
         </div>
 
+        <div style="text-align:center; margin-top:2.2rem;">
+            <a href="pages/courses/" class="btn-primary">Browse all courses →</a>
+        </div>
+
     </section>
 
 
@@ -645,7 +564,7 @@
                 <ul>
                     <li><a href="pages/about">About</a></li>
                     <li><a href="#services">Services</a></li>
-                    <li><a href="#courses">Courses</a></li>
+                    <li><a href="pages/courses/">Courses</a></li>
                     <li><a href="pages/contact">Contact</a></li>
                 </ul>
             </div>
@@ -656,7 +575,7 @@
                     <li><a href="#services">Thesis Editing</a></li>
                     <li><a href="#services">Data Analysis</a></li>
                     <li><a href="#services">Research Design</a></li>
-                    <li><a href="#courses">Short Courses</a></li>
+                    <li><a href="pages/courses/">Short Courses</a></li>
                 </ul>
             </div>
 
@@ -895,7 +814,8 @@
 
         document.getElementById('onlinePromoCta').addEventListener('click', (e) => {
           e.preventDefault();
-          goTo('#courses', '../#courses');
+          // Browsing the catalog needs no login, so go straight there.
+          window.location.href = 'pages/courses/';
         });
       })();
     </script>
@@ -983,12 +903,6 @@
             cards.forEach(c => c.classList.remove('active'));
           }
         });
-
-        // ── NAVBAR "COURSES" DROPDOWN ROWS ──
-        // Hover-only (see the mobile CSS override) — the row underneath
-        // stays a plain link to the course page, so tapping on touch
-        // devices still works exactly as before.
-        document.querySelectorAll('.nav-course-item').forEach(wireCourseActions);
       })();
     </script>
 
