@@ -1,8 +1,8 @@
 # ResearchBridge Consulting — Architecture & Structure
 
 This document explains how the whole system fits together: the static
-frontend, the Express API, the Supabase database, authentication, and
-the email system. It's meant to get a new coworker from zero to
+frontend, the Express API, the Supabase database, authentication,
+storage, and email. It's meant to get a new coworker from zero to
 productive without having to reverse-engineer the code first.
 
 For a quick local setup, see the root [README.md](../README.md).
@@ -11,19 +11,22 @@ For a quick local setup, see the root [README.md](../README.md).
 
 ## 1. What this is
 
-ResearchBridge Consulting's website. It's two things bolted together:
+ResearchBridge Consulting's website. It's three things in one repo:
 
-1. A **marketing/services site** — homepage, service pages (thesis
-   editing, data analysis, research design, capacity building), and 8
-   course pages (Excel, Python, Stata, SPSS, R, NVivo, Power BI,
-   KoBoToolbox).
-2. A **course platform** — visitors can create an account, enrol in a
-   course either **Online** (self-paced, with an in-browser learning
-   platform) or **In-Person** (tied to a scheduled workshop with a
-   venue/date/trainer/fee), track progress, and admins manage
-   everything (enrolment status, workshops, course content) directly
-   through the Supabase Table Editor — there is no admin UI in the
-   app itself yet.
+1. A **marketing/services site** — homepage, About, Contact, Terms,
+   four service pages (thesis editing, data analysis, research
+   design, capacity building), and 8 course pages (Excel, Python,
+   Stata, SPSS, R, NVivo, Power BI, KoBoToolbox).
+2. A **course platform** — visitors create an account, enrol in a
+   course **Online** (self-paced, in-browser learning platform with
+   quizzes and progress tracking) or **In-Person** (the team follows
+   up to arrange a workshop), track progress, and download/share a
+   **completion certificate** that anyone can verify publicly.
+3. A **thesis editing service** — a 5-step request wizard with file
+   upload, plus a live quote calculator whose rates are admin-editable.
+
+Everything is managed from an **admin panel** (`pages/admin.html`),
+available to accounts with `profiles.is_admin = true`.
 
 ---
 
@@ -32,19 +35,19 @@ ResearchBridge Consulting's website. It's two things bolted together:
 | Layer | Technology |
 |---|---|
 | Frontend | Plain HTML/CSS/JavaScript. No framework, no build step, no bundler. |
-| Backend | Node.js + Express (`server/`) |
+| Backend | Node.js + Express (`server/`), ES modules |
 | Database | PostgreSQL, hosted on Supabase |
 | Auth | Supabase Auth (email + password, email confirmation required) |
-| File storage | Supabase Storage (private bucket, signed URLs) |
+| File storage | Supabase Storage (private buckets via signed URLs, public buckets for shareable files) |
 | Transactional email | Resend |
+| Hosting (configured) | Frontend: Netlify-style `_redirects` for clean URLs. API: `https://api.researchbridgeconsulting.com` (Render) |
 
 **Why this split:** the frontend never talks to Postgres directly.
-It talks to Supabase Auth directly (that's the standard, secure
-pattern — the `anon` key is meant to be public), but all other data
-(enrolments, courses, workshops, progress) goes through the Express
-API, which uses Supabase's `service_role` key — a privileged key that
-must never reach the browser. This is why there are two different
-Supabase keys in this project; see [§7](#7-authentication--authorization).
+It talks to Supabase Auth directly (the standard pattern — the `anon`
+key is meant to be public), and uploads avatars/certificates straight
+to their own public Storage folders. All other data goes through the
+Express API, which uses Supabase's `service_role` key — a privileged
+key that must never reach the browser. See [§7](#7-authentication--authorization).
 
 ---
 
@@ -52,43 +55,44 @@ Supabase keys in this project; see [§7](#7-authentication--authorization).
 
 ```
 researchbridge/
-├── index.html                  Homepage
+├── index.html                   Homepage
+├── _redirects                   Clean URLs (/pages/about, no .html) for Netlify
+├── sitemap.xml, robots.txt
 ├── css/
-│   ├── style.css                Shared site-wide styles (navbar, footer,
-│   │                             buttons, hero, home page sections — see
-│   │                             its own table of contents at the top)
-│   ├── course-page.css          Styles specific to the 8 course pages
-│   └── service-page.css         Styles specific to the 4 service pages
+│   ├── style.css                Shared site-wide styles (navbar, footer, buttons,
+│   │                             hero, dark mode, home sections — TOC at the top)
+│   ├── course-page.css          The 8 course pages
+│   └── service-page.css         The 4 service pages
 ├── js/
-│   └── main.js                  Loaded on every page. Bootstraps the
-│                                 Supabase client, drives the navbar's
-│                                 logged-in/out state, scroll effects,
-│                                 mobile nav, cookie banner, search, etc.
+│   ├── main.js                  Loaded on every page (see §4)
+│   ├── certificate-render.js    Draws the certificate (canvas + vector PDF + QR);
+│   │                             shared by dashboard.html and verify-certificate.html
+│   └── countries.js             Country list for signup and enrolment forms
 ├── images/, videos/              Static assets
 ├── pages/
-│   ├── login.html, signup.html   Auth pages
-│   ├── dashboard.html            Logged-in user's home — enrolments,
-│   │                             profile, learning progress
-│   ├── enrol.html                The enrolment form (Online/In-Person)
-│   ├── enrolment-detail.html     In-Person enrolment detail (venue, date,
-│   │                             trainer, fee, Payment/Participation tabs)
-│   ├── learn.html                The online learning platform (sidebar,
-│   │                             lesson viewer, quizzes, progress ring)
-│   ├── thesis-editing.html, data-analysis.html,
-│   │   research-design.html, Capacity-building.html
-│   │                             Service pages
-│   └── courses/
-│       └── excel.html, python.html, stata.html, spss.html,
-│           R.html, nvivo.html, powerbi.html, kobo.html
-│                                 One page per course
+│   ├── about, contact, terms     Info pages
+│   ├── login, signup, forgot-password, reset-password   Auth pages
+│   ├── dashboard                 Logged-in home: enrolments, progress,
+│   │                             activity, certificates
+│   ├── profile                   Name/phone/avatar, course lists
+│   ├── enrol                     Enrolment form (Online / In-Person)
+│   ├── enrolment-detail          One In-Person enrolment (venue, date, trainer, fee)
+│   ├── learn                     Online learning platform
+│   ├── verify-certificate        Public certificate check by ID
+│   ├── thesis-editing            Service page + quote calculator
+│   ├── thesis-request            5-step thesis request wizard (file upload)
+│   ├── data-analysis, research-design, capacity-building   Service pages
+│   ├── admin                     Admin panel (see §4)
+│   └── courses/                  excel, python, stata, spss, r, nvivo, powerbi, kobo
 ├── server/                       Express API (see §5)
 │   ├── src/
-│   │   ├── index.js              App entry point — mounts all routes
+│   │   ├── index.js              Entry point — CORS, proxy, rate limit, mounts routes
 │   │   ├── config/supabaseClient.js   Server-side Supabase client (service_role)
-│   │   ├── middleware/           requireAuth, optionalAuth, verifyOnlineEnrolment
+│   │   ├── middleware/           requireAuth, optionalAuth, requireAdmin,
+│   │   │                         verifyOnlineEnrolment, rateLimiters
 │   │   ├── routes/               One file per resource (see §5.2)
-│   │   └── lib/                  Shared helpers (email templates, progress
-│   │                             calculation, course name lookup)
+│   │   └── lib/                  email.js, enrolmentProgress.js, courseNames.js, errors.js
+│   ├── test/api.test.js          Integration tests (see §5.5)
 │   ├── .env.example              Template for required environment variables
 │   └── .env                      Real secrets — gitignored, never commit
 └── supabase/
@@ -102,73 +106,99 @@ researchbridge/
 ### No build step
 Every page is a plain `.html` file with inline `<script>` blocks for
 page-specific logic, plus `<script src="../js/main.js">` for shared
-behavior. There's no React/Vue, no npm build for the frontend, no
-bundler. To run it locally, you just need a static file server (VS
-Code's **Live Server** extension is what's been used throughout
-development — see the README for why that matters).
+behaviour. To run it locally you just need a static file server (VS
+Code's **Live Server** on port 5500 has been used throughout).
+
+Internal links use **clean URLs** (`/pages/dashboard`, not
+`dashboard.html`). `_redirects` makes that work on Netlify: old
+`.html` URLs 301 to the clean one, and clean URLs are served the real
+file via a 200 rewrite. Live Server resolves them locally.
 
 ### `js/main.js` — loaded on every page
-This one file does a lot of shared work:
 - **Bootstraps the Supabase client** (`window.rbcSupabaseReady`, a
-  Promise) by loading the Supabase JS SDK from a CDN and creating a
-  client with the public `anon` key. Every page's inline scripts
+  Promise) with the public `anon` key. Page scripts
   `await window.rbcSupabaseReady` before touching Supabase.
-- **Defines `window.rbcApiBaseUrl`** — the Express API's base URL.
-  This is the one line to change when the backend gets deployed
-  (currently hardcoded to `http://localhost:4000`).
-- **Drives the navbar's auth state** (logged-in vs logged-out) from
-  the real Supabase session, not a fake localStorage flag.
-- Fires a **welcome email** the first time a `SIGNED_IN` auth event
-  happens (password login, or landing back on the site via an email
-  confirmation link).
-- On **logout**, checks the user's in-progress online courses and
-  sends a motivational email for anything below 100% before actually
-  signing out.
-- Also handles: scroll-reveal animations, the mobile hamburger menu,
-  nav dropdowns, the site search, the cookie consent banner, and the
-  "back to top" button.
+- **Defines `window.rbcApiBaseUrl`** — auto-detects: `http://localhost:4000`
+  on localhost/127.0.0.1, otherwise `https://api.researchbridgeconsulting.com`.
+- **Session storage / "Remember me"** — sessions default to
+  `sessionStorage` (closing the tab logs you out); ticking "Remember
+  me" on login switches to `localStorage`.
+- On every **`SIGNED_IN`** event: calls `POST /api/notifications/welcome`
+  (sent once per account) and `POST /api/enrolments/claim` (links
+  guest enrolments made with the same email to the account).
+- On **logout**: calls `POST /api/notifications/check-progress`
+  (motivational email for any unfinished online course), then signs out.
+- Navbar auth state, course mega-menu, dark mode, mobile nav, search,
+  cookie banner, scroll-reveal animations, back-to-top.
 
 ### Course pages
-All 8 course pages (`pages/courses/*.html`) follow an identical
-structure: hero (with an "Enrol Now" CTA), sticky section nav,
-overview, instructor, outcomes, applications, video, testimonials,
-outline, FAQ, related courses, footer. (There's no pricing section —
-it was removed rather than shipped with placeholder "$XX" numbers;
-add one back once real prices exist.) If you're editing one
-course page's structure, the same edit almost always needs to be
-mirrored across all 8 — they were built from a shared template, not a
-shared component (no build step, remember).
+All 8 course pages share one structure: hero ("Enrol Now"), sticky
+section nav, overview, instructor, outcomes, applications, video,
+testimonials, outline, FAQ, related courses. There's no pricing
+section yet. They were built from a shared template, not a shared
+component — **a structural edit to one almost always needs mirroring
+across all 8.**
 
-### The enrolment flow
-`pages/enrol.html` is one form for both modes:
-- **Online** — no extra fields.
-- **In-Person** — reveals a "Workshop Date" dropdown, populated by
-  `GET /api/workshops?course=<slug>` (only real, upcoming workshops
-  for that course).
+### The enrolment form (`pages/enrol.html`)
+- Course dropdown includes the 8 real courses plus two catch-alls:
+  **"Any course related to Data Analysis"** (`data-analysis-general`)
+  and **"Other"** (`other`, which requires a free-text description,
+  stored in `comments`). These are leads for the team, not real
+  courses — they're hidden from the user's dashboard/profile and
+  never count toward the one-online-course rule.
+- **Online** requires being logged in (enforced in the UI).
+- **In-Person** no longer asks for a workshop date — the team follows
+  up to arrange one.
+- Reads `?course=` and `?mode=` to pre-fill (used by course-page and
+  homepage CTAs).
+- Requires accepting the Terms; optional marketing opt-in.
 
-It reads `?course=`, `?mode=`, and `?workshop=` query params to
-pre-fill itself — this is how the homepage's "Apply for Training" CTA
-drops a visitor straight into a ready-to-submit form.
+### The dashboard (`pages/dashboard.html`)
+Shows the user's enrolments as cards (cancelled ones are hidden
+everywhere — cards, stats, activity):
 
-### The dashboard
-`pages/dashboard.html` shows the logged-in user's enrolments as
-cards. The routing per card depends on `mode` and `status`:
-
-| Mode | Status | Card behavior |
+| Mode | Status | Card behaviour |
 |---|---|---|
-| Online | `confirmed` | Links to `learn.html?enrolment=<id>` |
+| Online | `confirmed` | Links to `learn?enrolment=<id>`; progress ring |
+| Online | `confirmed` + 100% | Completed — not a link; certificate unlocked |
 | Online | `pending` | Not clickable — "unlocks once confirmed" note |
-| In-Person | any (not cancelled) | Links to `enrolment-detail.html?id=<id>` |
-| any | `cancelled` | **Not shown at all** — filtered out of stats, cards, and activity |
+| In-Person | any | Links to `enrolment-detail?id=<id>` |
 
-### The learning platform
-`pages/learn.html` — left sidebar (modules → lessons, with ✓ for
-completed), a center panel that renders whatever's selected (embedded
-video, document/PDF link, or an interactive quiz), and an animated
-SVG progress ring in the header showing percent complete. All of this
-data comes from `GET /api/enrolments/:id/curriculum` and
-`GET /api/enrolments/:id/lessons/:id` — see §5.2 and §6 for how
-course content is structured and added.
+Users can cancel their own enrolment from here (optional reason).
+
+**Certificates:** each completed online course renders a certificate
+(`js/certificate-render.js`) using the admin-editable settings from
+`GET /api/certificates/settings`. It can be downloaded as an A4
+vector PDF with a QR code, shared as an image (uploaded to the
+public `certificates` bucket), or added to LinkedIn. The
+certificate ID is the enrolment's UUID; `verify-certificate?id=…`
+checks it via `GET /api/certificates/verify/:id`.
+
+### The learning platform (`pages/learn.html`)
+Sidebar of collapsible modules → lessons (✓ when done), a centre
+panel for the selected lesson, and an animated progress ring.
+- A lesson holds an ordered list of **materials**: video, document,
+  image, or text.
+- Lesson types: `document`, `video`, `exercise`, `exam`.
+  Exercises/exams are graded server-side; questions may be single- or
+  multi-answer. Exercises show per-question feedback, exams don't.
+  Max **3 attempts** per quiz.
+- **Modules unlock in order** — finish one to open the next.
+- Remembers the last lesson viewed ("pick up where you left off") and
+  video playback position.
+
+### The admin panel (`pages/admin.html`)
+Tabs, all backed by `/api/admin/*`:
+
+| Tab | What it does |
+|---|---|
+| Enrolments | List/filter; confirm or cancel (emails the student) |
+| Messages | Contact-form messages; mark read/responded |
+| Workshops | Create/edit/delete in-person workshop dates |
+| Course Content | Modules → lessons → materials (upload to `course-materials`) → quiz questions/options |
+| Thesis Requests | View submissions, download files (signed URLs), update status |
+| Thesis Pricing | Edit the quote calculator's rate card |
+| Certificate | Signer name/title/company, logo, signature, wording |
 
 ---
 
@@ -178,246 +208,252 @@ course content is structured and added.
 ```
 cd server
 npm install        # first time only
-node src/index.js  # or: npm run dev  (auto-restarts on file changes)
+npm run dev        # auto-restarts on changes (or: npm start)
 ```
-Needs `server/.env` (copy from `.env.example`) with real Supabase and
-Resend credentials. See §8 for the full variable list.
+Needs `server/.env` (copy from `.env.example`). See §8.
+
+`index.js` refuses to start without `CORS_ORIGIN` (no accidental
+open CORS), sets Express `trust proxy` from `TRUST_PROXY`, applies a
+general rate limit to all `/api` routes, and mounts the routers.
 
 ### 5.2 Route reference
 
-All routes are mounted under `/api`. Auth column: **public** (no
-token needed), **optional** (works either way, links to a user if
-logged in), or **required** (`requireAuth` middleware — rejects with
-401 if there's no valid Supabase session token).
+All routes are under `/api`. Auth: **public**, **optional** (links
+to the user if logged in), **required** (`requireAuth`, 401 without a
+valid Supabase token), **admin** (`requireAuth` + `requireAdmin`, 403
+unless `profiles.is_admin`). 🔒 = strict rate limit (10 per 15 min per IP).
 
 | Method & Path | Auth | Purpose |
 |---|---|---|
-| `GET /api/health` | public | Confirms the server is up *and* can query the DB |
-| `GET /api/health/whoami` | required | Debug route — echoes back the authenticated user |
-| `POST /api/enrolments` | optional | Submit an enrolment. Validates category/mode/level, blocks a 2nd active Online enrolment, blocks a duplicate In-Person application for the same course, validates the chosen workshop, sends a confirmation email |
-| `GET /api/enrolments/me` | required | The caller's own enrolments, with workshop details and online progress % attached |
-| `GET /api/enrolments/:id` | required | One enrolment's full detail (ownership-checked) |
-| `GET /api/enrolments/:id/curriculum` | required | Modules + lessons + per-lesson completion + overall % for an Online, **Confirmed** enrolment |
-| `GET /api/enrolments/:id/lessons/:lessonId` | required | Full lesson content; quiz questions come back **without** correct answers |
-| `POST /api/enrolments/:id/lessons/:lessonId/complete` | required | Marks a document/video lesson done |
-| `POST /api/enrolments/:id/lessons/:lessonId/submit-quiz` | required | Grades a quiz **server-side**, returns score + per-question feedback |
-| `POST /api/contact` | public | The homepage contact form |
-| `GET /api/workshops?course=<slug>` | public | Upcoming workshops for one course (the enrolment form's date picker) |
-| `GET /api/workshops/next` | public | The single soonest upcoming workshop, across all courses (homepage widget) |
-| `GET /api/auth/check-phone?phone=<phone>` | public | Used by signup to reject a duplicate phone number before creating the account |
-| `POST /api/notifications/welcome` | required | Idempotent — sends the welcome email once per account |
-| `POST /api/notifications/check-progress` | required | Emails a motivational nudge for every Confirmed-but-incomplete Online enrolment |
+| `GET /health` | public | Server up *and* DB reachable |
+| `GET /health/whoami` | required | Debug — echoes the authenticated user |
+| `GET /auth/check-phone?phone=` 🔒 | public | Signup's duplicate-phone check |
+| `GET /auth/me` | required | Caller's profile (name, phone, avatar, country, is_admin) |
+| `PATCH /auth/me` | required | Update name/phone/avatar |
+| `POST /enrolments` 🔒 | optional | Submit an enrolment (validation rules below) |
+| `POST /enrolments/claim` | required | Link guest enrolments with the caller's exact email (case-insensitive) |
+| `GET /enrolments/me` | required | Caller's enrolments + workshop + progress % (catch-alls hidden) |
+| `GET /enrolments/:id` | required | One enrolment (ownership-checked) |
+| `POST /enrolments/:id/cancel` | required | User cancels own enrolment; emails them |
+| `GET /enrolments/:id/curriculum` | online* | Modules, lessons, completion, unlocks, last lesson, overall % |
+| `GET /enrolments/:id/lessons/:lessonId` | online* | Lesson + materials (signed URLs); quiz questions **without** answers |
+| `POST /enrolments/:id/lessons/:lessonId/video-position` | online* | Save playback position |
+| `POST /enrolments/:id/lessons/:lessonId/complete` | online* | Mark a non-quiz lesson done |
+| `POST /enrolments/:id/lessons/:lessonId/questions/:questionId/check` | online* | Check one answer (practice feedback) |
+| `POST /enrolments/:id/lessons/:lessonId/submit-quiz` | online* | Grade a quiz server-side; max 3 attempts |
+| `POST /contact` 🔒 | public | Contact form |
+| `GET /workshops?course=` | public | Upcoming workshops for one course |
+| `GET /workshops/next` | public | Soonest upcoming workshop (homepage widget) |
+| `POST /thesis-requests` 🔒 | optional | Thesis request with up to 5 files (PDF/Word, 20 MB each) |
+| `GET /thesis-requests/me` | required | Caller's thesis requests |
+| `GET /thesis-pricing` | public | Quote calculator rates |
+| `GET /certificates/settings` | public | Certificate signer/logo/wording |
+| `GET /certificates/verify/:id` | public | Is this a genuine completed certificate? Returns only name, course, date |
+| `/admin/*` | admin | Everything behind the admin panel tabs (see `routes/admin.js`) |
+
+\* **online** = `requireAuth` + `verifyOnlineEnrolment`.
+
+**Enrolment rules** (`POST /enrolments`): required fields include
+`country` and `consentAccepted`; category/mode/level must match the
+allowed lists; a logged-in user can't start a second **Online**
+course while a real one is below 100% (catch-alls excluded); a
+logged-in user can't apply twice In-Person for the same course
+(409) unless the earlier one was cancelled.
 
 ### 5.3 Middleware (`server/src/middleware/`)
-- **`requireAuth.js`** — reads the `Authorization: Bearer <token>`
-  header, verifies it via `supabase.auth.getUser(token)` (this asks
-  Supabase's own Auth server to validate it — no manual JWT
-  signature-checking needed), attaches `req.user`.
-- **`optionalAuth.js`** — same idea, but never rejects the request if
-  there's no/invalid token; just leaves `req.user` unset. Used on
-  routes guests are allowed to hit (submitting an enrolment).
-- **`verifyOnlineEnrolment.js`** — guards every learning-platform
-  route. Checks the enrolment belongs to the caller, is `mode =
-  'Online'`, **and** `status = 'confirmed'`. This is enforced
-  server-side, not just hidden in the dashboard UI — hitting the API
-  directly with a pending enrolment's ID still gets rejected (403).
+- **`requireAuth.js`** — verifies `Authorization: Bearer <token>` via
+  `supabase.auth.getUser(token)`, sets `req.user`.
+- **`optionalAuth.js`** — same, but never rejects; leaves `req.user` unset.
+- **`requireAdmin.js`** — after `requireAuth`; checks `profiles.is_admin`.
+- **`verifyOnlineEnrolment.js`** — enrolment must belong to the
+  caller, be `Online` and `confirmed`. Enforced server-side, so a
+  pending enrolment's ID gets 403 even when called directly.
+- **`rateLimiters.js`** — `generalLimiter` (200/15 min on all `/api`)
+  and `strictLimiter` (10/15 min on public writes). Both skipped when
+  `NODE_ENV=test`. They depend on `trust proxy` being right (§8) to
+  see real visitor IPs.
 
 ### 5.4 Shared libs (`server/src/lib/`)
-- **`enrolmentProgress.js`** — the one place "what % complete is this
-  enrolment" is calculated (lessons completed ÷ total lessons for
-  that course). Used by the curriculum route, the dashboard's
-  progress bar, the "block a 2nd online course" check, and the
-  motivational-email check — so they can never disagree with each
-  other.
-- **`email.js`** — wraps Resend, defines the 3 email templates
-  (welcome, enrolment confirmation, motivational). Failures are
-  logged, never thrown — a broken email should never block the
-  actual action (signup, enrolment) that triggered it.
-- **`courseNames.js`** — slug → display name lookup, used for email
-  content (the frontend has its own copy of this map for rendering;
-  see the note in §9).
+- **`enrolmentProgress.js`** — the one place "% complete" is
+  calculated (completed lessons ÷ total lessons). Also stamps
+  `enrolments.completed_at` the first time it sees 100% (used as the
+  certificate date). Used by curriculum, dashboard, the
+  one-online-course rule, and the motivational email.
+- **`email.js`** — wraps Resend and defines every email template (§9).
+  All form-supplied values are HTML-escaped (`esc()`) before going
+  into email HTML. Failures are logged, never thrown.
+- **`courseNames.js`** — slug → display name (see duplication note in §9).
+- **`errors.js`** — `sendServerError()`: logs the real error, returns
+  a generic 500 so DB internals never reach the client.
 
 ### 5.5 Testing (`server/test/`)
-Integration tests using Node's built-in test runner (`node:test` —
-no extra dependency). Run with `npm test` from `server/`.
+Integration tests with Node's built-in runner (`node:test`). Run with
+`npm test` from `server/`.
 
-They're genuine integration tests, not mocked unit tests: `npm test`
-spawns the actual Express app as a child process (on port 4099, so it
-doesn't collide with a dev server on 4000) and hits it with real HTTP
-requests against your real Supabase project. Each test creates its
-own throwaway users/enrolments/content with unique emails and deletes
-them afterward — they never touch real data, but they do require
-`server/.env` to point at a working Supabase project.
+`npm test` spawns the real Express app (port 4099, so it won't clash
+with a dev server on 4000) and sends real HTTP requests to the
+Supabase project in `server/.env`. Each test creates throwaway
+users/enrolments/content and deletes them afterward.
 
-Rate limiting (§9 in the code, not this doc — see
-`middleware/rateLimiters.js`) is skipped when `NODE_ENV=test`, which
-the test file sets automatically on the spawned server. Without this,
-the test suite's own rapid sequential requests would trip the same
-limits meant to catch a spamming bot.
+Covered (20 tests): phone-duplicate check, profile update, enrolment
+validation, the one-online-course rule (including that catch-alls
+don't block it), cancelling, duplicate in-person blocking, guest
+claim exact-email matching, cross-user isolation, the confirmed-status
+gate, curriculum/progress, resume tracking, video position, quiz
+grading, and answer-leak prevention.
 
-Current coverage: phone-duplicate checking, enrolment validation
-(missing fields, invalid enum values), the one-active-online-course
-rule, duplicate in-person application blocking, the confirmed-status
-gate on the learning platform, quiz grading correctness, answer-leak
-prevention, and cross-user access isolation. Not covered yet: contact
-messages, workshops endpoints, email sending itself (the `email.js`
-send calls are not asserted against — Resend delivery was verified
-manually, see the "Email system" section below).
+Not covered: admin routes, thesis requests/pricing, certificates,
+contact, workshops, and actual email delivery.
+
+**When the schema changes, update the tests' direct inserts too** —
+they write to tables like `lessons` and `lesson_materials` directly.
 
 ---
 
 ## 6. Database schema (Supabase Postgres)
 
-Every change is a tracked migration in `supabase/migrations/`,
-applied in filename (timestamp) order. **Never edit an already-applied
+Every change is a migration in `supabase/migrations/`, applied in
+filename order via the Supabase SQL Editor. **Never edit an applied
 migration** — write a new one.
 
 | Migration | What it did |
 |---|---|
-| `20260703092622_init_schema.sql` | Core tables: `profiles`, `enrolments`, `contact_messages`. RLS enabled with no client-facing policies (only `service_role`, i.e. the Express backend, touches these). |
-| `20260703121437_grant_service_role_privileges.sql` | Fixed a real gap: enabling RLS doesn't itself grant table access — `service_role` needed explicit `GRANT`s too. |
-| `20260703142404_add_workshops_and_simplify_mode.sql` | Added `workshops` table. Simplified `enrolments.mode` from 3 options to 2 (`Online` / `In-Person`). Added `enrolments.workshop_id`. |
-| `20260703152007_add_learning_platform.sql` | Added `course_modules`, `lessons`, `quiz_questions`, `quiz_options`, `lesson_progress`. |
-| `20260703175243_add_welcome_email_tracking.sql` | Added `profiles.welcome_email_sent_at` (idempotency for the welcome email). |
+| `20260703092622_init_schema` | `profiles`, `enrolments`, `contact_messages`; RLS on, no client policies |
+| `20260703121437_grant_service_role_privileges` | Explicit `GRANT`s for `service_role` (RLS alone doesn't grant access) |
+| `20260703142404_add_workshops_and_simplify_mode` | `workshops` table; mode → `Online` / `In-Person`; `enrolments.workshop_id` |
+| `20260703152007_add_learning_platform` | `course_modules`, `lessons`, `quiz_questions`, `quiz_options`, `lesson_progress` |
+| `20260703175243_add_welcome_email_tracking` | `profiles.welcome_email_sent_at` |
+| `20260704201253_add_enrolment_cancellation` | `enrolments.cancellation_reason`, `cancelled_at` |
+| `20260704231000_add_last_lesson_tracking` | `enrolments.last_lesson_id`, `last_viewed_at` |
+| `20260704233000_add_video_position_tracking` | `lesson_progress.last_position_seconds` |
+| `20260705120000_add_avatars_storage_bucket` | Public `avatars` bucket; users write only their own folder |
+| `20260708190000_add_admin_flag` | `profiles.is_admin` (default false) |
+| `20260709120000_add_lesson_materials` | `lesson_materials` table; moved content off `lessons` (dropped `content_url`/`content_body`) |
+| `20260709150000_add_quiz_attempts_tracking` | `lesson_progress.quiz_attempts` |
+| `20260710120000_add_thesis_requests` | `thesis_requests` table; private `thesis-submissions` bucket |
+| `20260711090000_add_thesis_request_service_fields` | `service_type`, `page_count`, `payment_method` |
+| `20260712090000_add_thesis_pricing_settings` | `thesis_pricing_settings` (singleton row, id = 1) |
+| `20260713090000_add_enrolment_completed_at` | `enrolments.completed_at` |
+| `20260714090000_add_country_consent_marketing` | `country`, `marketing_opt_in`, `consent_accepted_at` on profiles and enrolments |
+| `20260714120000_add_certificates_storage_bucket` | Public `certificates` bucket; users write only their own folder |
+| `20260715120000_add_certificate_settings` | `certificate_settings` (singleton); public `site-assets` bucket |
 
-### Table reference
+### Key tables
+- **`profiles`** — one per auth user. `full_name`, `phone`, `country`,
+  `avatar_url`, `is_admin`, `marketing_opt_in`, `consent_accepted_at`,
+  `welcome_email_sent_at`. Created by the `handle_new_user` trigger
+  from signup metadata.
+- **`enrolments`** — online or in-person, guest (`user_id` null) or
+  logged-in. `course_slug`, `mode`, `status` (`pending` / `confirmed`
+  / `cancelled`, set from the admin panel), `workshop_id`, contact
+  fields, `comments`, cancellation fields, `last_lesson_id`,
+  `completed_at`. Its `id` doubles as the certificate ID.
+- **`workshops`** — `course_slug`, `venue`, `start_date`,
+  `trainer_name`, `fee`, `status` (`upcoming` / `closed`).
+- **`course_modules` → `lessons` → `lesson_materials`**, and
+  **`lessons` → `quiz_questions` → `quiz_options`** — course content.
+  Material `content_url` is a full `http…` URL or a path in the
+  private `course-materials` bucket (signed on read).
+- **`lesson_progress`** — per (user, enrolment, lesson): `completed`,
+  `quiz_score`, `quiz_passed`, `quiz_attempts`, `last_position_seconds`.
+  A submitted quiz counts as complete regardless of pass/fail (the
+  ring measures coverage, not mastery).
+- **`contact_messages`**, **`thesis_requests`** — form submissions with
+  a triage `status`.
+- **`thesis_pricing_settings`**, **`certificate_settings`** — singleton
+  settings rows (id = 1).
 
-**`profiles`** — one row per Supabase Auth user (extends `auth.users`,
-which Supabase manages itself and which holds the actual email/password).
-| column | notes |
-|---|---|
-| `id` | = `auth.users.id` |
-| `full_name`, `phone` | from the signup form |
-| `welcome_email_sent_at` | null until the welcome email has been sent once |
-
-A trigger (`handle_new_user`) auto-creates this row whenever someone
-signs up, reading `full_name`/`phone` from the signup call's metadata.
-
-**`enrolments`** — every enrolment, online or in-person, guest or logged-in.
-| column | notes |
-|---|---|
-| `user_id` | nullable — guests can enrol without an account |
-| `course_slug` | matches a course page's filename (`excel`, `python`, …) |
-| `mode` | `Online` or `In-Person` |
-| `workshop_id` | set only for In-Person, links to `workshops` |
-| `status` | `pending` (default) / `confirmed` / `cancelled` — **admin sets this manually in the Table Editor** |
-
-**`workshops`** — admin-managed list of scheduled in-person sessions.
-| column | notes |
-|---|---|
-| `course_slug`, `venue`, `start_date`, `trainer_name`, `fee` | shown on the homepage widget and the enrolment form |
-| `status` | `upcoming` (default) / `closed` — set to `closed` to stop it appearing as a bookable date without deleting history |
-
-**`contact_messages`** — the homepage contact form. `status`:
-`new` / `read` / `responded`, for your own triage in the Table Editor.
-
-**`course_modules`** → **`lessons`** → **`quiz_questions`** →
-**`quiz_options`** — the learning platform's content, admin-managed.
-- A `lessons.type` is one of `document`, `video`, `exercise`, `exam`.
-- `content_url`: for `video`, an embeddable URL (e.g. YouTube
-  `/embed/...`); for `document`, either a full `http...` link **or** a
-  path inside the private `course-materials` Storage bucket (resolved
-  server-side to a short-lived signed URL — see §5.2's lesson route).
-- `exercise`/`exam` lessons have no content of their own — their
-  questions live in `quiz_questions`/`quiz_options`, single-correct-
-  answer multiple choice, graded server-side.
-
-**`lesson_progress`** — one row per (user, enrolment, lesson).
-`completed` drives the progress ring; `quiz_score`/`quiz_passed` are
-tracked separately for exercises/exams (a quiz counts as "complete"
-once submitted, regardless of pass/fail — the ring measures coverage,
-not mastery).
+### Storage buckets
+| Bucket | Access | Used for |
+|---|---|---|
+| `course-materials` | private, signed URLs | Lesson documents/images (**not created by a migration** — create it manually on a fresh project) |
+| `thesis-submissions` | private, signed URLs | Uploaded thesis files |
+| `avatars` | public read; user writes own folder | Profile photos |
+| `certificates` | public read; user writes own folder | Shared certificate images |
+| `site-assets` | public read; server writes | Certificate logo/signature |
 
 ### Access model
-RLS is enabled everywhere with **no policies for `anon`/`authenticated`**.
-The frontend never queries these tables directly — only the Express
-backend, using the `service_role` key, can read/write them. This is a
-deliberate choice: it means every access rule (ownership checks,
-status gates, validation) lives in one place — the API — instead of
-being split between RLS policies and application code.
+RLS is enabled everywhere with **no table policies for
+`anon`/`authenticated`**. The frontend never queries tables directly —
+only the Express backend (service_role) can. Every access rule lives
+in one place: the API. The only client-side writes are to users' own
+folders in the public `avatars` and `certificates` buckets, guarded
+by Storage policies.
 
 ---
 
 ## 7. Authentication & authorization
 
-- **Signup/login happen frontend → Supabase Auth directly** (not
-  through the Express API). This is the standard, secure pattern.
-- **Email confirmation is required.** Signing up sends a confirmation
-  email (sent by Supabase itself, not Resend). Login is blocked with
-  a clear "please confirm your email" message until it's clicked.
-- Clicking the confirmation link redirects to `emailRedirectTo`
-  (set dynamically to `window.location.origin + '/index.html'` in
-  `signup.html` — works in local dev and after deployment without
-  hardcoding a URL) with the session embedded in the URL; the
-  Supabase JS SDK auto-detects and establishes it, so the visitor is
-  logged in immediately, no separate manual login required.
-- **Two different Supabase keys, two different trust levels:**
-  - `anon` key — public, safe to embed in frontend code (it's in
-    `js/main.js`, plain to read). Protected by RLS, not secrecy.
-  - `service_role` key — lives only in `server/.env`. Bypasses RLS
-    entirely. Never sent to the browser. If this leaks, treat it as a
-    full database compromise.
-- **Passwords are never touched by the Express backend at all** —
-  Supabase Auth handles storage/hashing entirely.
+- **Signup/login go frontend → Supabase Auth directly**, not via Express.
+- **Email confirmation is required** (Supabase sends it). The link
+  redirects to the site with the session in the URL; the SDK picks
+  it up, so the visitor is logged in straight away.
+- Password reset: `forgot-password` → Supabase email → `reset-password`.
+- **Two Supabase keys, two trust levels:**
+  - `anon` — public, embedded in `js/main.js` (and the tests).
+  - `service_role` — only in `server/.env`. Bypasses RLS. If it
+    leaks, treat it as a full database compromise and rotate it.
+- **Admin access** is `profiles.is_admin`, set by hand in the Supabase
+  Table Editor. No signup path can set it.
+- Express never sees passwords.
 
 ---
 
 ## 8. Environment variables (`server/.env`)
 
-See `server/.env.example` for the authoritative template. Summary:
+`server/.env.example` is the authoritative template.
 
-| Variable | Where it comes from |
+| Variable | Notes |
 |---|---|
-| `PORT` | Just a local port choice, default 4000 |
+| `PORT` | Default 4000 |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Supabase Dashboard → Project Settings → API |
-| `CORS_ORIGIN` | Whatever origin(s) the frontend is served from — comma-separated |
-| `RESEND_API_KEY` | resend.com → API Keys |
-| `EMAIL_FROM` | A sender address. Sandbox default (`onboarding@resend.dev`) only delivers to your own Resend account email — see §9 |
+| `CORS_ORIGIN` | Allowed frontend origin(s), comma-separated. Server won't start without it |
+| `TRUST_PROXY` | Proxy hops in front of the API, so rate limits see real IPs. Default 1 (Render); 0 if exposed directly |
+| `RESEND_API_KEY` | resend.com → API Keys. Unset = emails skipped (logged) |
+| `EMAIL_FROM` | Sender. The sandbox default only delivers to the Resend account's own address — see §9 |
+| `SITE_URL` | Base URL for links in emails. Defaults to the production site; set it to your local URL when testing emails |
+| `ADMIN_EMAIL` | Where new-enrolment alerts go. Unset = alert skipped |
 
 ---
 
 ## 9. Email system (Resend)
 
-Three custom emails, all defined in `server/src/lib/email.js`:
+All templates live in `server/src/lib/email.js`:
 
 | Email | Triggered by |
 |---|---|
-| Welcome | First `SIGNED_IN` auth event (see `js/main.js`) → `POST /api/notifications/welcome` |
-| Enrolment confirmation | Every successful `POST /api/enrolments`, with course/mode/category/level (+ venue/date/trainer/fee if In-Person) |
-| Motivational nudge | Clicking "Log Out" while any Online + Confirmed enrolment is below 100% |
+| Welcome | First sign-in → `POST /notifications/welcome` (once per account) |
+| Enrolment received | Every `POST /enrolments` (custom wording for the two catch-alls; cross-sells the next workshop) |
+| New enrolment alert (to team) | Every `POST /enrolments`, sent to `ADMIN_EMAIL` |
+| Enrolment confirmed | Admin sets status to `confirmed` |
+| Enrolment cancelled | User cancels, or admin sets `cancelled` (wording differs) |
+| Thesis request received | Every `POST /thesis-requests` |
+| Motivational nudge | Logout while an Online + Confirmed course is below 100% |
 
-**Current limitation:** without a verified sending domain on Resend,
-delivery is restricted to the email address the Resend account itself
-was signed up with. Verifying a domain requires actually owning one
-(DNS-level proof) — this is bundled with the future deployment step,
-since the site will need a real domain for its URL at that point too.
+**Current limitation:** until a sending domain is verified on Resend,
+email only reaches the Resend account's own address. Verifying needs
+DNS access to the real domain.
 
-**Known duplication:** the course slug → display name map
-(`{ excel: 'Excel for Professionals', ... }`) is defined in *five*
-places — `server/src/lib/courseNames.js`, and inline in each of
-`enrol.html`, `dashboard.html`, `learn.html`, and
-`enrolment-detail.html`. This is a consequence of having no frontend
-build step (no shared-module imports across static HTML files). If
-you add a 9th course, all five need updating.
+**Known duplication:** the course slug → name map exists in
+`server/src/lib/courseNames.js` and inline in `index.html`,
+`enrol.html`, `dashboard.html`, `learn.html`, `enrolment-detail.html`,
+`profile.html`, and `admin.html` — a consequence of having no
+frontend build step. Adding a course means updating all of them,
+plus a new course page, `_redirects`, and `sitemap.xml`.
 
 ---
 
 ## 10. What's not built yet
 
-- **Deployment.** Everything currently runs locally (Express on
-  `localhost:4000`, frontend via Live Server on port 5500). No
-  hosting has been set up for either.
-- **A real admin UI.** All admin actions (confirming/cancelling
-  enrolments, adding workshops, adding course content) happen by hand
-  in the Supabase Table Editor. Works, but not built for non-technical
-  staff.
-- **Payment integration.** `enrolment-detail.html`'s "Payment Details"
-  tab is a placeholder.
-- **Participation confirmation** tab — also a placeholder.
-- **Real course pricing.** Removed the placeholder "$XX" pricing
-  section from all 8 course pages rather than ship fake numbers —
-  add it back once real prices exist.
-- **Exhaustive test coverage.** `server/test/` covers the highest-risk
-  business logic (see §5.5) but isn't exhaustive — e.g. contact
-  messages and the workshops endpoints have no tests yet.
-- **Resend domain verification** — see §9.
+- **Payments.** `enrolment-detail`'s "Payment Details" and
+  "Participation" tabs are placeholders. Thesis requests record a
+  preferred payment method only; the team follows up by hand.
+- **Real course pricing** on the course pages.
+- **Server-side enforcement that Online enrolment needs an account**
+  — currently only the enrolment form blocks guests.
+- **Test coverage** for admin, thesis, certificate, contact and
+  workshop routes (§5.5).
+- **Resend domain verification** (§9).
+- **Deployment check.** The code is configured for Netlify +
+  `api.researchbridgeconsulting.com`; confirm both are live and that
+  `CORS_ORIGIN`, `SITE_URL` and `TRUST_PROXY` are set on the host.
