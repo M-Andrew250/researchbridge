@@ -14,6 +14,20 @@ const SITE_URL = (process.env.SITE_URL || 'https://researchbridgeconsulting.com'
 // to wire up team alerts.
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || null;
 
+// Every value that came from a form (names, comments, organisation,
+// etc.) must go through this before landing in an email's HTML —
+// otherwise anyone submitting a public form could inject links or
+// markup into an email sent from our own address. Subjects are plain
+// text, not HTML, so they're left unescaped.
+function esc(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 // Shared wrapper so every call site handles a missing/misconfigured
 // API key or a delivery failure the same way: log it, never throw.
 // Email is a nice-to-have on top of an already-successful action
@@ -65,7 +79,7 @@ export async function sendWelcomeEmail({ to, fullName }) {
     to,
     subject: 'Welcome to ResearchBridge Consulting!',
     html: wrap(`
-      <h2 style="color:#0A1F44;">Welcome, ${firstName}! 🎉</h2>
+      <h2 style="color:#0A1F44;">Welcome, ${esc(firstName)}! 🎉</h2>
       <p>You've successfully logged in to your ResearchBridge account. We're glad to have you here.</p>
       <p>From your dashboard you can enrol in courses, track your learning progress, and manage your training applications — all in one place.</p>
       <p style="margin-top:24px;">
@@ -87,7 +101,7 @@ export async function sendEnrolmentConfirmationEmail({ to, firstName, courseSlug
       to,
       subject: 'Thanks for Your Interest in Data Analysis Training',
       html: wrap(`
-        <h2 style="color:#0A1F44;">Thanks for your interest, ${firstName}! 🙌</h2>
+        <h2 style="color:#0A1F44;">Thanks for your interest, ${esc(firstName)}! 🙌</h2>
         <p>We've received your interest in data analysis training. You don't need to know exactly which tool you want yet — we'll notify you as soon as a course related to data analysis opens for enrolment.</p>
         <p style="margin-top:24px;">
           <a href="${SITE_URL}/#courses" style="background:#3B9EE8; color:#ffffff; padding:12px 24px; border-radius:8px; text-decoration:none; font-weight:600; display:inline-block;">
@@ -104,7 +118,7 @@ export async function sendEnrolmentConfirmationEmail({ to, firstName, courseSlug
       to,
       subject: "We've Received Your Request",
       html: wrap(`
-        <h2 style="color:#0A1F44;">Thanks, ${firstName}! We've got your request. 📨</h2>
+        <h2 style="color:#0A1F44;">Thanks, ${esc(firstName)}! We've got your request. 📨</h2>
         <p>Our team will carefully assess what you're looking for and come back to you as soon as possible.</p>
         <p style="margin-top:24px;">
           <a href="${SITE_URL}/#courses" style="background:#3B9EE8; color:#ffffff; padding:12px 24px; border-radius:8px; text-decoration:none; font-weight:600; display:inline-block;">
@@ -117,18 +131,18 @@ export async function sendEnrolmentConfirmationEmail({ to, firstName, courseSlug
   }
 
   const workshopBlock = workshop ? `
-    <tr><td style="padding:6px 0; color:#5A6A85;">Venue</td><td style="padding:6px 0; font-weight:600;">${workshop.venue}</td></tr>
+    <tr><td style="padding:6px 0; color:#5A6A85;">Venue</td><td style="padding:6px 0; font-weight:600;">${esc(workshop.venue)}</td></tr>
     <tr><td style="padding:6px 0; color:#5A6A85;">Date</td><td style="padding:6px 0; font-weight:600;">${new Date(workshop.start_date).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}</td></tr>
-    <tr><td style="padding:6px 0; color:#5A6A85;">Trainer</td><td style="padding:6px 0; font-weight:600;">${workshop.trainer_name}</td></tr>
-    <tr><td style="padding:6px 0; color:#5A6A85;">Fee</td><td style="padding:6px 0; font-weight:600;">${workshop.fee}</td></tr>
+    <tr><td style="padding:6px 0; color:#5A6A85;">Trainer</td><td style="padding:6px 0; font-weight:600;">${esc(workshop.trainer_name)}</td></tr>
+    <tr><td style="padding:6px 0; color:#5A6A85;">Fee</td><td style="padding:6px 0; font-weight:600;">${esc(workshop.fee)}</td></tr>
   ` : '';
 
   const nextWorkshopBlock = nextWorkshop ? `
     <div style="margin-top:28px; padding:20px; background:#F0F6FF; border-radius:10px; border:1px solid #C8D9EF;">
       <p style="margin:0 0 10px; font-weight:700; color:#0A1F44;">📅 Next In-Person Training</p>
-      <p style="margin:0 0 4px; font-weight:600;">${nextWorkshop.courseName}</p>
+      <p style="margin:0 0 4px; font-weight:600;">${esc(nextWorkshop.courseName)}</p>
       <p style="margin:0 0 16px; color:#5A6A85; font-size:14px;">
-        ${new Date(nextWorkshop.start_date).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })} · ${nextWorkshop.venue}
+        ${new Date(nextWorkshop.start_date).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })} · ${esc(nextWorkshop.venue)}
       </p>
       <a href="${SITE_URL}/pages/enrol?course=${nextWorkshop.courseSlug}&mode=In-Person&workshop=${nextWorkshop.id}" style="background:#3B9EE8; color:#ffffff; padding:10px 20px; border-radius:8px; text-decoration:none; font-weight:600; display:inline-block;">
         Reserve Your Seat →
@@ -140,13 +154,13 @@ export async function sendEnrolmentConfirmationEmail({ to, firstName, courseSlug
     to,
     subject: `Enrolment Received — ${courseName}`,
     html: wrap(`
-      <h2 style="color:#0A1F44;">Thanks, ${firstName}! Your enrolment is in. ✅</h2>
-      <p>We've received your enrolment for <strong>${courseName}</strong>. Here's a summary:</p>
+      <h2 style="color:#0A1F44;">Thanks, ${esc(firstName)}! Your enrolment is in. ✅</h2>
+      <p>We've received your enrolment for <strong>${esc(courseName)}</strong>. Here's a summary:</p>
       <table style="width:100%; border-collapse:collapse; margin:16px 0;">
-        <tr><td style="padding:6px 0; color:#5A6A85;">Course</td><td style="padding:6px 0; font-weight:600;">${courseName}</td></tr>
-        <tr><td style="padding:6px 0; color:#5A6A85;">Mode</td><td style="padding:6px 0; font-weight:600;">${mode}</td></tr>
-        <tr><td style="padding:6px 0; color:#5A6A85;">Category</td><td style="padding:6px 0; font-weight:600;">${category}</td></tr>
-        <tr><td style="padding:6px 0; color:#5A6A85;">Level</td><td style="padding:6px 0; font-weight:600;">${level}</td></tr>
+        <tr><td style="padding:6px 0; color:#5A6A85;">Course</td><td style="padding:6px 0; font-weight:600;">${esc(courseName)}</td></tr>
+        <tr><td style="padding:6px 0; color:#5A6A85;">Mode</td><td style="padding:6px 0; font-weight:600;">${esc(mode)}</td></tr>
+        <tr><td style="padding:6px 0; color:#5A6A85;">Category</td><td style="padding:6px 0; font-weight:600;">${esc(category)}</td></tr>
+        <tr><td style="padding:6px 0; color:#5A6A85;">Level</td><td style="padding:6px 0; font-weight:600;">${esc(level)}</td></tr>
         ${workshopBlock}
       </table>
       <p>Our team will review your enrolment and confirm it shortly. You'll be able to see its status any time from your dashboard.</p>
@@ -172,7 +186,7 @@ export async function sendNewEnrolmentAdminNotification({
   }
 
   const workshopBlock = workshop ? `
-    <tr><td style="padding:6px 0; color:#5A6A85;">Venue</td><td style="padding:6px 0; font-weight:600;">${workshop.venue}</td></tr>
+    <tr><td style="padding:6px 0; color:#5A6A85;">Venue</td><td style="padding:6px 0; font-weight:600;">${esc(workshop.venue)}</td></tr>
     <tr><td style="padding:6px 0; color:#5A6A85;">Date</td><td style="padding:6px 0; font-weight:600;">${new Date(workshop.start_date).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}</td></tr>
   ` : '';
 
@@ -183,7 +197,7 @@ export async function sendNewEnrolmentAdminNotification({
   // human to look at it.
   const commentsBlock = comments ? `
     <div style="margin-top:16px; padding:16px; background:#F0F6FF; border-radius:10px; border:1px solid #C8D9EF;">
-      <p style="margin:0; color:#5A6A85; font-size:14px;"><strong style="color:#0A1F44;">Comments:</strong> ${comments}</p>
+      <p style="margin:0; color:#5A6A85; font-size:14px;"><strong style="color:#0A1F44;">Comments:</strong> ${esc(comments)}</p>
     </div>
   ` : '';
 
@@ -192,16 +206,16 @@ export async function sendNewEnrolmentAdminNotification({
     subject: `New enrolment request — ${courseName} (${mode})`,
     html: wrap(`
       <h2 style="color:#0A1F44;">📥 New Enrolment Request</h2>
-      <p><strong>${firstName} ${lastName}</strong> just applied for <strong>${courseName}</strong>.</p>
+      <p><strong>${esc(firstName)} ${esc(lastName)}</strong> just applied for <strong>${esc(courseName)}</strong>.</p>
       <table style="width:100%; border-collapse:collapse; margin:16px 0;">
-        <tr><td style="padding:6px 0; color:#5A6A85;">Course</td><td style="padding:6px 0; font-weight:600;">${courseName}</td></tr>
-        <tr><td style="padding:6px 0; color:#5A6A85;">Mode</td><td style="padding:6px 0; font-weight:600;">${mode}</td></tr>
-        <tr><td style="padding:6px 0; color:#5A6A85;">Category</td><td style="padding:6px 0; font-weight:600;">${category}</td></tr>
-        <tr><td style="padding:6px 0; color:#5A6A85;">Level</td><td style="padding:6px 0; font-weight:600;">${level}</td></tr>
+        <tr><td style="padding:6px 0; color:#5A6A85;">Course</td><td style="padding:6px 0; font-weight:600;">${esc(courseName)}</td></tr>
+        <tr><td style="padding:6px 0; color:#5A6A85;">Mode</td><td style="padding:6px 0; font-weight:600;">${esc(mode)}</td></tr>
+        <tr><td style="padding:6px 0; color:#5A6A85;">Category</td><td style="padding:6px 0; font-weight:600;">${esc(category)}</td></tr>
+        <tr><td style="padding:6px 0; color:#5A6A85;">Level</td><td style="padding:6px 0; font-weight:600;">${esc(level)}</td></tr>
         ${workshopBlock}
-        <tr><td style="padding:6px 0; color:#5A6A85;">Email</td><td style="padding:6px 0; font-weight:600;">${email}</td></tr>
-        <tr><td style="padding:6px 0; color:#5A6A85;">Phone</td><td style="padding:6px 0; font-weight:600;">${phone}</td></tr>
-        ${organisation ? `<tr><td style="padding:6px 0; color:#5A6A85;">Organisation</td><td style="padding:6px 0; font-weight:600;">${organisation}</td></tr>` : ''}
+        <tr><td style="padding:6px 0; color:#5A6A85;">Email</td><td style="padding:6px 0; font-weight:600;">${esc(email)}</td></tr>
+        <tr><td style="padding:6px 0; color:#5A6A85;">Phone</td><td style="padding:6px 0; font-weight:600;">${esc(phone)}</td></tr>
+        ${organisation ? `<tr><td style="padding:6px 0; color:#5A6A85;">Organisation</td><td style="padding:6px 0; font-weight:600;">${esc(organisation)}</td></tr>` : ''}
       </table>
       ${commentsBlock}
       <p style="margin-top:24px;">
@@ -234,9 +248,9 @@ export async function sendEnrolmentApprovedEmail({ to, firstName, courseName, mo
     <p style="margin-top:20px; color:#5A6A85; font-size:14px;">You can pick up right where you left off any time from your dashboard.</p>
   ` : `
     <table style="width:100%; border-collapse:collapse; margin:16px 0;">
-      <tr><td style="padding:6px 0; color:#5A6A85;">Venue</td><td style="padding:6px 0; font-weight:600;">${workshop?.venue || 'To be confirmed'}</td></tr>
+      <tr><td style="padding:6px 0; color:#5A6A85;">Venue</td><td style="padding:6px 0; font-weight:600;">${esc(workshop?.venue || 'To be confirmed')}</td></tr>
       <tr><td style="padding:6px 0; color:#5A6A85;">Date</td><td style="padding:6px 0; font-weight:600;">${workshop?.start_date ? new Date(workshop.start_date).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : 'To be confirmed'}</td></tr>
-      <tr><td style="padding:6px 0; color:#5A6A85;">Trainer</td><td style="padding:6px 0; font-weight:600;">${workshop?.trainer_name || 'To be confirmed'}</td></tr>
+      <tr><td style="padding:6px 0; color:#5A6A85;">Trainer</td><td style="padding:6px 0; font-weight:600;">${esc(workshop?.trainer_name || 'To be confirmed')}</td></tr>
     </table>
     <p style="margin-top:24px;">
       <a href="${SITE_URL}/pages/enrolment-detail?id=${enrolmentId}" style="background:#3B9EE8; color:#ffffff; padding:14px 28px; border-radius:8px; text-decoration:none; font-weight:700; font-size:16px; display:inline-block;">
@@ -251,8 +265,8 @@ export async function sendEnrolmentApprovedEmail({ to, firstName, courseName, mo
       ? `🎉 You're confirmed — start learning ${courseName} now!`
       : `🎉 You're confirmed for ${courseName}!`,
     html: wrap(`
-      <h2 style="color:#0A1F44;">Congratulations, ${firstName}! 🎉</h2>
-      <p>Your enrolment for <strong>${courseName}</strong> has been confirmed${isOnline ? " — you're all set to start learning right now." : ', and we\'re looking forward to having you.'}</p>
+      <h2 style="color:#0A1F44;">Congratulations, ${esc(firstName)}! 🎉</h2>
+      <p>Your enrolment for <strong>${esc(courseName)}</strong> has been confirmed${isOnline ? " — you're all set to start learning right now." : ', and we\'re looking forward to having you.'}</p>
       ${cta}
     `),
   });
@@ -266,7 +280,7 @@ export async function sendEnrolmentApprovedEmail({ to, firstName, courseName, mo
 export async function sendEnrolmentCancelledEmail({ to, firstName, courseName, reason, cancelledByAdmin }) {
   const reasonBlock = reason ? `
     <div style="margin-top:16px; padding:16px; background:#F0F6FF; border-radius:10px; border:1px solid #C8D9EF;">
-      <p style="margin:0; color:#5A6A85; font-size:14px;"><strong style="color:#0A1F44;">Reason given:</strong> ${reason}</p>
+      <p style="margin:0; color:#5A6A85; font-size:14px;"><strong style="color:#0A1F44;">Reason given:</strong> ${esc(reason)}</p>
     </div>
   ` : '';
 
@@ -274,10 +288,10 @@ export async function sendEnrolmentCancelledEmail({ to, firstName, courseName, r
     to,
     subject: `Your enrolment for ${courseName} has been cancelled`,
     html: wrap(`
-      <h2 style="color:#0A1F44;">Hi ${firstName},</h2>
+      <h2 style="color:#0A1F44;">Hi ${esc(firstName)},</h2>
       ${cancelledByAdmin
-        ? `<p>Your enrolment for <strong>${courseName}</strong> has been cancelled by our team.</p>`
-        : `<p>As requested, we've cancelled your enrolment for <strong>${courseName}</strong>.</p>`}
+        ? `<p>Your enrolment for <strong>${esc(courseName)}</strong> has been cancelled by our team.</p>`
+        : `<p>As requested, we've cancelled your enrolment for <strong>${esc(courseName)}</strong>.</p>`}
       ${reasonBlock}
       ${cancelledByAdmin ? `<p style="margin-top:16px; color:#5A6A85; font-size:14px;">If you think this was a mistake or have any questions, just reply to this email — we're happy to help.</p>` : ''}
       <p style="margin-top:24px;">
@@ -294,12 +308,12 @@ export async function sendThesisRequestConfirmationEmail({ to, firstName, docume
     to,
     subject: 'We’ve received your document — ResearchBridge Editing',
     html: wrap(`
-      <h2 style="color:#0A1F44;">Thanks, ${firstName}! Your document is with us. ✅</h2>
+      <h2 style="color:#0A1F44;">Thanks, ${esc(firstName)}! Your document is with us. ✅</h2>
       <p>We've received your submission for editing and proofreading. Here's a summary:</p>
       <table style="width:100%; border-collapse:collapse; margin:16px 0;">
-        <tr><td style="padding:6px 0; color:#5A6A85;">Document Type</td><td style="padding:6px 0; font-weight:600;">${documentType}</td></tr>
-        <tr><td style="padding:6px 0; color:#5A6A85;">Service</td><td style="padding:6px 0; font-weight:600;">${serviceType}</td></tr>
-        <tr><td style="padding:6px 0; color:#5A6A85;">File(s) Received</td><td style="padding:6px 0; font-weight:600;">${fileCount}</td></tr>
+        <tr><td style="padding:6px 0; color:#5A6A85;">Document Type</td><td style="padding:6px 0; font-weight:600;">${esc(documentType)}</td></tr>
+        <tr><td style="padding:6px 0; color:#5A6A85;">Service</td><td style="padding:6px 0; font-weight:600;">${esc(serviceType)}</td></tr>
+        <tr><td style="padding:6px 0; color:#5A6A85;">File(s) Received</td><td style="padding:6px 0; font-weight:600;">${esc(fileCount)}</td></tr>
         ${deadline ? `<tr><td style="padding:6px 0; color:#5A6A85;">Your Deadline</td><td style="padding:6px 0; font-weight:600;">${new Date(deadline).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}</td></tr>` : ''}
       </table>
       <p>Our editing team will review your document and reach out with a quote, payment instructions, and turnaround time shortly.</p>
@@ -313,7 +327,7 @@ export async function sendMotivationalEmail({ to, firstName, courseName, progres
     subject: `Keep going, ${firstName} — you're ${progressPercent}% through ${courseName}!`,
     html: wrap(`
       <h2 style="color:#0A1F44;">You're making progress! 💪</h2>
-      <p>Hi ${firstName}, you're currently <strong>${progressPercent}%</strong> of the way through <strong>${courseName}</strong>.</p>
+      <p>Hi ${esc(firstName)}, you're currently <strong>${progressPercent}%</strong> of the way through <strong>${esc(courseName)}</strong>.</p>
       <p>Every lesson you complete brings you closer to finishing the course. Why not pick up where you left off today?</p>
       <p style="margin-top:24px;">
         <a href="${SITE_URL}/pages/learn?enrolment=${enrolmentId}" style="background:#3B9EE8; color:#ffffff; padding:12px 24px; border-radius:8px; text-decoration:none; font-weight:600; display:inline-block;">

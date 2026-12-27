@@ -77,11 +77,15 @@ enrolmentsRouter.post('/', strictLimiter, optionalAuth, async (req, res) => {
       return sendServerError(res, existingError, 'enrolments.create.checkOnline');
     }
 
-    for (const e of existingOnline) {
+    // The catch-all options have no lessons, so they'd sit at 0%
+    // forever (and they're hidden from the dashboard, so the user
+    // couldn't even cancel them) — they must never count as an
+    // unfinished course.
+    for (const e of existingOnline.filter((x) => !NON_COURSE_SLUGS.includes(x.course_slug))) {
       const { percent } = await getEnrolmentProgress(e.course_slug, req.user.id, e.id);
       if (percent < 100) {
         return res.status(400).json({
-          error: `Please complete your current online course (${e.course_slug}, ${percent}% done) before enrolling in another.`,
+          error: `Please complete your current online course (${courseNames[e.course_slug] || e.course_slug}, ${percent}% done) before enrolling in another.`,
         });
       }
     }
@@ -219,11 +223,33 @@ enrolmentsRouter.post('/', strictLimiter, optionalAuth, async (req, res) => {
 // safe to call repeatedly, since it only ever touches rows that are
 // still unclaimed (user_id is null).
 enrolmentsRouter.post('/claim', requireAuth, async (req, res) => {
+  // ilike gives a case-insensitive match, but it also treats `_`, `%`
+  // and `*` in the email as wildcards — so j_doe@x.com would match
+  // jadoe@x.com. It's only used to narrow the candidates; the exact
+  // (case-insensitive) comparison below decides what's claimed.
+  const userEmail = (req.user.email || '').toLowerCase();
+  if (!userEmail) return res.json({ claimed: 0 });
+
+  const { data: candidates, error: findError } = await supabase
+    .from('enrolments')
+    .select('id, email')
+    .is('user_id', null)
+    .ilike('email', userEmail);
+
+  if (findError) {
+    return sendServerError(res, findError, 'enrolments.claim.find');
+  }
+
+  const ids = candidates
+    .filter((e) => (e.email || '').trim().toLowerCase() === userEmail)
+    .map((e) => e.id);
+  if (ids.length === 0) return res.json({ claimed: 0 });
+
   const { data, error } = await supabase
     .from('enrolments')
     .update({ user_id: req.user.id })
+    .in('id', ids)
     .is('user_id', null)
-    .ilike('email', req.user.email)
     .select('id');
 
   if (error) {

@@ -29,6 +29,13 @@ if (!process.env.CORS_ORIGIN) {
 
 const app = express();
 
+// Behind a hosting proxy (Render, etc.) every request arrives from the
+// proxy's IP, so without this the rate limiters would lump all
+// visitors into one shared bucket. TRUST_PROXY is the number of proxy
+// hops in front of the app (1 on Render); set it to 0 if the server
+// is ever exposed directly, or clients could spoof X-Forwarded-For.
+app.set('trust proxy', Number(process.env.TRUST_PROXY ?? 1));
+
 app.use(cors({ origin: process.env.CORS_ORIGIN.split(',') }));
 app.use(express.json());
 app.use('/api', generalLimiter);
