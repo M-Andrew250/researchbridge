@@ -638,7 +638,98 @@
   .catalog-help { padding: 1.4rem; }
 }
 
+/* ═══════════════════════════════════════════════════════════════════════
+   SHARED HOVER MOTION
+   Used by the course cards here, and by the service cards and "How we
+   work" steps on the services page (which loads this file too).
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* Quick springy pop with a small wobble. */
+@keyframes rbcPop {
+  0%   { transform: scale(1) rotate(0); }
+  40%  { transform: scale(1.3) rotate(-10deg); }
+  70%  { transform: scale(0.95) rotate(5deg); }
+  100% { transform: scale(1.12) rotate(0); }
+}
+
+/* Expanding purple ring. --pulse-base keeps an element's own shadow
+   (or a gap ring) underneath while the glow grows and fades. */
+@keyframes rbcPulse {
+  0%   { box-shadow: var(--pulse-base, 0 0 0 0 transparent), 0 0 0 0 rgba(164, 53, 240, 0.55); }
+  100% { box-shadow: var(--pulse-base, 0 0 0 0 transparent), 0 0 0 14px rgba(164, 53, 240, 0); }
+}
+
+/* Text easing up into place. */
+@keyframes rbcRise {
+  from { opacity: 0.35; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Hidden underline under the card title that sweeps in on hover. */
+.cc-title a {
+  background-image: linear-gradient(var(--sky), var(--sky));
+  background-size: 0% 2px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: color 0.3s ease, background-size 0.45s ease;
+}
+
+/* ── COURSE CARD HOVER: zoom in and "play" ──
+   Only .cc-main (thumbnail + text) zooms, so the desktop popover,
+   which also lives inside the card, keeps its normal size. */
+.cc-main {
+  position: relative;
+  padding: 0.6rem;
+  margin: -0.6rem;
+  border-radius: 16px;
+  transform-origin: center top;
+  transition:
+    transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.cc:hover .cc-main {
+  transform: scale(1.04) translateY(-4px);
+  background-color: var(--surface);
+  box-shadow: 0 22px 48px -18px rgba(86, 36, 208, 0.35), 0 0 0 1px rgba(164, 53, 240, 0.25);
+}
+
+.cc:hover { z-index: 3; }
+
+.cc-logo { --pulse-base: 0 10px 26px -8px rgba(28, 29, 31, 0.3); }
+
+.cc:hover .cc-logo {
+  animation: rbcPulse 1.4s ease-out 0.3s infinite;
+}
+
+.cc:hover .cc-logo img {
+  animation: rbcPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.cc:hover .cc-title a {
+  color: var(--royal);
+  background-size: 100% 2px;
+}
+
+[data-theme="dark"] .cc:hover .cc-title a { color: #D9C2FB; }
+
+.cc:hover .cc-instructor,
+.cc:hover .cc-meta,
+.cc:hover .cc-next,
+.cc:hover .cc-badges {
+  animation: rbcRise 0.45s ease both;
+}
+
+.cc:hover .cc-meta { animation-delay: 0.05s; }
+.cc:hover .cc-next { animation-delay: 0.1s; }
+.cc:hover .cc-badges { animation-delay: 0.15s; }
+
 @media (prefers-reduced-motion: reduce) {
-  .cc-thumb-bg, .cc-logo, .cc-pop { transition: none; }
+  .cc-thumb-bg, .cc-logo, .cc-pop, .cc-main, .cc-title a { transition: none; }
   .cc-next.is-loading { animation: none; }
+  .cc:hover .cc-main { transform: none; }
+  .cc:hover .cc-logo, .cc:hover .cc-logo img,
+  .cc:hover .cc-instructor, .cc:hover .cc-meta,
+  .cc:hover .cc-next, .cc:hover .cc-badges { animation: none; }
 }

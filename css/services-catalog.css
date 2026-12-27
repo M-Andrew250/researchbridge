@@ -1,0 +1,504 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   SERVICES OVERVIEW — pages/services/index.html
+   Loaded after courses-catalog.css, which supplies the shared header
+   band, highlights row, buttons (.cc-btn) and help band.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.services-page {
+  padding: 2.6rem 5% 5rem;
+}
+
+.services-page > * {
+  max-width: 1340px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.sv-section-title {
+  font-family: 'Inter', sans-serif;
+  font-size: clamp(1.4rem, 2.6vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.services-page > .sv-section-intro {
+  margin-left: 0;
+}
+
+.sv-section-intro {
+  margin-top: 0.35rem;
+  font-size: 0.97rem;
+  max-width: 620px;
+}
+
+/* ── SERVICE CARDS ── */
+.sv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin-top: 1.6rem;
+}
+
+.sv {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.8rem 1.8rem 1.5rem;
+  transform-origin: center top;
+  transition:
+    transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+/* ── SERVICE CARD HOVER: zoom in and "play" ──
+   Same motion as the course cards and "How we work" steps (keyframes
+   live in courses-catalog.css): the card zooms up, the icon pops and
+   pulses, the title gets a sweeping underline, and the details below
+   ease up one after another. */
+.sv:hover {
+  z-index: 2;
+  border-color: rgba(164, 53, 240, 0.55);
+  box-shadow: 0 26px 56px -20px rgba(86, 36, 208, 0.35), 0 0 0 1px rgba(164, 53, 240, 0.25);
+  transform: scale(1.03) translateY(-4px);
+}
+
+.sv:hover .sv-icon {
+  animation: rbcPulse 1.4s ease-out 0.3s infinite;
+}
+
+.sv:hover .sv-icon svg {
+  animation: rbcPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.sv:hover .sv-title a {
+  color: var(--royal);
+  background-size: 100% 2px;
+}
+
+[data-theme="dark"] .sv:hover .sv-title a { color: #D9C2FB; }
+
+.sv:hover .sv-desc,
+.sv:hover .sv-list li,
+.sv:hover .sv-for span {
+  animation: rbcRise 0.45s ease both;
+}
+
+.sv:hover .sv-list li:nth-child(1) { animation-delay: 0.06s; }
+.sv:hover .sv-list li:nth-child(2) { animation-delay: 0.1s; }
+.sv:hover .sv-list li:nth-child(3) { animation-delay: 0.14s; }
+.sv:hover .sv-list li:nth-child(4) { animation-delay: 0.18s; }
+.sv:hover .sv-list li:nth-child(5) { animation-delay: 0.22s; }
+.sv:hover .sv-list li:nth-child(6) { animation-delay: 0.26s; }
+.sv:hover .sv-for span { animation-delay: 0.3s; }
+
+.sv:hover .sv-list svg {
+  animation: rbcPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: inherit;
+}
+
+.sv:hover .sv-for span {
+  border-color: rgba(164, 53, 240, 0.4);
+}
+
+.sv:has(.sv-title a:focus-visible) {
+  outline: 3px solid var(--sky);
+  outline-offset: 3px;
+}
+
+.sv-top {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.sv-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: #F3EEFE;
+  color: #5624D0;
+  flex-shrink: 0;
+}
+
+[data-theme="dark"] .sv-icon {
+  background: rgba(164, 53, 240, 0.18);
+  color: #D9C2FB;
+}
+
+.sv-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.sv-kicker {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.sv-title {
+  font-family: 'Inter', sans-serif;
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-top: 0.1rem;
+}
+
+/* Title link stretches over the card; the buttons sit above it. */
+/* Hidden underline that sweeps in on hover. */
+.sv-title a {
+  background-image: linear-gradient(var(--sky), var(--sky));
+  background-size: 0% 2px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: color 0.3s ease, background-size 0.45s ease;
+}
+
+.sv-title a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+}
+
+.sv-title a:focus-visible { outline: none; }
+
+.sv-desc {
+  margin-top: 1rem;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: var(--text);
+}
+
+.sv-label {
+  margin-top: 1.3rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--heading);
+}
+
+.sv-list {
+  margin-top: 0.55rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 1rem;
+}
+
+.sv-list li {
+  display: flex;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.sv-list svg {
+  width: 16px;
+  height: 16px;
+  margin-top: 0.12rem;
+  flex-shrink: 0;
+  color: var(--sky);
+}
+
+.sv-for {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.55rem;
+}
+
+.sv-for span {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--light-bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.22rem 0.65rem;
+}
+
+.sv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.2rem;
+  margin-top: auto;
+  padding-top: 1.5rem;
+}
+
+.sv-actions .cc-btn {
+  position: relative;
+  z-index: 1;
+  flex: none;
+}
+
+.sv-more {
+  position: relative;
+  z-index: 1;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--royal);
+}
+
+.sv-more:hover { text-decoration: underline; }
+
+[data-theme="dark"] .sv-more { color: #D9C2FB; }
+
+/* ── HOW WE WORK ── */
+/* style.css pads every <section>; these sit inside the page's own padding. */
+.sv-process {
+  margin-top: 4.5rem;
+  padding: 0;
+}
+
+.sv-steps {
+  list-style: none;
+  counter-reset: step;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin-top: 1.8rem;
+  position: relative;
+}
+
+/* Thin line joining the step numbers. */
+.sv-steps::before {
+  content: "";
+  position: absolute;
+  top: 21px;
+  left: 22px;
+  right: 22px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--sky), var(--border));
+}
+
+.sv-step {
+  position: relative;
+  counter-increment: step;
+}
+
+.sv-step::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--sky);
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: 1rem;
+  box-shadow: 0 0 0 6px var(--surface);
+  position: relative;
+}
+
+.sv-step h3 {
+  font-family: 'Inter', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  margin-top: 1rem;
+}
+
+.sv-step p {
+  margin-top: 0.35rem;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+/* ── STEP HOVER: zoom in and "play" ──
+   Each step gets a little padding (offset by a negative margin so the
+   layout doesn't move) so that, when hovered, it can zoom up into a
+   card. The number pops and pulses, the title turns purple and gets a
+   sweeping underline, and the description eases up into place. */
+.sv-step {
+  padding: 1rem;
+  margin: -1rem;
+  border-radius: 16px;
+  transform-origin: center top;
+  transition:
+    transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+/* Line now has to clear the steps' new padding. */
+.sv-steps::before {
+  top: calc(1rem + 21px);
+  left: calc(1rem + 22px);
+  right: calc(1rem + 22px);
+}
+
+.sv-step h3 {
+  display: inline-block;
+  background-image: linear-gradient(var(--sky), var(--sky));
+  background-size: 0% 2px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  padding-bottom: 2px;
+  transition: color 0.3s ease, background-size 0.45s ease;
+}
+
+.sv-step p {
+  transition: color 0.3s ease, transform 0.45s ease;
+}
+
+.sv-step:hover {
+  z-index: 2;
+  transform: scale(1.08) translateY(-4px);
+  background-color: var(--surface);
+  box-shadow: 0 22px 48px -18px rgba(86, 36, 208, 0.35), 0 0 0 1px rgba(164, 53, 240, 0.25);
+}
+
+/* Keyframes are shared with the cards; see courses-catalog.css. The
+   number keeps its white gap ring while the purple glow pulses. */
+.sv-step::before { --pulse-base: 0 0 0 6px var(--surface); }
+
+.sv-step:hover::before {
+  animation:
+    rbcPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both,
+    rbcPulse 1.4s ease-out 0.3s infinite;
+}
+
+.sv-step:hover h3 {
+  color: var(--royal);
+  background-size: 100% 2px;
+}
+
+[data-theme="dark"] .sv-step:hover h3 { color: #D9C2FB; }
+
+.sv-step:hover p {
+  color: var(--text);
+  animation: rbcRise 0.5s ease both;
+}
+
+/* ── LEARN-IT-YOURSELF BAND ── */
+.sv-courses {
+  margin-top: 4.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 2rem;
+  border-radius: 16px;
+  background: linear-gradient(120deg, #F3EEFE, #FBF8FF 60%, #F7F9FA);
+  border: 1px solid var(--border);
+}
+
+[data-theme="dark"] .sv-courses {
+  background: linear-gradient(120deg, rgba(164, 53, 240, 0.16), var(--light-bg));
+}
+
+.sv-courses h2 {
+  font-family: 'Inter', sans-serif;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.sv-courses p {
+  margin-top: 0.3rem;
+  font-size: 0.93rem;
+  max-width: 520px;
+}
+
+.sv-logos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.sv-logos a {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.sv-logos a:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px -6px rgba(28, 29, 31, 0.3);
+}
+
+.sv-logos img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+/* ── FINAL CTA (dark) ── */
+.sv-cta {
+  margin-top: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2rem;
+  padding: 2.2rem 2rem;
+  border-radius: 16px;
+  background: var(--navy);
+}
+
+.sv-cta h2 {
+  font-family: 'Inter', sans-serif;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.sv-cta p {
+  margin-top: 0.3rem;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.93rem;
+}
+
+.sv-cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+
+.sv-cta-actions .cc-btn { flex: none; }
+
+.sv-cta .cc-btn-ghost {
+  border-color: rgba(255, 255, 255, 0.6);
+  color: #FFFFFF;
+}
+
+.sv-cta .cc-btn-ghost:hover { background: rgba(255, 255, 255, 0.1); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 960px) {
+  .sv-grid { grid-template-columns: 1fr; }
+  .sv-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sv-steps::before { display: none; }
+}
+
+@media (max-width: 560px) {
+  .services-page { padding-top: 1.8rem; }
+  .sv { padding: 1.4rem 1.3rem 1.2rem; }
+  .sv-list { grid-template-columns: 1fr; }
+  .sv-steps { grid-template-columns: 1fr; }
+  .sv-courses, .sv-cta { padding: 1.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sv, .sv-logos a, .sv-step, .sv-step h3, .sv-step p { transition: none; }
+  .sv:hover, .sv-step:hover { transform: none; }
+  .sv-step:hover::before, .sv-step:hover p { animation: none; }
+  .sv-title a { transition: none; }
+  .sv:hover .sv-icon, .sv:hover .sv-icon svg, .sv:hover .sv-desc,
+  .sv:hover .sv-list li, .sv:hover .sv-list svg, .sv:hover .sv-for span { animation: none; }
+}
