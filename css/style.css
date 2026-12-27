@@ -48,14 +48,14 @@
    those out is what lets dark mode redefine "text on light background"
    and "card background" without also relighting the navbar/hero. */
 :root {
-  --navy:     #0A1F44;
-  --royal:    #1E5EBC;
-  --sky:      #3B9EE8;
-  --light-bg: #EEF4FB;
+  --navy:     #1C1D1F;
+  --royal:    #5624D0;
+  --sky:      #A435F0;
+  --light-bg: #F7F9FA;
   --white:    #FFFFFF;
-  --text:     #1A1A2E;
-  --muted:    #5A6A85;
-  --border:   #C8D9EF;
+  --text:     #1C1D1F;
+  --muted:    #6A6F73;
+  --border:   #D1D7DC;
 
   --heading:  var(--navy);
   --surface:  var(--white);
@@ -68,13 +68,13 @@
      white, which is right for "text on an already-dark section" and
      merely a minor light-card if it turns out to be a missed
      background instead, not an invisible-content bug either way. */
-  --light-bg: #17203a;
-  --text:     #C7D2E3;
-  --muted:    #8A9BB5;
-  --border:   #2A3B5C;
+  --light-bg: #2D2F31;
+  --text:     #D1D7DC;
+  --muted:    #9DA3A7;
+  --border:   #3E4143;
 
-  --heading:  #EAF1FB;
-  --surface:  #101a30;
+  --heading:  #FFFFFF;
+  --surface:  #232427;
   --on-dark:  #FFFFFF;
 }
 
@@ -209,7 +209,7 @@ section {
 }
 
 .btn-primary:hover {
-  background: #2a8fd4;
+  background: #8710D8;
   transform: scale(1.04) translateY(-2px);
 }
 
@@ -226,7 +226,7 @@ section {
 
 .btn-outline:hover {
   border-color: var(--sky);
-  background: rgba(59, 158, 232, 0.1);
+  background: rgba(164, 53, 240, 0.1);
   transform: scale(1.04) translateY(-2px);
 }
 
@@ -245,7 +245,7 @@ section {
 }
 
 .btn-submit:hover {
-  background: #2a8fd4;
+  background: #8710D8;
   transform: scale(1.04) translateY(-2px);
 }
 
@@ -272,7 +272,7 @@ section {
   justify-content: space-between;
   padding: 0 5%;
   height: 68px;
-  box-shadow: 0 2px 16px rgba(10, 31, 68, 0.35);
+  box-shadow: 0 2px 16px rgba(28, 29, 31, 0.35);
 }
 
 .nav-links {
@@ -453,7 +453,7 @@ section {
   border-radius: 0 0 12px 12px;
   padding: 0.5rem 0;
   min-width: 260px;
-  box-shadow: 0 8px 32px rgba(10, 31, 68, 0.15);
+  box-shadow: 0 8px 32px rgba(28, 29, 31, 0.15);
   z-index: 200;
   opacity: 0;
   pointer-events: none;
@@ -625,7 +625,7 @@ section {
   background: var(--surface);
   border: 1.5px solid var(--royal);
   border-radius: 12px;
-  box-shadow: 0 16px 44px rgba(10, 31, 68, 0.28);
+  box-shadow: 0 16px 44px rgba(28, 29, 31, 0.28);
   overflow: hidden;
   z-index: 30;
   opacity: 0;
@@ -815,7 +815,7 @@ section {
     overflow: hidden;
     transition: max-height 0.35s ease, padding 0.35s ease;
     z-index: 99;
-    box-shadow: 0 8px 24px rgba(10, 31, 68, 0.3);
+    box-shadow: 0 8px 24px rgba(28, 29, 31, 0.3);
   }
 
   .nav-links.open {
@@ -896,7 +896,7 @@ section {
   z-index: 90;
   background: var(--surface);
   border-bottom: 2px solid var(--light-bg);
-  box-shadow: 0 2px 12px rgba(10, 31, 68, 0.07);
+  box-shadow: 0 2px 12px rgba(28, 29, 31, 0.07);
   padding: 0 5%;
   display: flex;
   align-items: center;
@@ -1054,7 +1054,7 @@ section {
 }
 
 .auth-btn-signup:hover {
-  background: #2a8fd4;
+  background: #8710D8;
 }
 
 a.auth-welcome {
@@ -1322,24 +1322,24 @@ a.auth-welcome:hover {
 /* Palette shared by every light "soft" page opening — the homepage
    hero, course/service/info page heroes, and the auth pages. */
 :root {
-  --hero-base-1: #F7FAFE;
-  --hero-base-2: #EEF5FC;
-  --hero-blob-1: rgba(59, 158, 232, 0.30);   /* sky */
-  --hero-blob-2: rgba(45, 212, 191, 0.22);   /* soft teal */
-  --hero-blob-3: rgba(139, 152, 255, 0.20);  /* periwinkle */
+  --hero-base-1: #FBF8FF;
+  --hero-base-2: #F3EEFE;
+  --hero-blob-1: rgba(164, 53, 240, 0.30);   /* sky */
+  --hero-blob-2: rgba(86, 36, 208, 0.22);   /* soft teal */
+  --hero-blob-3: rgba(192, 196, 252, 0.20);  /* periwinkle */
   --hero-card-bg: rgba(255, 255, 255, 0.78);
-  --hero-card-border: rgba(200, 217, 239, 0.9);
-  --hero-card-shadow: 0 24px 60px -20px rgba(10, 31, 68, 0.22);
+  --hero-card-border: rgba(209, 215, 220, 0.9);
+  --hero-card-shadow: 0 24px 60px -20px rgba(28, 29, 31, 0.22);
 }
 
 :root[data-theme="dark"] {
-  --hero-base-1: #0c1528;
-  --hero-base-2: #111d36;
-  --hero-blob-1: rgba(59, 158, 232, 0.22);
-  --hero-blob-2: rgba(45, 212, 191, 0.12);
-  --hero-blob-3: rgba(139, 152, 255, 0.14);
-  --hero-card-bg: rgba(16, 26, 48, 0.78);
-  --hero-card-border: rgba(42, 59, 92, 0.9);
+  --hero-base-1: #1C1D1F;
+  --hero-base-2: #26222E;
+  --hero-blob-1: rgba(164, 53, 240, 0.22);
+  --hero-blob-2: rgba(86, 36, 208, 0.12);
+  --hero-blob-3: rgba(192, 196, 252, 0.14);
+  --hero-card-bg: rgba(35, 36, 39, 0.78);
+  --hero-card-border: rgba(62, 65, 67, 0.9);
   --hero-card-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.6);
 }
 
@@ -1392,8 +1392,8 @@ a.auth-welcome:hover {
 
 .auth-aside-eyebrow {
   display: inline-block;
-  background: rgba(59, 158, 232, 0.1);
-  border: 1px solid rgba(59, 158, 232, 0.28);
+  background: rgba(164, 53, 240, 0.1);
+  border: 1px solid rgba(164, 53, 240, 0.28);
   border-radius: 20px;
   padding: 0.35rem 1rem;
   color: var(--royal);
@@ -1412,7 +1412,7 @@ a.auth-welcome:hover {
 
 .auth-aside h1 em {
   font-style: normal;
-  background: linear-gradient(100deg, var(--royal) 0%, var(--sky) 55%, #2dd4bf 100%);
+  background: linear-gradient(100deg, var(--royal) 0%, var(--sky) 55%, #8710D8 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -1452,7 +1452,7 @@ a.auth-welcome:hover {
   font-size: 0.8rem;
   font-weight: 700;
   color: #fff;
-  background: linear-gradient(135deg, #14b8a6, #2dd4bf);
+  background: linear-gradient(135deg, #5624D0, #8710D8);
 }
 
 [data-theme="dark"] .auth-aside-eyebrow {
@@ -1460,7 +1460,7 @@ a.auth-welcome:hover {
 }
 
 [data-theme="dark"] .auth-aside h1 em {
-  background-image: linear-gradient(100deg, #6cb8f0 0%, var(--sky) 45%, #2dd4bf 100%);
+  background-image: linear-gradient(100deg, #D9C2FB 0%, #C084F5 45%, #A435F0 100%);
 }
 
 @media (max-width: 900px) {
@@ -1572,8 +1572,8 @@ a.auth-welcome:hover {
 
 .hero-eyebrow {
   display: inline-block;
-  background: rgba(59, 158, 232, 0.1);
-  border: 1px solid rgba(59, 158, 232, 0.28);
+  background: rgba(164, 53, 240, 0.1);
+  border: 1px solid rgba(164, 53, 240, 0.28);
   border-radius: 20px;
   padding: 0.35rem 1rem;
   color: var(--royal);
@@ -1595,14 +1595,14 @@ a.auth-welcome:hover {
 
 #hero h1 em {
   font-style: normal;
-  background: linear-gradient(100deg, var(--royal) 0%, var(--sky) 55%, #2dd4bf 100%);
+  background: linear-gradient(100deg, var(--royal) 0%, var(--sky) 55%, #8710D8 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 [data-theme="dark"] #hero h1 em {
-  background-image: linear-gradient(100deg, #6cb8f0 0%, var(--sky) 45%, #2dd4bf 100%);
+  background-image: linear-gradient(100deg, #D9C2FB 0%, #C084F5 45%, #A435F0 100%);
 }
 
 .hero-sub {
@@ -1626,11 +1626,11 @@ a.auth-welcome:hover {
 
 #hero .btn-outline:hover {
   border-color: var(--sky);
-  background: rgba(59, 158, 232, 0.1);
+  background: rgba(164, 53, 240, 0.1);
 }
 
 #hero .btn-primary {
-  box-shadow: 0 10px 24px -10px rgba(59, 158, 232, 0.8);
+  box-shadow: 0 10px 24px -10px rgba(164, 53, 240, 0.8);
 }
 
 /* ── FLOATING PRODUCT PREVIEW (right side, decorative) ── */
@@ -1691,7 +1691,7 @@ a.auth-welcome:hover {
 }
 
 .hero-bars span:nth-child(2n) {
-  background: linear-gradient(to top, #14b8a6, #5eead4);
+  background: linear-gradient(to top, #5624D0, #C0A3F7);
 }
 
 .hero-bars span:nth-child(1) { height: 45%; animation-delay: .10s; }
@@ -1773,7 +1773,7 @@ a.auth-welcome:hover {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, #14b8a6, #2dd4bf);
+  background: linear-gradient(135deg, #5624D0, #8710D8);
   color: #fff;
   font-size: 0.9rem;
 }
@@ -1875,7 +1875,7 @@ a.auth-welcome:hover {
 }
 
 .hero-course-logo:hover {
-  background: rgba(59, 158, 232, 0.1);
+  background: rgba(164, 53, 240, 0.1);
   transform: scale(1.22);
   z-index: 5;
 }
@@ -1971,7 +1971,7 @@ a.auth-welcome:hover {
 
 .promo-card:hover {
   border-color: var(--sky);
-  box-shadow: 0 8px 32px rgba(30, 94, 188, 0.1);
+  box-shadow: 0 8px 32px rgba(86, 36, 208, 0.1);
   transform: translateY(-4px);
 }
 
@@ -2142,7 +2142,7 @@ a.auth-welcome:hover {
 
 .service-card:hover {
   border-color: transparent;
-  box-shadow: 0 8px 32px rgba(30, 94, 188, 0.1);
+  box-shadow: 0 8px 32px rgba(86, 36, 208, 0.1);
   transform: translateY(-4px);
 }
 
@@ -2285,7 +2285,7 @@ a.service-card {
   border: 1.5px solid var(--royal);
   border-radius: 12px;
   padding: 1.2rem 1.1rem;
-  box-shadow: 0 16px 44px rgba(10, 31, 68, 0.28);
+  box-shadow: 0 16px 44px rgba(28, 29, 31, 0.28);
   text-align: left;
   z-index: 10;
   opacity: 0;
@@ -2330,7 +2330,7 @@ a.service-card {
 }
 
 .course-hover-training.clickable:hover {
-  background: rgba(59, 158, 232, 0.08);
+  background: rgba(164, 53, 240, 0.08);
   border-color: var(--sky);
 }
 
@@ -2374,7 +2374,7 @@ a.service-card {
 }
 
 .course-hover-online-btn:hover {
-  background: #2a8fd4;
+  background: #8710D8;
 }
 
 .course-hover-explore {
@@ -2453,7 +2453,7 @@ a.service-card {
 .badge:focus-visible {
   transform: scale(1.06) translateY(-2px);
   border-color: transparent;
-  box-shadow: 0 10px 24px rgba(30, 94, 188, 0.25);
+  box-shadow: 0 10px 24px rgba(86, 36, 208, 0.25);
 }
 
 .badge:hover .badge-fill,
@@ -2596,7 +2596,7 @@ a.service-card {
    ─────────────────────────────────────────────────────────────────────── */
 
 footer {
-  background: #060f22;
+  background: #111213;
   padding: 60px 5% 0;
 }
 
@@ -2878,7 +2878,7 @@ footer {
   justify-content: space-between;
   gap: 2rem;
   z-index: 9990;
-  box-shadow: 0 -4px 24px rgba(10, 31, 68, 0.3);
+  box-shadow: 0 -4px 24px rgba(28, 29, 31, 0.3);
   flex-wrap: wrap;
   /* Starts hidden below viewport */
   transform: translateY(100%);

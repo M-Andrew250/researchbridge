@@ -116,11 +116,11 @@ async function drawCertificate(canvas, { studentName, courseName, dateStr, certI
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, width, height);
 
-  ctx.strokeStyle = '#0A1F44';
+  ctx.strokeStyle = '#1C1D1F';
   ctx.lineWidth = 6;
   ctx.strokeRect(20, 20, width - 40, frameHeight);
 
-  ctx.strokeStyle = '#3B9EE8';
+  ctx.strokeStyle = '#A435F0';
   ctx.lineWidth = 2;
   ctx.strokeRect(34, 34, width - 68, frameHeight - 28);
 
@@ -130,38 +130,38 @@ async function drawCertificate(canvas, { studentName, courseName, dateStr, certI
     ctx.drawImage(logo, width / 2 - 35, 50, 70, 70);
   }
 
-  ctx.fillStyle = '#1E5EBC';
+  ctx.fillStyle = '#5624D0';
   ctx.font = '700 22px "Playfair Display", serif';
   ctx.fillText('ResearchBridge Consulting', width / 2, 155);
 
-  ctx.fillStyle = '#0A1F44';
+  ctx.fillStyle = '#1C1D1F';
   ctx.font = '700 46px "Playfair Display", serif';
   ctx.fillText('Certificate of Completion', width / 2, 230);
 
-  ctx.fillStyle = '#5A6A85';
+  ctx.fillStyle = '#6A6F73';
   ctx.font = '400 18px Inter, sans-serif';
   ctx.fillText('This certifies that', width / 2, 305);
 
-  ctx.fillStyle = '#0A1F44';
+  ctx.fillStyle = '#1C1D1F';
   ctx.font = '700 42px "Playfair Display", serif';
   ctx.fillText(studentName, width / 2, 370);
 
   const nameWidth = ctx.measureText(studentName).width;
-  ctx.strokeStyle = '#3B9EE8';
+  ctx.strokeStyle = '#A435F0';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(width / 2 - nameWidth / 2 - 20, 390);
   ctx.lineTo(width / 2 + nameWidth / 2 + 20, 390);
   ctx.stroke();
 
-  ctx.fillStyle = '#5A6A85';
+  ctx.fillStyle = '#6A6F73';
   ctx.font = '400 18px Inter, sans-serif';
   wordingLines.forEach((line, i) => {
     ctx.fillText(line, width / 2, 435 + i * wordingLineHeight);
   });
 
   const courseNameY = 435 + extra + 50;
-  ctx.fillStyle = '#1E5EBC';
+  ctx.fillStyle = '#5624D0';
   ctx.font = '700 32px "Playfair Display", serif';
   ctx.fillText(courseName, width / 2, courseNameY);
 
@@ -170,23 +170,23 @@ async function drawCertificate(canvas, { studentName, courseName, dateStr, certI
   // date (not a fixed duration, since this is self-paced) is printed
   // separately below.
   const attrY = courseNameY + 37;
-  ctx.fillStyle = '#5A6A85';
+  ctx.fillStyle = '#6A6F73';
   ctx.font = '600 15px Inter, sans-serif';
   ctx.fillText(`Self-Paced Online Course  ·  ${settings.levelSpan} Level`, width / 2, attrY);
 
   // Date (left) and signature (right)
   const lineY = attrY + 120;
   ctx.textAlign = 'left';
-  ctx.strokeStyle = '#C8D9EF';
+  ctx.strokeStyle = '#D1D7DC';
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(120, lineY);
   ctx.lineTo(320, lineY);
   ctx.stroke();
-  ctx.fillStyle = '#5A6A85';
+  ctx.fillStyle = '#6A6F73';
   ctx.font = '400 14px Inter, sans-serif';
   ctx.fillText('Date of Completion', 120, lineY + 20);
-  ctx.fillStyle = '#0A1F44';
+  ctx.fillStyle = '#1C1D1F';
   ctx.font = '600 17px Inter, sans-serif';
   ctx.fillText(dateStr, 120, lineY + 42);
 
@@ -203,10 +203,10 @@ async function drawCertificate(canvas, { studentName, courseName, dateStr, certI
   ctx.moveTo(width - 320, lineY);
   ctx.lineTo(width - 120, lineY);
   ctx.stroke();
-  ctx.fillStyle = '#0A1F44';
+  ctx.fillStyle = '#1C1D1F';
   ctx.font = 'italic 600 20px "Playfair Display", serif';
   ctx.fillText(settings.signerName, width - 120, lineY + 24);
-  ctx.fillStyle = '#5A6A85';
+  ctx.fillStyle = '#6A6F73';
   ctx.font = '400 13px Inter, sans-serif';
   ctx.fillText(settings.signerTitle, width - 120, lineY + 44);
   ctx.fillText(settings.signerCompany, width - 120, lineY + 62);
@@ -218,15 +218,15 @@ async function drawCertificate(canvas, { studentName, courseName, dateStr, certI
   // pages/verify-certificate.html via GET /api/certificates/verify/:id.
   const footerLabelY = frameHeight + 48;
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#5A6A85';
+  ctx.fillStyle = '#6A6F73';
   ctx.font = '600 11px Inter, sans-serif';
   ctx.fillText('CERTIFICATE ID', width - 40, footerLabelY);
 
-  ctx.fillStyle = '#0A1F44';
+  ctx.fillStyle = '#1C1D1F';
   ctx.font = '600 17px "Courier New", monospace';
   ctx.fillText(certId, width - 40, footerLabelY + 22);
 
-  ctx.fillStyle = '#1E5EBC';
+  ctx.fillStyle = '#5624D0';
   ctx.font = '600 13px Inter, sans-serif';
   ctx.fillText('Verify at researchbridgeconsulting.com/pages/verify-certificate', width - 40, footerLabelY + 44);
 }

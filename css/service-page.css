@@ -30,7 +30,7 @@
   margin: 0 auto 1.2rem;
   background: var(--hero-card-bg);
   border: 1px solid var(--hero-card-border);
-  box-shadow: 0 10px 24px -14px rgba(10, 31, 68, 0.35);
+  box-shadow: 0 10px 24px -14px rgba(28, 29, 31, 0.35);
   color: var(--royal);
   border-radius: 50%;
   display: flex;
@@ -71,7 +71,7 @@
 
 .service-hero .btn-outline:hover {
   border-color: var(--sky);
-  background: rgba(59, 158, 232, 0.1);
+  background: rgba(164, 53, 240, 0.1);
 }
 
 [data-theme="dark"] .service-hero-icon {
@@ -257,7 +257,7 @@
 }
 
 .testimonial-stars {
-  color: #F5A623;
+  color: #E59819;
   font-size: 1rem;
   letter-spacing: 0.1em;
 }

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <script>
@@ -24,8 +24,8 @@
       background: linear-gradient(
         135deg,
         var(--navy) 0%,
-        #0d2d5e 60%,
-        #163a75 100%
+        #2D2F31 60%,
+        #3E4143 100%
       );
       padding: 60px 5% 40px;
     }
@@ -271,7 +271,7 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(10, 31, 68, 0.5);
+      background: rgba(28, 29, 31, 0.5);
       z-index: 1000;
       align-items: center;
       justify-content: center;
@@ -387,7 +387,7 @@
       font-weight: 600;
       padding: 0.25rem 0.7rem;
       border-radius: 20px;
-      background: rgba(59, 158, 232, 0.1);
+      background: rgba(164, 53, 240, 0.1);
       color: var(--royal);
     }
 
@@ -436,7 +436,7 @@
       align-items: center;
       justify-content: center;
       gap: 0.4rem;
-      background: rgba(10, 31, 68, 0.55);
+      background: rgba(28, 29, 31, 0.55);
       color: var(--on-dark);
     }
 
@@ -466,7 +466,7 @@
     }
 
     .cert-congrats {
-      background: linear-gradient(135deg, rgba(34, 197, 94, 0.1), rgba(59, 158, 232, 0.08));
+      background: linear-gradient(135deg, rgba(34, 197, 94, 0.1), rgba(164, 53, 240, 0.08));
       border: 1.5px solid rgba(34, 197, 94, 0.3);
       border-radius: 12px;
       padding: 1.2rem 1.4rem;
@@ -490,7 +490,7 @@
       margin: 0 auto 1.2rem;
       border-radius: 10px;
       overflow: hidden;
-      box-shadow: 0 8px 32px rgba(10, 31, 68, 0.15);
+      box-shadow: 0 8px 32px rgba(28, 29, 31, 0.15);
     }
 
     .cert-canvas-wrap canvas {
@@ -1097,9 +1097,9 @@
       const pageWidth = doc.internal.pageSize.getWidth();
       const cx = pageWidth / 2;
 
-      const NAVY = [10, 31, 68];
-      const ROYAL = [30, 94, 188];
-      const SKY = [59, 158, 232];
+      const NAVY = [28, 29, 31];
+      const ROYAL = [86, 36, 208];
+      const SKY = [164, 53, 240];
       const MUTED = [90, 106, 133];
 
       // Measured up front (not drawn yet) so the frame and every
@@ -1181,7 +1181,7 @@
 
       // Date (left) and signature (right)
       const lineY = attrY + 39;
-      doc.setDrawColor(200, 217, 239);
+      doc.setDrawColor(209, 215, 220);
       doc.setLineWidth(0.3);
       doc.line(28, lineY, 78, lineY);
       doc.line(pageWidth - 78, lineY, pageWidth - 28, lineY);
