@@ -20,24 +20,19 @@
   <link rel="icon" type="image/png" href="../images/logo.png" />
   <style>
     /* ── ENROL PAGE STYLES ── */
+    /* Light background from the shared .soft-bg rule (style.css). */
     .enrol-hero {
-      background: linear-gradient(
-        135deg,
-        var(--navy) 0%,
-        #0d2d5e 60%,
-        #163a75 100%
-      );
       padding: 80px 5% 60px;
       text-align: center;
     }
 
     .enrol-hero h1 {
-      color: var(--on-dark);
+      color: var(--heading);
       margin-bottom: 0.8rem;
     }
 
     .enrol-hero p {
-      color: rgba(255, 255, 255, 0.7);
+      color: var(--muted);
       font-size: 1rem;
       max-width: 520px;
       margin: 0 auto;
@@ -309,11 +304,11 @@
   </nav>
 
   <!-- HERO -->
-  <section class="enrol-hero">
+  <section class="enrol-hero soft-bg">
     <div class="breadcrumb" style="justify-content:center; margin-bottom:1.5rem;">
-      <a href="../" style="color:rgba(255,255,255,0.6)">Home</a>
-      <span style="color:rgba(255,255,255,0.3)">›</span>
-      <span style="color:var(--sky); font-weight:600;">Enrolment</span>
+      <a href="../" style="color:var(--muted)">Home</a>
+      <span style="color:var(--border)">›</span>
+      <span style="color:var(--royal); font-weight:600;">Enrolment</span>
     </div>
     <h1>Course Enrolment</h1>
     <p>Fill in your details below and our team will confirm

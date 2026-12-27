@@ -241,7 +241,6 @@
 
             <div class="hero-buttons">
                 <a href="#services" class="btn-primary">Explore Services</a>
-                <a href="#courses" class="btn-outline">View Courses</a>
                 <a href="pages/enrol" class="btn-outline">Enrol Now →</a>
             </div>
 
@@ -384,7 +383,9 @@
     </section>
 
     <!-- ANNOUNCEMENT BAR -->
-    <div class="announcement-bar" id="announcementBar">
+    <!-- Starts hidden: only shown (below) when a training is actually
+         scheduled, rather than advertising an empty schedule. -->
+    <div class="announcement-bar hidden" id="announcementBar">
         <div class="announcement-content">
             <span class="announcement-badge">🏛️ In-Person</span>
             <div class="announcement-marquee">
@@ -828,6 +829,10 @@
         function setAnnouncement(html) {
           if (announcementText) announcementText.innerHTML = html;
           if (announcementTextDupe) announcementTextDupe.innerHTML = html;
+          // Respect an earlier dismissal (handled in main.js).
+          if (localStorage.getItem('announcementDismissed') !== 'true') {
+            document.getElementById('announcementBar')?.classList.remove('hidden');
+          }
         }
 
         const NO_TRAINING_MSG = 'No in-person trainings are scheduled right now — check back soon, ' +
@@ -847,8 +852,6 @@
 
           if (!workshop) {
             inPersonBody.innerHTML = `<p style="color:var(--muted); font-size:0.9rem;">${NO_TRAINING_MSG}</p>`;
-            if (announcementBadge) announcementBadge.textContent = '📚 Online';
-            setAnnouncement(`No in-person trainings are scheduled right now — <a href="#courses" class="announcement-link">explore our self-paced online courses →</a>`);
           } else {
             const course = courseCatalog[workshop.course_slug] || { emoji: '📚', name: workshop.course_slug };
             const dateLabel = new Date(workshop.start_date).toLocaleDateString(undefined, {
@@ -888,8 +891,6 @@
           // a visitor can't tell (and shouldn't need to care) whether
           // this is an empty schedule or a dropped request.
           inPersonBody.innerHTML = `<p style="color:var(--muted); font-size:0.9rem;">${NO_TRAINING_MSG}</p>`;
-          if (announcementBadge) announcementBadge.textContent = '📚 Online';
-          setAnnouncement(`No in-person trainings are scheduled right now — <a href="#courses" class="announcement-link">explore our self-paced online courses →</a>`);
         }
 
         document.getElementById('onlinePromoCta').addEventListener('click', (e) => {

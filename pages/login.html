@@ -21,12 +21,6 @@
   <style>
     .auth-page {
       min-height: 100vh;
-      background: linear-gradient(
-        135deg,
-        var(--navy) 0%,
-        #0d2d5e 60%,
-        #163a75 100%
-      );
       display: flex;
       align-items: center;
       justify-content: center;
@@ -39,7 +33,6 @@
       padding: 2.5rem;
       width: 100%;
       max-width: 420px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
     }
 
     .auth-logo {
@@ -252,7 +245,6 @@
     </button>
     <div class="nav-auth">
       <div class="auth-logged-out" id="authLoggedOut">
-        <a href="login" class="auth-btn-login">Log In</a>
         <a href="signup" class="auth-btn-signup">Sign Up</a>
       </div>
       <div class="auth-logged-in account-dropdown" id="authLoggedIn" style="display:none;">
@@ -271,6 +263,21 @@
 
   <!-- LOGIN PAGE -->
   <div class="auth-page">
+    <div class="auth-shell">
+
+      <!-- BENEFITS PANEL (hidden below 900px) -->
+      <div class="auth-aside">
+        <span class="auth-aside-eyebrow">ResearchBridge Learning</span>
+        <h1>Pick up <em>right where</em> you left off</h1>
+        <p>Log in to continue your courses, check your enrolments, and download your certificates.</p>
+        <ul class="auth-benefits">
+          <li>Self-paced online courses with progress tracking</li>
+          <li>Interactive quizzes and exercises</li>
+          <li>Verifiable certificates you can add to LinkedIn</li>
+          <li>All your enrolments and applications in one dashboard</li>
+        </ul>
+      </div>
+
     <div class="auth-card">
 
       <a href="../" class="auth-logo">
@@ -332,6 +339,7 @@
         the homepage...</p>
       </div>
 
+    </div>
     </div>
   </div>
 

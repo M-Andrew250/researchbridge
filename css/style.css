@@ -1319,7 +1319,9 @@ a.auth-welcome:hover {
    colour blobs, a faint network graph (canvas), and a floating
    product-preview card stack on the right. Theme-aware through the
    --heading/--muted/--surface variables, so dark mode just works. */
-#hero {
+/* Palette shared by every light "soft" page opening — the homepage
+   hero, course/service/info page heroes, and the auth pages. */
+:root {
   --hero-base-1: #F7FAFE;
   --hero-base-2: #EEF5FC;
   --hero-blob-1: rgba(59, 158, 232, 0.30);   /* sky */
@@ -1328,7 +1330,155 @@ a.auth-welcome:hover {
   --hero-card-bg: rgba(255, 255, 255, 0.78);
   --hero-card-border: rgba(200, 217, 239, 0.9);
   --hero-card-shadow: 0 24px 60px -20px rgba(10, 31, 68, 0.22);
+}
 
+:root[data-theme="dark"] {
+  --hero-base-1: #0c1528;
+  --hero-base-2: #111d36;
+  --hero-blob-1: rgba(59, 158, 232, 0.22);
+  --hero-blob-2: rgba(45, 212, 191, 0.12);
+  --hero-blob-3: rgba(139, 152, 255, 0.14);
+  --hero-card-bg: rgba(16, 26, 48, 0.78);
+  --hero-card-border: rgba(42, 59, 92, 0.9);
+  --hero-card-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.6);
+}
+
+/* Static version of the homepage's drifting blobs, for the other
+   pages' openings: the same three colours as soft radial glows. */
+.soft-bg,
+.course-hero,
+.service-hero,
+.auth-page {
+  background:
+    radial-gradient(520px circle at 88% 0%, var(--hero-blob-1), transparent 70%),
+    radial-gradient(460px circle at 0% 100%, var(--hero-blob-2), transparent 70%),
+    radial-gradient(380px circle at 50% 60%, var(--hero-blob-3), transparent 70%),
+    linear-gradient(160deg, var(--hero-base-1) 0%, var(--hero-base-2) 100%);
+}
+
+/* ── AUTH PAGES (login, signup, forgot/reset password) ──
+   Light background from the rule above; the card gets the same
+   frosted-glass border/shadow as the homepage preview cards. Login
+   and signup add a short benefits panel beside the form. */
+.auth-page .auth-card {
+  border: 1px solid var(--hero-card-border);
+  box-shadow: var(--hero-card-shadow);
+}
+
+.auth-shell {
+  width: 100%;
+  max-width: 1040px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4rem;
+}
+
+.auth-shell .auth-card {
+  justify-self: end;
+}
+
+/* Sign-up's form is much taller than the panel — pin the panel near
+   the top (and keep it in view while scrolling) instead of centring. */
+.auth-shell-tall {
+  align-items: start;
+}
+
+.auth-shell-tall .auth-aside {
+  position: sticky;
+  top: 140px;
+  padding-top: 2rem;
+}
+
+.auth-aside-eyebrow {
+  display: inline-block;
+  background: rgba(59, 158, 232, 0.1);
+  border: 1px solid rgba(59, 158, 232, 0.28);
+  border-radius: 20px;
+  padding: 0.35rem 1rem;
+  color: var(--royal);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 1.2rem;
+}
+
+.auth-aside h1 {
+  font-size: clamp(1.9rem, 3vw, 2.6rem);
+  color: var(--heading);
+  margin-bottom: 1rem;
+}
+
+.auth-aside h1 em {
+  font-style: normal;
+  background: linear-gradient(100deg, var(--royal) 0%, var(--sky) 55%, #2dd4bf 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.auth-aside > p {
+  color: var(--muted);
+  max-width: 440px;
+  margin-bottom: 1.8rem;
+}
+
+.auth-benefits {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.9rem;
+}
+
+.auth-benefits li {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  color: var(--heading);
+  font-weight: 500;
+  font-size: 0.95rem;
+}
+
+.auth-benefits li::before {
+  content: '✓';
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, #14b8a6, #2dd4bf);
+}
+
+[data-theme="dark"] .auth-aside-eyebrow {
+  color: var(--sky);
+}
+
+[data-theme="dark"] .auth-aside h1 em {
+  background-image: linear-gradient(100deg, #6cb8f0 0%, var(--sky) 45%, #2dd4bf 100%);
+}
+
+@media (max-width: 900px) {
+  .auth-shell {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .auth-shell .auth-card {
+    justify-self: center;
+  }
+
+  .auth-aside {
+    display: none;
+  }
+}
+
+#hero {
   position: relative;
   overflow: hidden;
   background: linear-gradient(160deg, var(--hero-base-1) 0%, var(--hero-base-2) 100%);
@@ -1340,16 +1490,6 @@ a.auth-welcome:hover {
   padding: 80px 5% 150px;
 }
 
-[data-theme="dark"] #hero {
-  --hero-base-1: #0c1528;
-  --hero-base-2: #111d36;
-  --hero-blob-1: rgba(59, 158, 232, 0.22);
-  --hero-blob-2: rgba(45, 212, 191, 0.12);
-  --hero-blob-3: rgba(139, 152, 255, 0.14);
-  --hero-card-bg: rgba(16, 26, 48, 0.78);
-  --hero-card-border: rgba(42, 59, 92, 0.9);
-  --hero-card-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.6);
-}
 
 /* ── DRIFTING COLOUR BLOBS ── */
 .hero-blob {
