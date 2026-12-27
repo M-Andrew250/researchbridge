@@ -49,8 +49,8 @@ after(() => {
 });
 
 // ── Test helpers ──
-async function createTestUser(overrides = {}) {
-  const email = `rbc-test-${Date.now()}-${Math.random().toString(36).slice(2)}@gmail.com`;
+async function createTestUser(overrides = {}, emailPrefix = 'rbc-test') {
+  const email = `${emailPrefix}-${Date.now()}-${Math.random().toString(36).slice(2)}@gmail.com`;
   const password = 'TestPassword123!';
   const { data } = await serverSupabase.auth.admin.createUser({
     email, password, email_confirm: true,
@@ -151,7 +151,7 @@ describe('enrolments', () => {
   test('rejects an invalid category/mode/level', async () => {
     const base = {
       courseSlug: 'excel', firstName: 'A', lastName: 'B',
-      email: 'a@example.org', phone: '+250700000000',
+      email: 'a@example.org', phone: '+250700000000', country: 'Rwanda', consentAccepted: true,
       category: 'Individual', mode: 'Online', level: 'Complete Beginner',
     };
     for (const bad of [{ category: 'Not A Real Category' }, { mode: 'Carrier Pigeon' }, { level: 'Wizard' }]) {
@@ -169,13 +169,16 @@ describe('enrolments', () => {
       course_slug: 'python', title: 'Test Module', order_index: 999,
     }).select().single();
     const { data: lesson } = await serverSupabase.from('lessons').insert({
-      module_id: mod.id, title: 'Test Lesson', type: 'document', order_index: 1, content_body: 'x',
+      module_id: mod.id, title: 'Test Lesson', type: 'document', order_index: 1,
     }).select().single();
+    await serverSupabase.from('lesson_materials').insert({
+      lesson_id: lesson.id, type: 'text', content_body: 'x', order_index: 1,
+    });
 
     const enrol = (courseSlug, mode) => fetch(`${API}/api/enrolments`, {
       method: 'POST', headers: { ...user.authHeader, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        courseSlug, firstName: 'A', lastName: 'B', email: user.email, phone: '+250700000000',
+        courseSlug, firstName: 'A', lastName: 'B', email: user.email, phone: '+250700000000', country: 'Rwanda', consentAccepted: true,
         category: 'Individual', mode, level: 'Complete Beginner',
       }),
     });
@@ -212,7 +215,7 @@ describe('enrolments', () => {
     const enrol = (courseSlug) => fetch(`${API}/api/enrolments`, {
       method: 'POST', headers: { ...user.authHeader, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        courseSlug, firstName: 'A', lastName: 'B', email: user.email, phone: '+250700000000',
+        courseSlug, firstName: 'A', lastName: 'B', email: user.email, phone: '+250700000000', country: 'Rwanda', consentAccepted: true,
         category: 'Individual', mode: 'Online', level: 'Complete Beginner',
       }),
     });
@@ -247,7 +250,7 @@ describe('enrolments', () => {
     const apply = () => fetch(`${API}/api/enrolments`, {
       method: 'POST', headers: { ...user.authHeader, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        courseSlug: 'nvivo', firstName: 'A', lastName: 'B', email: user.email, phone: '+250700000000',
+        courseSlug: 'nvivo', firstName: 'A', lastName: 'B', email: user.email, phone: '+250700000000', country: 'Rwanda', consentAccepted: true,
         category: 'Individual', mode: 'In-Person', level: 'Complete Beginner', workshopId: workshop.id,
       }),
     });
@@ -311,6 +314,60 @@ describe('enrolments', () => {
     await deleteTestUser(user.userId);
     await deleteTestUser(otherUser.userId);
   });
+
+  test('an Online "Other" enrolment never blocks enrolling in a real online course', async () => {
+    const user = await createTestUser();
+
+    const enrol = (courseSlug, extra = {}) => fetch(`${API}/api/enrolments`, {
+      method: 'POST', headers: { ...user.authHeader, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        courseSlug, firstName: 'A', lastName: 'B', email: user.email, phone: '+250700000000', country: 'Rwanda', consentAccepted: true,
+        category: 'Individual', mode: 'Online', level: 'Complete Beginner', ...extra,
+      }),
+    });
+
+    const other = await enrol('other', { comments: 'Something not on the list' });
+    assert.equal(other.status, 201);
+
+    const real = await enrol('excel');
+    assert.equal(real.status, 201, 'a 0%-forever catch-all enrolment should not count as an unfinished course');
+
+    await serverSupabase.from('enrolments').delete().eq('user_id', user.userId);
+    await deleteTestUser(user.userId);
+  });
+
+  test('claiming guest enrolments matches the email exactly (case-insensitive), with no wildcards', async () => {
+    // "_" is a single-character wildcard in ILIKE — this user's email
+    // must not pick up a guest enrolment for a different address that
+    // only differs in that position.
+    const user = await createTestUser({}, 'rbc_test');
+    const decoyEmail = user.email.replace('rbc_test', 'rbcXtest');
+
+    const guestRow = (email) => ({
+      user_id: null, course_slug: 'excel', first_name: 'A', last_name: 'B',
+      email, phone: '+250700000000', category: 'Individual',
+      mode: 'In-Person', level: 'Complete Beginner',
+    });
+    const { data: rows } = await serverSupabase.from('enrolments')
+      .insert([guestRow(user.email.toUpperCase()), guestRow(decoyEmail)])
+      .select('id, email');
+    const mine = rows.find((r) => r.email === user.email.toUpperCase());
+    const decoy = rows.find((r) => r.email === decoyEmail);
+
+    try {
+      const res = await fetch(`${API}/api/enrolments/claim`, { method: 'POST', headers: user.authHeader });
+      assert.equal(res.status, 200);
+      assert.equal((await res.json()).claimed, 1);
+
+      const { data: after } = await serverSupabase.from('enrolments')
+        .select('id, user_id').in('id', [mine.id, decoy.id]);
+      assert.equal(after.find((r) => r.id === mine.id).user_id, user.userId, 'own guest enrolment should be claimed');
+      assert.equal(after.find((r) => r.id === decoy.id).user_id, null, 'another address must not be claimed');
+    } finally {
+      await serverSupabase.from('enrolments').delete().in('id', [mine.id, decoy.id]);
+      await deleteTestUser(user.userId);
+    }
+  });
 });
 
 // ── LEARNING PLATFORM ──
@@ -326,9 +383,12 @@ describe('learning platform', () => {
     mod = m;
 
     const { data: doc } = await serverSupabase.from('lessons').insert({
-      module_id: mod.id, title: 'Reading', type: 'document', order_index: 1, content_body: 'hello',
+      module_id: mod.id, title: 'Reading', type: 'document', order_index: 1,
     }).select().single();
     docLesson = doc;
+    await serverSupabase.from('lesson_materials').insert({
+      lesson_id: docLesson.id, type: 'text', content_body: 'hello', order_index: 1,
+    });
 
     const { data: quiz } = await serverSupabase.from('lessons').insert({
       module_id: mod.id, title: 'Quiz', type: 'exercise', order_index: 2, pass_threshold: 50,
@@ -408,8 +468,11 @@ describe('learning platform', () => {
     }).select().single();
     const { data: videoLesson } = await serverSupabase.from('lessons').insert({
       module_id: videoMod.id, title: 'Intro Video', type: 'video', order_index: 1,
-      content_url: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
     }).select().single();
+    await serverSupabase.from('lesson_materials').insert({
+      lesson_id: videoLesson.id, type: 'video', order_index: 1,
+      content_url: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+    });
 
     try {
       const before = await (await fetch(`${API}/api/enrolments/${enrolmentId}/lessons/${videoLesson.id}`, { headers: user.authHeader })).json();
@@ -445,8 +508,8 @@ describe('learning platform', () => {
       method: 'POST', headers: { ...user.authHeader, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         answers: [
-          { questionId: q1.id, optionId: q1Options.find(o => o.is_correct).id },
-          { questionId: q2.id, optionId: q2Options.find(o => !o.is_correct).id },
+          { questionId: q1.id, optionIds: [q1Options.find(o => o.is_correct).id] },
+          { questionId: q2.id, optionIds: [q2Options.find(o => !o.is_correct).id] },
         ],
       }),
     });
