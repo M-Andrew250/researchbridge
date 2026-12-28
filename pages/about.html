@@ -30,7 +30,9 @@
   <meta name="twitter:image" content="https://researchbridgeconsulting.com/images/ResearchBridge%20Banner.png" />
 
   <link rel="stylesheet" href="../css/style.css" />
-  <link rel="stylesheet" href="../css/service-page.css" />
+  <link rel="stylesheet" href="../css/courses-catalog.css" />
+  <link rel="stylesheet" href="../css/services-catalog.css" />
+  <link rel="stylesheet" href="../css/about-page.css" />
   <link rel="icon" type="image/png" href="../images/logo.png" />
 </head>
 <body>
@@ -50,13 +52,13 @@
 
 
     <ul class="nav-links" id="navLinks">
-      <li><a href="about">About</a></li>
+      <li><a href="about" aria-current="page">About</a></li>
 
       <li><a href="services/">Services</a></li>
 
       <li><a href="courses/">Courses</a></li>
 
-      <li><a href="contact" class="nav-cta">Contact Us</a></li>
+      <li><a href="contact">Contact Us</a></li>
       <li class="nav-mobile-auth">
         <div class="nav-mobile-auth-loggedout">
           <a href="login">Log In</a>
@@ -93,52 +95,181 @@
     </div>
   </nav>
 
-  <!-- HERO -->
-  <section class="service-hero">
-    <div class="service-hero-content">
-      <a href="../" class="back-link">← Back to Home</a>
-      <div class="service-hero-icon">🤝</div>
-      <h1>About ResearchBridge Consulting</h1>
-      <p>Your partner in research excellence — bridging the gap between
-      raw data and confident, evidence-based decisions.</p>
+  <!-- HEADER -->
+  <header class="catalog-header">
+    <div class="catalog-header-inner">
+      <nav class="catalog-breadcrumb" aria-label="Breadcrumb">
+        <a href="../">Home</a>
+        <span aria-hidden="true">›</span>
+        <span>About</span>
+      </nav>
+      <h1>About ResearchBridge</h1>
+      <p>Your partner in research excellence — bridging the gap between raw data
+      and confident, evidence-based decisions.</p>
+      <div class="catalog-highlights">
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg> Based in Kigali, Rwanda</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg> Expert-led, every session</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg> Online &amp; in person</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.48 12.89 17 22l-5-3-5 3 1.52-9.11"/></svg> Verifiable certificates</span>
+      </div>
     </div>
-  </section>
+  </header>
 
-  <!-- ABOUT -->
-  <section id="about" class="reveal">
 
-    <div class="about-grid">
+  <main class="services-page">
 
-      <div class="about-card">
-        <p>"Good research doesn't just answer questions — it builds
-        the foundations for better decisions, stronger policies,
-        and meaningful progress."</p>
-        <cite>— ResearchBridge Consulting</cite>
+    <!-- WHO WE ARE -->
+    <div class="ab-story">
+      <div class="ab-story-text">
+        <p class="ab-kicker">Who we are</p>
+        <h2>Making rigorous research accessible to everyone</h2>
+        <p class="ab-lead">ResearchBridge Consulting is a research support and training
+        firm. We help people and organisations turn raw data into meaningful insight
+        — from a Master's student writing a first thesis to an NGO designing an impact
+        evaluation.</p>
+        <p>We combine deep methodological expertise with practical, hands-on training.
+        That means two things: we can do the research work with you, and we can teach
+        your team the tools to do it themselves.</p>
+        <p>Everything we do is expert-led and grounded in evidence, whether it's
+        editing a dissertation, designing a survey, analysing a dataset or running
+        a workshop for a ministry team.</p>
       </div>
 
-      <div class="about-text">
-        <p class="section-label">Who We Are</p>
-        <h2>Your Partner in Research Excellence</h2>
-        <p>ResearchBridge Consulting is a dedicated research support
-        and training firm committed to making rigorous, evidence-based
-        work accessible to everyone — from Masters students writing
-        their first thesis to NGOs designing impact evaluations.</p>
-        <p>We combine deep methodological expertise with practical,
-        hands-on training to help individuals and organisations turn
-        raw data into meaningful insight.</p>
-
-        <p class="serve-title">We serve</p>
-        <ul class="serve-list">
-            <li>Undergraduate &amp; Masters Students</li>
-            <li>Working Professionals &amp; Employees</li>
-            <li>NGOs &amp; Non-Profit Organisations</li>
-            <li>Public Institutions &amp; Government Bodies</li>
-        </ul>
+      <div>
+        <figure class="ab-quote">
+          <p>Good research doesn't just answer questions — it builds the foundations
+          for better decisions, stronger policies, and meaningful progress.</p>
+          <cite>— ResearchBridge Consulting</cite>
+        </figure>
+        <div class="ab-stats">
+          <div class="ab-stat"><strong>4</strong><span>Research services</span></div>
+          <div class="ab-stat"><strong>8</strong><span>Research tools taught</span></div>
+          <div class="ab-stat"><strong>2</strong><span>Ways to learn: online or in person</span></div>
+          <div class="ab-stat"><strong>100%</strong><span>Expert-led sessions</span></div>
+        </div>
       </div>
-
     </div>
 
-  </section>
+
+    <!-- WHAT WE BELIEVE -->
+    <section class="ab-section" aria-labelledby="abValuesTitle">
+      <h2 class="sv-section-title" id="abValuesTitle">What we believe</h2>
+      <p class="sv-section-intro">The principles behind every project, course and workshop.</p>
+      <div class="ab-cards">
+        <article class="ab-card">
+          <div class="ab-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+          <h3>Rigour first</h3>
+          <p>Sound methods, clean data and honest results. Good decisions depend on evidence you can trust.</p>
+        </article>
+        <article class="ab-card">
+          <div class="ab-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/></svg></div>
+          <h3>Accessible to all</h3>
+          <p>Expert research support shouldn't be out of reach. We work with students and institutions alike.</p>
+        </article>
+        <article class="ab-card">
+          <div class="ab-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div>
+          <h3>Learning by doing</h3>
+          <p>Hands-on training with real tools and real data, so new skills stick after the session ends.</p>
+        </article>
+        <article class="ab-card">
+          <div class="ab-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/></svg></div>
+          <h3>Real-world impact</h3>
+          <p>Research that leads somewhere: better theses, stronger programmes and better-informed policy.</p>
+        </article>
+      </div>
+    </section>
+
+
+    <!-- WHO WE SERVE -->
+    <section class="ab-section" aria-labelledby="abServeTitle">
+      <h2 class="sv-section-title" id="abServeTitle">Who we serve</h2>
+      <p class="sv-section-intro">Four groups, each with its own needs, and a place to start for each.</p>
+      <div class="ab-cards">
+        <article class="ab-card">
+          <div class="ab-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c0 1.5 2.5 3 6 3s6-1.5 6-3v-5"/></svg></div>
+          <h3>Students</h3>
+          <p>Undergraduate and Master's students working on proposals, theses and dissertations.</p>
+          <div class="ab-card-links"><a href="thesis-editing">Thesis editing</a><a href="research-design">Research design</a></div>
+        </article>
+        <article class="ab-card">
+          <div class="ab-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg></div>
+          <h3>Professionals</h3>
+          <p>Working professionals and employees building data skills for their current or next role.</p>
+          <div class="ab-card-links"><a href="courses/">Short courses</a></div>
+        </article>
+        <article class="ab-card">
+          <div class="ab-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg></div>
+          <h3>NGOs &amp; non-profits</h3>
+          <p>Organisations running field surveys, programme evaluations and monitoring.</p>
+          <div class="ab-card-links"><a href="data-analysis">Data &amp; analysis</a><a href="capacity-building">Team training</a></div>
+        </article>
+        <article class="ab-card">
+          <div class="ab-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg></div>
+          <h3>Public institutions</h3>
+          <p>Government bodies and institutions planning policy research and building in-house capacity.</p>
+          <div class="ab-card-links"><a href="research-design">Research design</a><a href="capacity-building">Capacity building</a></div>
+        </article>
+      </div>
+    </section>
+
+
+    <!-- WHAT WE DO -->
+    <section class="ab-section" aria-labelledby="abOfferTitle">
+      <h2 class="sv-section-title" id="abOfferTitle">What we do</h2>
+      <p class="sv-section-intro">Two ways we can help: we do the research with you, or we train you to do it yourself.</p>
+      <div class="ab-offer">
+        <article class="ab-offer-tile">
+          <div class="ab-offer-count">4</div>
+          <h3><a href="services/">Research services</a></h3>
+          <p>Specialist support at every stage of a research project.</p>
+          <div class="ab-offer-list">
+            <span>Thesis editing &amp; proofreading</span>
+            <span>Data collection &amp; analysis</span>
+            <span>Research project design</span>
+            <span>Capacity building &amp; training</span>
+          </div>
+          <span class="ab-offer-go">Explore services →</span>
+        </article>
+        <article class="ab-offer-tile">
+          <div class="ab-offer-count">8</div>
+          <h3><a href="courses/">Short courses</a></h3>
+          <p>Hands-on training in the tools researchers and analysts use every day.</p>
+          <div class="sv-logos">
+            <a href="courses/excel" title="Excel"><img src="../images/excel.png" alt="Excel" /></a>
+            <a href="courses/python" title="Python"><img src="../images/python-logo.svg" alt="Python" /></a>
+            <a href="courses/stata" title="Stata"><img src="../images/stata-logo.png" alt="Stata" /></a>
+            <a href="courses/spss" title="SPSS"><img src="../images/spss-logo.png" alt="SPSS" /></a>
+            <a href="courses/r" title="R"><img src="../images/r-logo.svg" alt="R" /></a>
+            <a href="courses/nvivo" title="NVivo"><img src="../images/nvivo-logo.jpg" alt="NVivo" /></a>
+            <a href="courses/powerbi" title="Power BI"><img src="../images/powerbi-logo.svg" alt="Power BI" /></a>
+            <a href="courses/kobo" title="KoBoToolbox"><img src="../images/kobo-logo.png" alt="KoBoToolbox" /></a>
+          </div>
+          <span class="ab-offer-go">Explore courses →</span>
+        </article>
+      </div>
+
+      <div class="ab-verify">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.48 12.89 17 22l-5-3-5 3 1.52-9.11"/></svg>
+        <p><strong>Every certificate can be verified.</strong> Employers and universities can check any
+        ResearchBridge certificate online in seconds.</p>
+        <a href="verify-certificate">Verify a certificate →</a>
+      </div>
+    </section>
+
+
+    <!-- CTA -->
+    <section class="sv-cta ab-cta" aria-labelledby="abCtaTitle">
+      <div>
+        <h2 id="abCtaTitle">Let's work together</h2>
+        <p>Tell us about your research or your team, and we'll get back to you within 24 hours.</p>
+      </div>
+      <div class="sv-cta-actions">
+        <a href="https://wa.me/250781878576?text=Hello%20ResearchBridge%2C%20I%20would%20like%20to%20know%20more%20about%20working%20with%20you." target="_blank" rel="noopener" class="cc-btn cc-btn-ghost">WhatsApp us</a>
+        <a href="contact" class="cc-btn cc-btn-primary">Contact us</a>
+      </div>
+    </section>
+
+  </main>
 
   <!-- FOOTER -->
   <footer>
