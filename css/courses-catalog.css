@@ -5,8 +5,9 @@
    palette in style.css, so light and dark mode both follow it.
    ═══════════════════════════════════════════════════════════════════════ */
 
-/* Marks the current page in the navbar. */
-.nav-links a[aria-current="page"] {
+/* Marks the current page ("page") or section ("true", used on the
+   individual course and service pages) in the navbar. */
+.nav-links a[aria-current] {
   color: var(--on-dark);
   box-shadow: inset 0 -2px 0 var(--sky);
 }

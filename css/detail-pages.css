@@ -1,0 +1,391 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   DETAIL PAGES — the 8 course pages (pages/courses/*.html) and the 4
+   service pages (thesis-editing, data-analysis, research-design,
+   capacity-building).
+
+   Loaded last, after course-page.css / service-page.css and
+   courses-catalog.css (shared hover keyframes and nav "current" state),
+   so these pages match the newer overview pages: Inter headings, a
+   left-aligned header band, wider content, icon tiles, the "zoom in and
+   play" card hover, and the dark rounded call-to-action box.
+   Only styling lives here; the pages' content is unchanged.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── TYPOGRAPHY ── */
+h1, h2, h3 {
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+h1 { font-size: clamp(2rem, 4.2vw, 3rem); }
+h2 { font-size: clamp(1.5rem, 2.8vw, 2rem); }
+h3 { letter-spacing: -0.01em; }
+
+/* Inter has a normal ampersand, so the Georgia swap isn't needed. */
+h1 .amp, h2 .amp, h3 .amp {
+  font-family: inherit;
+  margin: 0;
+}
+
+.section-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+[data-theme="dark"] .section-label { color: #C0A3F7; }
+
+
+/* ── HEROES: left-aligned header band ── */
+.service-hero,
+.course-hero {
+  background:
+    radial-gradient(520px circle at 92% 0%, rgba(164, 53, 240, 0.10), transparent 70%),
+    var(--light-bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.service-hero {
+  padding: 3rem 5% 2.8rem;
+  text-align: left;
+}
+
+.service-hero-content {
+  max-width: 1340px;
+  margin: 0 auto;
+}
+
+.service-hero p {
+  max-width: 640px;
+  margin: 0;
+}
+
+.service-hero h1 {
+  margin-bottom: 0.7rem;
+}
+
+.course-hero {
+  padding: 3rem 5% 2.8rem;
+}
+
+/* "← Back to …" reads like the breadcrumb on the overview pages. */
+.back-link,
+.course-hero .back-link {
+  color: var(--royal);
+  font-size: 0.82rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+
+.back-link:hover,
+.course-hero .back-link:hover { text-decoration: underline; }
+
+[data-theme="dark"] .back-link { color: #C0A3F7; }
+
+/* Icon bubble becomes the purple tile used on the overview pages. */
+.service-hero-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 0 1rem;
+  border-radius: 14px;
+  border: none;
+  box-shadow: none;
+  background: #F3EEFE;
+  color: #5624D0;
+  font-size: 1.6rem;
+}
+
+[data-theme="dark"] .service-hero-icon {
+  background: rgba(164, 53, 240, 0.18);
+  color: #D9C2FB;
+}
+
+.service-hero .hero-cta-row,
+.service-hero .hero-badges {
+  justify-content: flex-start;
+}
+
+.hero-cta-row { margin-top: 1.6rem; }
+.hero-badges { margin-top: 1.3rem; }
+
+.hero-badge {
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.course-hero-icon {
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+}
+
+/* The Capacity Building photo hero keeps its own look; only its text
+   and badge sizing follow the rules above. Its icon stays light-on-dark. */
+.cb-hero .service-hero-icon {
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+}
+
+.cb-hero .back-link { color: rgba(255, 255, 255, 0.8); }
+
+.cb-hero .hero-badge {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: transparent;
+}
+
+
+/* ── SECTIONS: wider, tighter spacing ── */
+.service-section,
+.course-section {
+  padding: 64px 5%;
+}
+
+/* Same 1340px column as the header band, so left edges line up. */
+.service-section-inner,
+.course-section-inner {
+  max-width: 1340px;
+}
+
+.service-section-inner > p,
+.course-section-inner > p {
+  max-width: 720px;
+}
+
+
+/* ── CARDS: shared shape + "zoom in and play" hover ──
+   Same motion as the course cards, service cards and About cards
+   (keyframes rbcPop / rbcPulse / rbcRise live in courses-catalog.css). */
+.included-card,
+.outcome-card,
+.application-card,
+.testimonial-card,
+.related-card,
+.editor-card,
+.instructor-card {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  transform-origin: center top;
+  transition:
+    transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.included-card:hover,
+.outcome-card:hover,
+.application-card:hover,
+.testimonial-card:hover,
+.related-card:hover,
+.editor-card:hover {
+  z-index: 2;
+  transform: scale(1.04) translateY(-4px);
+  border-color: rgba(164, 53, 240, 0.55);
+  box-shadow: 0 22px 48px -18px rgba(86, 36, 208, 0.35), 0 0 0 1px rgba(164, 53, 240, 0.25);
+}
+
+.instructor-card:hover {
+  border-color: rgba(164, 53, 240, 0.55);
+  box-shadow: 0 22px 48px -18px rgba(86, 36, 208, 0.3);
+}
+
+/* Emoji / icon holders become purple tiles. */
+.included-icon,
+.app-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: #F3EEFE;
+  color: #5624D0;
+  font-size: 1.35rem;
+  line-height: 1;
+  margin-bottom: 1rem;
+}
+
+.included-icon svg,
+.app-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+[data-theme="dark"] .included-icon,
+[data-theme="dark"] .app-icon {
+  background: rgba(164, 53, 240, 0.18);
+  color: #D9C2FB;
+}
+
+.included-card:hover .included-icon,
+.application-card:hover .app-icon,
+.related-card:hover .related-icon,
+.editor-card:hover .editor-avatar {
+  animation:
+    rbcPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both,
+    rbcPulse 1.4s ease-out 0.3s infinite;
+}
+
+.outcome-card:hover .outcome-num {
+  animation: rbcPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  background: var(--sky);
+  color: #FFFFFF;
+}
+
+/* Card titles: Inter, with the sweeping purple underline on hover. */
+.included-card h3,
+.application-card h3,
+.related-card h3,
+.editor-card h3,
+.instructor-info h3 {
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  display: inline;
+  background-image: linear-gradient(var(--sky), var(--sky));
+  background-size: 0% 2px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  padding-bottom: 2px;
+  transition: color 0.3s ease, background-size 0.45s ease;
+}
+
+/* display:inline drops the title's own spacing, so restore the gap. */
+.included-card h3 + p,
+.application-card h3 + p,
+.related-card h3 + p {
+  margin-top: 0.55rem;
+}
+
+.included-card:hover h3,
+.application-card:hover h3,
+.related-card:hover h3,
+.editor-card:hover h3,
+.instructor-card:hover .instructor-info h3 {
+  color: var(--royal);
+  background-size: 100% 2px;
+}
+
+[data-theme="dark"] .included-card:hover h3,
+[data-theme="dark"] .application-card:hover h3,
+[data-theme="dark"] .related-card:hover h3,
+[data-theme="dark"] .editor-card:hover h3,
+[data-theme="dark"] .instructor-card:hover .instructor-info h3 {
+  color: #D9C2FB;
+}
+
+.included-card:hover p,
+.application-card:hover p,
+.outcome-card:hover p,
+.testimonial-card:hover p,
+.editor-card:hover p {
+  animation: rbcRise 0.45s ease both;
+}
+
+.related-card:hover .related-arrow {
+  transform: translateX(4px);
+  color: var(--sky);
+}
+
+.related-arrow { transition: transform 0.25s ease, color 0.25s ease; }
+
+
+/* ── "HOW IT WORKS" STEPS (service pages) ── */
+.step {
+  border-radius: 14px;
+  padding: 0.7rem;
+  margin: -0.7rem;
+  transition:
+    transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.step-num {
+  background: var(--sky);
+  --pulse-base: 0 0 0 4px var(--surface);
+  box-shadow: var(--pulse-base);
+}
+
+.step:hover {
+  transform: scale(1.04);
+  background-color: var(--surface);
+  box-shadow: 0 18px 40px -18px rgba(86, 36, 208, 0.35), 0 0 0 1px rgba(164, 53, 240, 0.25);
+}
+
+.step:hover .step-num {
+  animation:
+    rbcPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both,
+    rbcPulse 1.4s ease-out 0.3s infinite;
+}
+
+.step:hover .step-text strong { color: var(--royal); }
+[data-theme="dark"] .step:hover .step-text strong { color: #D9C2FB; }
+.step:hover .step-text p { animation: rbcRise 0.45s ease both; }
+
+.for-list li::before { background: var(--sky); }
+
+
+/* ── ACCORDIONS: FAQ and course outline ── */
+.faq-item,
+.outline-module {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.faq-item:hover,
+.outline-module:hover {
+  border-color: rgba(164, 53, 240, 0.5);
+  box-shadow: 0 12px 30px -18px rgba(86, 36, 208, 0.35);
+}
+
+.faq-question:hover,
+.module-header:hover .module-title {
+  color: var(--royal);
+}
+
+[data-theme="dark"] .faq-question:hover,
+[data-theme="dark"] .module-header:hover .module-title { color: #D9C2FB; }
+
+
+/* ── CLOSING CALL TO ACTION: dark rounded box ── */
+.service-cta {
+  max-width: 1340px;
+  margin: 1rem auto 4.5rem;
+  width: 90%;
+  border-radius: 18px;
+  padding: 3rem 2rem;
+  background:
+    radial-gradient(520px circle at 100% 0%, rgba(164, 53, 240, 0.35), transparent 60%),
+    var(--navy);
+}
+
+.service-cta h2 { color: #FFFFFF; }
+.service-cta p { color: rgba(255, 255, 255, 0.72); }
+
+
+/* ── RESPONSIVE ── */
+@media (max-width: 960px) {
+  .course-hero { text-align: left; }
+  .course-hero-content { margin: 0; }
+}
+
+@media (max-width: 640px) {
+  .service-hero, .course-hero { padding: 2rem 5% 2rem; }
+  .service-section, .course-section { padding: 48px 5%; }
+  .service-cta { padding: 2.2rem 1.4rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .included-card, .outcome-card, .application-card, .testimonial-card,
+  .related-card, .editor-card, .instructor-card, .step,
+  .faq-item, .outline-module { transition: none; }
+
+  .included-card:hover, .outcome-card:hover, .application-card:hover,
+  .testimonial-card:hover, .related-card:hover, .editor-card:hover,
+  .step:hover { transform: none; }
+
+  .included-card:hover *, .outcome-card:hover *, .application-card:hover *,
+  .testimonial-card:hover *, .related-card:hover *, .editor-card:hover *,
+  .step:hover * { animation: none !important; }
+}
