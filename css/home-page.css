@@ -1,0 +1,276 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   HOMEPAGE — index.html
+   Loaded after style.css and courses-catalog.css (shared hover keyframes
+   rbcPop / rbcPulse / rbcRise) so the homepage matches the Courses,
+   Services, About and detail pages: Inter headings, left-aligned section
+   titles in a 1340px column, purple icon tiles, the "zoom in and play"
+   card hover, and the dark rounded closing box.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── HERO: same layout, new type ── */
+#hero h1 {
+  font-family: 'Inter', sans-serif;
+  font-weight: 800;
+  font-size: clamp(2.4rem, 4.8vw, 3.7rem);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+}
+
+.hero-eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.stat-num {
+  font-family: 'Inter', sans-serif;
+  font-weight: 800;
+  font-size: 1.9rem;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.stat-label {
+  font-size: 0.82rem;
+  letter-spacing: 0;
+}
+
+.hero-stats {
+  gap: 0;
+}
+
+/* Thin dividers between the three stats. */
+/* Translucent purple so the line still shows over the hero's purple glow. */
+.stat-item {
+  padding: 0 1.8rem;
+  border-left: 1px solid rgba(86, 36, 208, 0.22);
+}
+
+[data-theme="dark"] .stat-item { border-left-color: rgba(255, 255, 255, 0.16); }
+
+.stat-item:first-child {
+  padding-left: 0;
+  border-left: none;
+}
+
+
+/* ── SHARED SECTION HEADINGS ── */
+.home-kicker {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--royal);
+  margin-bottom: 0.6rem;
+}
+
+[data-theme="dark"] .home-kicker { color: #C0A3F7; }
+
+.home-title {
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.6rem, 2.8vw, 2.1rem);
+  letter-spacing: -0.02em;
+  color: var(--heading);
+  margin: 0;
+}
+
+.home-intro {
+  max-width: 640px;
+  margin: 0.7rem 0 2rem;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+
+/* ── "CHOOSE HOW YOU'D LIKE TO LEARN" ── */
+#trainingPromo {
+  padding: 72px 5%;
+  background: var(--surface);
+}
+
+.home-inner {
+  max-width: 1340px;
+  margin: 0 auto;
+}
+
+#trainingPromo .promo-grid {
+  max-width: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+#trainingPromo .promo-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.9rem;
+  transform-origin: center top;
+  transition:
+    transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+#trainingPromo .promo-card:hover {
+  z-index: 2;
+  transform: scale(1.03) translateY(-4px);
+  border-color: rgba(164, 53, 240, 0.55);
+  box-shadow: 0 22px 48px -18px rgba(86, 36, 208, 0.35), 0 0 0 1px rgba(164, 53, 240, 0.25);
+}
+
+#trainingPromo .promo-card-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: #F3EEFE;
+  color: #5624D0;
+  font-size: 0;
+  margin-bottom: 1.1rem;
+}
+
+#trainingPromo .promo-card-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+[data-theme="dark"] #trainingPromo .promo-card-icon {
+  background: rgba(164, 53, 240, 0.18);
+  color: #D9C2FB;
+}
+
+#trainingPromo .promo-card:hover .promo-card-icon {
+  animation:
+    rbcPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both,
+    rbcPulse 1.4s ease-out 0.3s infinite;
+}
+
+#trainingPromo .promo-card h3 {
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: 1.2rem;
+  letter-spacing: -0.01em;
+  margin-bottom: 0.7rem;
+  transition: color 0.3s ease;
+}
+
+#trainingPromo .promo-card:hover h3 { color: var(--royal); }
+[data-theme="dark"] #trainingPromo .promo-card:hover h3 { color: #D9C2FB; }
+
+#trainingPromo .promo-card p {
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.7;
+  margin-bottom: 1.4rem;
+}
+
+#trainingPromo .promo-card:hover p {
+  animation: rbcRise 0.45s ease both;
+}
+
+/* Workshop details (filled in by the script) span the card's width. */
+#inPersonPromoBody {
+  width: 100%;
+}
+
+#trainingPromo .promo-workshop-detail {
+  font-size: 0.9rem;
+}
+
+/* Buttons sit at the bottom so both cards line up. */
+#trainingPromo .promo-card .btn-primary {
+  margin-top: auto;
+}
+
+#inPersonPromoBody .btn-primary {
+  display: inline-block;
+}
+
+
+/* ── CLOSING BOX ── */
+.home-cta-wrap {
+  padding: 0 5% 80px;
+  background: var(--surface);
+}
+
+.home-cta {
+  max-width: 1340px;
+  margin: 0 auto;
+  border-radius: 18px;
+  padding: 3rem 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  flex-wrap: wrap;
+  background:
+    radial-gradient(520px circle at 100% 0%, rgba(164, 53, 240, 0.35), transparent 60%),
+    var(--navy);
+  color: #FFFFFF;
+}
+
+.home-cta h2 {
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.4rem, 2.4vw, 1.8rem);
+  letter-spacing: -0.02em;
+  color: #FFFFFF;
+  margin: 0 0 0.5rem;
+}
+
+.home-cta p {
+  margin: 0;
+  max-width: 560px;
+  color: rgba(255, 255, 255, 0.72);
+  line-height: 1.7;
+}
+
+.home-cta-actions {
+  display: flex;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.home-cta .btn-outline {
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.35);
+  background: transparent;
+}
+
+.home-cta .btn-outline:hover {
+  border-color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+
+/* ── RESPONSIVE ── */
+@media (max-width: 760px) {
+  #trainingPromo .promo-grid { grid-template-columns: 1fr; }
+  #trainingPromo { padding: 56px 5%; }
+  .home-cta { padding: 2.2rem 1.5rem; }
+  .stat-item { padding: 0 1.1rem; }
+}
+
+/* Phones: keep the three stats on one row instead of wrapping. */
+@media (max-width: 560px) {
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .stat-item { padding: 0 0.75rem; }
+  .stat-num { font-size: 1.5rem; }
+  .stat-label { font-size: 0.74rem; line-height: 1.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #trainingPromo .promo-card { transition: none; }
+  #trainingPromo .promo-card:hover { transform: none; }
+  #trainingPromo .promo-card:hover * { animation: none !important; }
+}
