@@ -411,3 +411,23 @@
   .ab-stat:hover strong, .ab-card:hover .ab-card-icon, .ab-card:hover .ab-card-icon svg,
   .ab-card:hover p, .ab-card:hover .ab-card-links, .ab-offer-tile:hover .ab-offer-count { animation: none; }
 }
+
+
+/* ── PHOTO ABOVE THE QUOTE ── */
+.ab-photo {
+  margin: 0 0 0.9rem;
+  border-radius: 18px;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  background: var(--light-bg);
+}
+
+.ab-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* The quote now sits under the photo, so drop its top corners' gap. */
+.ab-photo + .ab-quote { margin-top: 0; }
