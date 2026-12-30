@@ -6,6 +6,7 @@ import { getEnrolmentProgress } from '../lib/enrolmentProgress.js';
 import { courseNames, NON_COURSE_SLUGS } from '../lib/courseNames.js';
 import { getOpenOnlineCourses } from '../lib/onlineCourses.js';
 import { sendEnrolmentConfirmationEmail, sendEnrolmentCancelledEmail, sendNewEnrolmentAdminNotification } from '../lib/email.js';
+import { todayInKigali } from '../lib/dates.js';
 import { sendServerError } from '../lib/errors.js';
 import { strictLimiter } from '../middleware/rateLimiters.js';
 
@@ -141,6 +142,7 @@ enrolmentsRouter.post('/', strictLimiter, optionalAuth, async (req, res) => {
         .eq('id', workshopId)
         .eq('course_slug', courseSlug)
         .eq('status', 'upcoming')
+        .gte('start_date', todayInKigali())
         .single();
 
       if (workshopError || !workshop) {
@@ -185,6 +187,7 @@ enrolmentsRouter.post('/', strictLimiter, optionalAuth, async (req, res) => {
     .from('workshops')
     .select('*')
     .eq('status', 'upcoming')
+    .gte('start_date', todayInKigali())
     .order('start_date', { ascending: true })
     .limit(3)
     .then(({ data: upcoming }) => {

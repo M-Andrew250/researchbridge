@@ -1292,6 +1292,12 @@
                 <option value="confirmed" ${e.status === 'confirmed' ? 'selected' : ''}>Confirmed</option>
                 <option value="cancelled" ${e.status === 'cancelled' ? 'selected' : ''}>Cancelled</option>
               </select>
+              ${e.mode === 'In-Person' && e.status === 'confirmed' && !['data-analysis-general', 'other'].includes(e.course_slug) ? `
+                <div class="admin-stuck-quiz">
+                  ${e.completed_at ? `Completed ${formatDate(e.completed_at)}` : ''}
+                  <button type="button" class="admin-outline-btn completed-btn" data-id="${e.id}" data-completed="${!e.completed_at}">${e.completed_at ? 'Undo' : 'Mark as completed'}</button>
+                </div>
+              ` : ''}
               ${(e.stuckQuizzes || []).map(q => `
                 <div class="admin-stuck-quiz">
                   Out of attempts: <strong>${escapeHtml(q.title)}</strong> (best score ${q.bestScore}%)
@@ -1302,6 +1308,37 @@
           </tr>
         `;
       }).join('');
+
+      tableBody.querySelectorAll('.completed-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const completed = btn.dataset.completed === 'true';
+          if (!confirm(completed
+            ? 'Mark this student as completed? Their certificate will be unlocked and we will email them.'
+            : 'Undo this? Their certificate will stop working.')) return;
+          btn.disabled = true;
+
+          try {
+            const res = await fetch(`${window.rbcApiBaseUrl}/api/admin/enrolments/${btn.dataset.id}/completed`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json', ...authHeader },
+              body: JSON.stringify({ completed }),
+            });
+
+            // 404 means it already changed (e.g. in another tab), so
+            // reloading the list is the right outcome for that too.
+            if (!res.ok && res.status !== 404) {
+              alert('Could not save this. Please try again.');
+              btn.disabled = false;
+              return;
+            }
+
+            await loadEnrolments();
+          } catch (err) {
+            alert('Could not reach the server. Please check your connection.');
+            btn.disabled = false;
+          }
+        });
+      });
 
       tableBody.querySelectorAll('.reset-attempts-btn').forEach(btn => {
         btn.addEventListener('click', async () => {

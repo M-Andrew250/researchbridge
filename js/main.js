@@ -121,12 +121,25 @@ const observer = new IntersectionObserver((entries) => {
 revealElements.forEach(el => observer.observe(el));
 
 
-// ── ACCORDION ──
-document.querySelectorAll('.module-header').forEach(header => {
-  header.addEventListener('click', () => {
-    const lessons = header.nextElementSibling;
-    header.classList.toggle('open');
-    lessons.classList.toggle('open');
+// ── ACCORDIONS (course modules and FAQs) ──
+// The headings are plain <div>s, so they need a button's role, focus and
+// Enter/Space handling to work with a keyboard or screen reader.
+document.querySelectorAll('.module-header, .faq-question').forEach(header => {
+  const panel = header.nextElementSibling;
+  const toggle = () => {
+    const isOpen = header.classList.toggle('open');
+    panel.classList.toggle('open', isOpen);
+    header.setAttribute('aria-expanded', String(isOpen));
+  };
+  header.setAttribute('role', 'button');
+  header.setAttribute('tabindex', '0');
+  header.setAttribute('aria-expanded', 'false');
+  header.querySelector('.faq-toggle, .module-toggle')?.setAttribute('aria-hidden', 'true');
+  header.addEventListener('click', toggle);
+  header.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault(); // Space would scroll the page
+    toggle();
   });
 });
 
@@ -156,16 +169,6 @@ if (stickyEnrol) {
 }
 
 
-// ── FAQ ACCORDION ──
-document.querySelectorAll('.faq-question').forEach(question => {
-  question.addEventListener('click', () => {
-    const answer = question.nextElementSibling;
-    question.classList.toggle('open');
-    answer.classList.toggle('open');
-  });
-});
-
-
 
 // ── SCROLLSPY (section indicator pill + floating TOC sidebar) ──
 // These used to be two separate scroll listeners, each re-reading
@@ -183,7 +186,7 @@ const tocLinks = document.querySelectorAll('.toc-link');
 
 const sectionIds = [
   'overview', 'instructor', 'outcomes', 'applications',
-  'outline', 'video', 'testimonials', 'faq', 'pricing', 'enrol'
+  'outline', 'video', 'faq', 'pricing', 'enrol'
 ];
 
 const sectionNames = {
@@ -193,7 +196,6 @@ const sectionNames = {
   applications:  'Real Life Applications',
   outline:       'Course Outline',
   video:         'Video Tutorial',
-  testimonials:  'Testimonials',
   faq:           'FAQ',
   pricing:       'Pricing',
   enrol:         'Enrol Now'

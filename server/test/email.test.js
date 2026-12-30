@@ -15,7 +15,7 @@ globalThis.fetch = async (_url, options) => {
 };
 
 const {
-  sendAttemptsResetEmail, sendCourseOpenEmail, sendNewContactAdminNotification,
+  sendAttemptsResetEmail, sendCourseCompletedEmail, sendCourseOpenEmail, sendNewContactAdminNotification,
   sendNewThesisRequestAdminNotification, sendPendingEnrolmentsReminder, sendThesisStatusEmail,
 } = await import('../src/lib/email.js');
 
@@ -57,6 +57,14 @@ test('course-open and attempts-reset emails go to the student with the right lin
   assert.ok(sent.html.includes('3 new attempts'));
   assert.ok(sent.html.includes('Quiz &lt;1&gt;'));
   assert.ok(sent.html.includes('/pages/learn?enrolment=abc'));
+});
+
+test('certificate email tells the student which address to log in with', async () => {
+  await sendCourseCompletedEmail({ to: 'ann@example.org', firstName: '<b>Ann</b>', courseName: 'Excel for Professionals' });
+  assert.equal(sent.to, 'ann@example.org');
+  assert.ok(sent.html.includes('/pages/dashboard'));
+  assert.ok(sent.html.includes('<strong>ann@example.org</strong>'));
+  assert.ok(!sent.html.includes('<b>Ann</b>'));
 });
 
 test('weekly reminder lists pending enrolments for the team', async () => {

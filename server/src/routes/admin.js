@@ -5,7 +5,7 @@ import { requireAuth } from '../middleware/requireAuth.js';
 import { requireAdmin } from '../middleware/requireAdmin.js';
 import { sendServerError } from '../lib/errors.js';
 import {
-  sendAttemptsResetEmail, sendEnrolmentApprovedEmail, sendEnrolmentCancelledEmail, sendThesisStatusEmail,
+  sendAttemptsResetEmail, sendCourseCompletedEmail, sendEnrolmentApprovedEmail, sendEnrolmentCancelledEmail, sendThesisStatusEmail,
 } from '../lib/email.js';
 import { courseNames, NON_COURSE_SLUGS } from '../lib/courseNames.js';
 import { getOpenOnlineCourses } from '../lib/onlineCourses.js';
@@ -149,6 +149,48 @@ adminRouter.patch('/enrolments/:id/status', async (req, res) => {
   }
 
   res.json(data);
+});
+
+// PATCH /api/admin/enrolments/:id/completed — body: { completed: boolean }.
+// In-person courses have no lessons to track, so an admin says when a
+// student has finished. That unlocks their certificate and emails them;
+// completed: false takes it back. Online courses complete themselves.
+adminRouter.patch('/enrolments/:id/completed', async (req, res) => {
+  const { completed } = req.body;
+  if (typeof completed !== 'boolean') {
+    return res.status(400).json({ error: 'completed must be true or false.' });
+  }
+
+  let query = supabase
+    .from('enrolments')
+    .update({ completed_at: completed ? new Date().toISOString() : null })
+    .eq('id', req.params.id)
+    .eq('mode', 'In-Person')
+    .eq('status', 'confirmed')
+    .not('course_slug', 'in', `(${NON_COURSE_SLUGS.join(',')})`);
+  // Skips one that's already completed, so its date never moves and the
+  // student is emailed once.
+  if (completed) query = query.is('completed_at', null);
+
+  const { data, error } = await query.select('id, email, first_name, course_slug, completed_at');
+
+  if (error) {
+    return sendServerError(res, error, 'admin.enrolments.completed');
+  }
+  if (data.length === 0) {
+    return res.status(404).json({ error: 'Only a confirmed in-person enrolment that is not already completed can be marked as completed.' });
+  }
+
+  const [enrolment] = data;
+  if (completed) {
+    sendCourseCompletedEmail({
+      to: enrolment.email,
+      firstName: enrolment.first_name,
+      courseName: courseNames[enrolment.course_slug] || enrolment.course_slug,
+    }).catch((err) => console.error('[email] course completed failed:', err.message));
+  }
+
+  res.json({ completedAt: enrolment.completed_at });
 });
 
 const MESSAGE_STATUSES = ['new', 'read', 'responded'];

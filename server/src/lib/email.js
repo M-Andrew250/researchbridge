@@ -494,6 +494,25 @@ export async function sendAttemptsResetEmail({ to, firstName, courseName, quizTi
   });
 }
 
+// Sent when an admin marks an in-person enrolment as completed. Many of
+// these students enrolled without an account, hence the login note.
+export async function sendCourseCompletedEmail({ to, firstName, courseName }) {
+  await sendEmail({
+    to,
+    subject: `Your certificate is ready — ${courseName}`,
+    html: wrap(`
+      <h2 style="color:#0A1F44;">Congratulations, ${esc(firstName)}! 🎓</h2>
+      <p>You've completed <strong>${esc(courseName)}</strong>, and your certificate is ready to download from your dashboard.</p>
+      <p>Log in with this email address (<strong>${esc(to)}</strong>). If you don't have an account yet, sign up for free with the same address and your certificate will be waiting for you.</p>
+      <p style="margin-top:24px;">
+        <a href="${SITE_URL}/pages/dashboard" style="background:#3B9EE8; color:#ffffff; padding:12px 24px; border-radius:8px; text-decoration:none; font-weight:600; display:inline-block;">
+          Get My Certificate
+        </a>
+      </p>
+    `),
+  });
+}
+
 const MAX_REMINDER_ROWS = 50;
 
 // Weekly nudge to the team: every enrolment still pending, longest

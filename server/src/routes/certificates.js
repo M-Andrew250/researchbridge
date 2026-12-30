@@ -49,8 +49,9 @@ certificatesRouter.get('/verify/:id', async (req, res) => {
     return sendServerError(res, error, 'certificates.verify');
   }
 
+  // completed_at is stamped at 100% for online courses, and by an admin
+  // ("Mark as completed") for in-person ones.
   const isGenuine = !!data
-    && data.mode === 'Online'
     && data.status === 'confirmed'
     && !!data.completed_at;
 
@@ -62,6 +63,7 @@ certificatesRouter.get('/verify/:id', async (req, res) => {
     valid: true,
     studentName: `${data.first_name} ${data.last_name}`,
     courseName: courseNames[data.course_slug] || data.course_slug,
+    mode: data.mode,
     completedAt: data.completed_at,
   });
 });

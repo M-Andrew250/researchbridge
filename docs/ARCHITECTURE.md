@@ -131,14 +131,14 @@ file via a 200 rewrite. Live Server resolves them locally.
   (sent once per account) and `POST /api/enrolments/claim` (links
   guest enrolments made with the same email to the account).
 - On **logout**: calls `POST /api/notifications/check-progress`
-  (motivational email for any unfinished online course), then signs out.
+  (motivational email for any unfinished online course, at most weekly), then signs out.
 - Navbar auth state, course mega-menu, dark mode, mobile nav, search,
   cookie banner, scroll-reveal animations, back-to-top.
 
 ### Course pages
 All 8 course pages share one structure: hero ("Enrol Now"), sticky
 section nav, overview, instructor, outcomes, applications, video,
-testimonials, outline, FAQ, related courses. There's no pricing
+outline, FAQ, related courses. There's no pricing
 section yet. They were built from a shared template, not a shared
 component — **a structural edit to one almost always needs mirroring
 across all 8.**
@@ -170,7 +170,8 @@ everywhere — cards, stats, activity):
 
 Users can cancel their own enrolment from here (optional reason).
 
-**Certificates:** each completed online course renders a certificate
+**Certificates:** each completed course (online at 100%, or in-person
+and marked as completed by an admin) renders a certificate
 (`js/certificate-render.js`) using the admin-editable settings from
 `GET /api/certificates/settings`. It can be downloaded as an A4
 vector PDF with a QR code, shared as an image (uploaded to the
@@ -196,7 +197,7 @@ Tabs, all backed by `/api/admin/*`:
 
 | Tab | What it does |
 |---|---|
-| Enrolments | List/filter; confirm or cancel, reset quiz attempts (each emails the student) |
+| Enrolments | List/filter; confirm or cancel, reset quiz attempts, mark an in-person student as completed (each emails the student) |
 | Messages | Contact-form messages; mark read/responded |
 | Workshops | Create/edit/delete in-person workshop dates |
 | Course Content | Modules → lessons → materials (upload to `course-materials`) → quiz questions/options; email the waitlist once a course is open |
@@ -248,13 +249,13 @@ unless `profiles.is_admin`). 🔒 = strict rate limit (10 per 15 min per IP).
 | `POST /contact` 🔒 | public | Contact form |
 | `GET /online-courses` | public | Slugs of courses open for online enrolment (those with at least one lesson) |
 | `POST /online-courses/waitlist` 🔒 | public | Join a course's online waitlist; saved in `contact_messages` with category "Online course waitlist" |
-| `GET /workshops?course=` | public | Upcoming workshops for one course |
+| `GET /workshops?course=` | public | Upcoming workshops for one course (past dates are left out) |
 | `GET /workshops/next` | public | Soonest upcoming workshop (homepage widget) |
 | `POST /thesis-requests` 🔒 | optional | Thesis request with up to 5 files (PDF/Word, 20 MB each) |
 | `GET /thesis-requests/me` | required | Caller's thesis requests, for the dashboard (never includes `admin_notes`) |
 | `GET /thesis-pricing` | public | Quote calculator rates |
 | `GET /certificates/settings` | public | Certificate signer/logo/wording |
-| `GET /certificates/verify/:id` | public | Is this a genuine completed certificate? Returns only name, course, date |
+| `GET /certificates/verify/:id` | public | Is this a genuine completed certificate? Returns only name, course, mode, date |
 | `POST /reminders/pending-enrolments` | `CRON_SECRET` | Email the team every pending enrolment; called weekly by GitHub Actions |
 | `/admin/*` | admin | Everything behind the admin panel tabs (see `routes/admin.js`) |
 
@@ -309,7 +310,7 @@ with a dev server on 4000) and sends real HTTP requests to the
 Supabase project in `server/.env`. Each test creates throwaway
 users/enrolments/content and deletes them afterward.
 
-Covered (35 tests): emailing the waitlist, the weekly reminder, the online waitlist and account requirement, team alert and thesis status emails, thesis
+Covered (39 tests): in-person completion and certificates, past training dates, the weekly limit on progress reminders, emailing the waitlist, the weekly reminder, the online waitlist and account requirement, team alert and thesis status emails, thesis
 request privacy, failed quizzes not counting towards completion, resetting quiz attempts, phone-duplicate check, profile update, enrolment
 validation, the one-online-course rule (including that catch-alls
 don't block it), cancelling, duplicate in-person blocking, guest
@@ -450,7 +451,8 @@ All templates live in `server/src/lib/email.js`:
 | Course now open | Admin clicks "Email the waitlist" in Course Content |
 | Quiz attempts reset | Admin resets a student's attempts (confirmed enrolments only) |
 | Pending enrolments (to team) | Mondays, by `.github/workflows/weekly-reminder.yml`; nothing is sent if none are pending |
-| Motivational nudge | Logout while an Online + Confirmed course is below 100% |
+| Certificate ready | Admin marks an in-person enrolment as completed |
+| Motivational nudge | Logout while an Online + Confirmed course with lessons is below 100%; at most once a week (`progress_reminder_at` in the account's `app_metadata`) |
 
 **Current limitation:** until a sending domain is verified on Resend,
 email only reaches the Resend account's own address. Verifying needs

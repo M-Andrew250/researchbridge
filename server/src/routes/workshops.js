@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { supabase } from '../config/supabaseClient.js';
+import { todayInKigali } from '../lib/dates.js';
 import { sendServerError } from '../lib/errors.js';
 
 export const workshopsRouter = Router();
@@ -13,6 +14,7 @@ workshopsRouter.get('/next', async (req, res) => {
     .from('workshops')
     .select('*')
     .eq('status', 'upcoming')
+    .gte('start_date', todayInKigali())
     .order('start_date', { ascending: true })
     .limit(1)
     .maybeSingle();
@@ -38,6 +40,7 @@ workshopsRouter.get('/', async (req, res) => {
     .select('*')
     .eq('course_slug', course)
     .eq('status', 'upcoming')
+    .gte('start_date', todayInKigali())
     .order('start_date', { ascending: true });
 
   if (error) {

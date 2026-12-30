@@ -77,7 +77,16 @@ function wrapCanvasText(ctx, text, maxWidth) {
   return lines.length ? lines : [''];
 }
 
-async function drawCertificate(canvas, { studentName, courseName, dateStr, certId }) {
+// What a certificate says about how the course was taken. The wording in
+// the admin settings describes the online course, so in-person training
+// has its own sentence.
+function describeFormat(settings, mode) {
+  return mode === 'In-Person'
+    ? { wording: 'has successfully completed the requirements of the in-person training course', format: 'In-Person Training' }
+    : { wording: settings.credentialWording, format: 'Self-Paced Online Course', level: `${settings.levelSpan} Level` };
+}
+
+async function drawCertificate(canvas, { studentName, courseName, dateStr, certId, mode }) {
   // Sized to the same landscape ratio as the downloadable PDF (A4
   // landscape, 297x210mm) so the on-screen preview is the same shape
   // as the file a student actually gets, not an arbitrary box.
@@ -105,7 +114,8 @@ async function drawCertificate(canvas, { studentName, courseName, dateStr, certI
   // its line count decides how much extra room the rest of the
   // certificate (and the frame itself) needs to make for it.
   ctx.font = '400 18px Inter, sans-serif';
-  const wordingLines = wrapCanvasText(ctx, settings.credentialWording, 720);
+  const { wording, format, level } = describeFormat(settings, mode);
+  const wordingLines = wrapCanvasText(ctx, wording, 720);
   const wordingLineHeight = 24;
   const extra = (wordingLines.length - 1) * wordingLineHeight;
 
@@ -165,14 +175,12 @@ async function drawCertificate(canvas, { studentName, courseName, dateStr, certI
   ctx.font = '700 32px "Playfair Display", serif';
   ctx.fillText(courseName, width / 2, courseNameY);
 
-  // Standardised credential attributes — format and level are the
-  // same honest statement for every course; the exact completion
-  // date (not a fixed duration, since this is self-paced) is printed
-  // separately below.
+  // Standardised credential attributes: the format, plus the level for
+  // online courses. The exact completion date is printed below.
   const attrY = courseNameY + 37;
   ctx.fillStyle = '#6A6F73';
   ctx.font = '600 15px Inter, sans-serif';
-  ctx.fillText(`Self-Paced Online Course  ·  ${settings.levelSpan} Level`, width / 2, attrY);
+  ctx.fillText([format, level].filter(Boolean).join('  ·  '), width / 2, attrY);
 
   // Date (left) and signature (right)
   const lineY = attrY + 120;
@@ -231,6 +239,6 @@ async function drawCertificate(canvas, { studentName, courseName, dateStr, certI
   ctx.fillText('Verify at researchbridgeconsulting.com/pages/verify-certificate', width - 40, footerLabelY + 44);
 }
 
-window.RBCCertificate = { drawCertificate, loadCertificateSettings, loadCertificateImage };
+window.RBCCertificate = { drawCertificate, describeFormat, loadCertificateSettings, loadCertificateImage };
 
 })();

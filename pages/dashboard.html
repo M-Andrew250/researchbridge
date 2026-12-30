@@ -1079,7 +1079,8 @@
       // arbitrarily long paragraph.
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(11);
-      const wordingLines = doc.splitTextToSize(settings.credentialWording, pageWidth * 0.8);
+      const { wording, format, level } = window.RBCCertificate.describeFormat(settings, data.mode);
+      const wordingLines = doc.splitTextToSize(wording, pageWidth * 0.8);
       const wordingLineHeight = 5.5;
       const extra = Math.min((wordingLines.length - 1) * wordingLineHeight, 8);
 
@@ -1144,7 +1145,7 @@
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(10);
       const attrY = 116 + extra;
-      doc.text(`Self-Paced Online Course - ${settings.levelSpan} Level`, cx, attrY, { align: 'center' });
+      doc.text([format, level].filter(Boolean).join(' - '), cx, attrY, { align: 'center' });
 
       // Date (left) and signature (right)
       const lineY = attrY + 39;
@@ -1361,14 +1362,14 @@
         uniqueCourses.length;
 
       // ── CERTIFICATES ──
-      // Only online enrolments have real progress tracking, so only
-      // they can produce a certificate. Confirmed + 100% = unlocked
-      // (real, downloadable certificate); confirmed + in-progress =
-      // locked teaser; anything else (pending, in-person) is skipped
-      // entirely rather than shown half-broken.
+      // Unlocked (real, downloadable certificate): a confirmed online
+      // enrolment at 100%, or a confirmed in-person one the team has
+      // marked as completed. Online but in progress = locked teaser.
+      // Anything else is skipped.
       const onlineTracked = myEnrolments.filter(e =>
         e.mode === 'Online' && e.status === 'confirmed' && e.progressPercent !== null);
-      const completedEnrolments = onlineTracked.filter(e => e.progressPercent >= 100);
+      const completedEnrolments = myEnrolments.filter(e => e.status === 'confirmed'
+        && (e.mode === 'Online' ? e.progressPercent >= 100 : !!e.completed_at));
       const inProgressEnrolments = onlineTracked.filter(e => e.progressPercent < 100);
 
       document.getElementById('statCertificates').textContent = completedEnrolments.length;
@@ -1376,7 +1377,7 @@
       const certificatesSectionWrap = document.getElementById('certificatesSectionWrap');
       const certificatesWrap = document.getElementById('certificatesWrap');
 
-      if (onlineTracked.length > 0) {
+      if (completedEnrolments.length + inProgressEnrolments.length > 0) {
         certificatesSectionWrap.style.display = 'block';
 
         const firstName = userName.split(' ')[0];
@@ -1428,6 +1429,7 @@
           await drawCertificate(canvas, {
             studentName: userName,
             courseName: courseLabel(e.course_slug),
+            mode: e.mode,
             dateStr,
             certId: e.id,
           });
@@ -1437,6 +1439,7 @@
             const doc = await buildCertificatePdf({
               studentName: userName,
               courseName: courseLabel(e.course_slug),
+              mode: e.mode,
               dateStr,
               certId: e.id,
             });

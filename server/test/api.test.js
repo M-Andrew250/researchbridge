@@ -475,6 +475,55 @@ describe('team alerts', () => {
     }
   });
 
+  test('an in-person student gets a verifiable certificate once marked as completed', async () => {
+    const admin = await createTestUser();
+    const { data: enrolment } = await serverSupabase.from('enrolments').insert({
+      course_slug: 'stata', first_name: 'A', last_name: 'B', email: 'completed@example.org',
+      phone: '+250700000000', category: 'Individual', mode: 'In-Person', level: 'Complete Beginner', status: 'pending',
+    }).select('id').single();
+    const mark = (completed) => fetch(`${API}/api/admin/enrolments/${enrolment.id}/completed`, {
+      method: 'PATCH', headers: { ...admin.authHeader, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ completed }),
+    });
+    const verify = async () => (await fetch(`${API}/api/certificates/verify/${enrolment.id}`)).json();
+    try {
+      assert.equal((await mark(true)).status, 403, 'admins only');
+      await serverSupabase.from('profiles').update({ is_admin: true }).eq('id', admin.userId);
+      assert.equal((await mark('yes')).status, 400);
+      assert.equal((await mark(true)).status, 404, 'not while pending');
+      await serverSupabase.from('enrolments').update({ status: 'confirmed' }).eq('id', enrolment.id);
+      assert.equal((await verify()).valid, false);
+
+      assert.equal((await mark(true)).status, 200);
+      const result = await verify();
+      assert.equal(result.valid, true);
+      assert.equal(result.mode, 'In-Person');
+      await waitForLog('skipped "Your certificate is ready — Stata for Econometrics" to completed@example.org');
+      assert.equal((await mark(true)).status, 404, 'already completed');
+
+      assert.equal((await mark(false)).status, 200);
+      assert.equal((await verify()).valid, false);
+    } finally {
+      await serverSupabase.from('enrolments').delete().eq('id', enrolment.id);
+      await deleteTestUser(admin.userId);
+    }
+  });
+
+  test('a training date that has passed is no longer offered', async () => {
+    // Only a past date is added: a future one would show on the live homepage.
+    const { data: past } = await serverSupabase.from('workshops').insert({
+      course_slug: 'test-dates', venue: 'Test', trainer_name: 'Test', fee: '0', status: 'upcoming',
+      start_date: new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10),
+    }).select('id').single();
+    try {
+      assert.deepEqual(await (await fetch(`${API}/api/workshops?course=test-dates`)).json(), []);
+      const next = await (await fetch(`${API}/api/workshops/next`)).json();
+      assert.notEqual(next?.id, past.id);
+    } finally {
+      await serverSupabase.from('workshops').delete().eq('id', past.id);
+    }
+  });
+
   test('only an admin can email a waitlist, and only for an open course', async () => {
     const admin = await createTestUser();
     const url = (slug) => `${API}/api/admin/waitlist/${slug}`;
@@ -720,6 +769,19 @@ describe('learning platform', () => {
     const [mine] = await (await fetch(`${API}/api/enrolments/me`, { headers: user.authHeader })).json();
     assert.equal(mine.progressPercent, 50);
     assert.equal(mine.completed_at, null, 'no certificate date');
+  });
+
+  test('logging out sends a progress reminder at most once a week', async () => {
+    const check = async () => (await (await fetch(`${API}/api/notifications/check-progress`, {
+      method: 'POST', headers: user.authHeader,
+    })).json()).notified;
+    const lastSent = (daysAgo) => serverSupabase.auth.admin.updateUserById(user.userId, {
+      app_metadata: { progress_reminder_at: new Date(Date.now() - daysAgo * 86_400_000).toISOString() },
+    });
+    assert.deepEqual(await check(), [{ courseSlug: 'stata', percent: 50 }]);
+    assert.deepEqual(await check(), []);
+    await lastSent(8);
+    assert.equal((await check()).length, 1);
   });
 
   test('an admin can reset attempts for a student who has run out', async () => {

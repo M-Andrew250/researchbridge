@@ -1,3 +1,10 @@
+# The whole repository is published, so keep the parts that aren't the
+# website from being opened. "!" applies the rule even though the file exists.
+/server/*                            /404.html                             404!
+/supabase/*                          /404.html                             404!
+/docs/*                              /404.html                             404!
+/README.md                           /404.html                             404!
+
 # Clean URLs — every page is linked to internally without its .html
 # extension (see pages/*.html), so these rules make that actually work
 # on Netlify: old .html URLs (old bookmarks, search results, anyone
