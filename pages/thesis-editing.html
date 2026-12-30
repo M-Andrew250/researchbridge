@@ -41,63 +41,9 @@
 
   <style>
     #how-it-works,
-    #editors,
+    #what-to-expect,
     #pricing {
       scroll-margin-top: 118px;
-    }
-
-    /* ── EDITORS ── */
-    .editors-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 1.5rem;
-      margin-top: 2rem;
-    }
-
-    .editor-card {
-      background: var(--surface);
-      border: 1.5px solid var(--border);
-      border-radius: 14px;
-      padding: 1.8rem;
-      text-align: center;
-      transition: border-color 0.2s, transform 0.2s;
-    }
-
-    .editor-card:hover {
-      border-color: var(--sky);
-      transform: translateY(-3px);
-    }
-
-    .editor-avatar {
-      font-size: 2.2rem;
-      width: 72px;
-      height: 72px;
-      background: var(--light-bg);
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin: 0 auto 1rem;
-    }
-
-    .editor-card h3 {
-      font-size: 1rem;
-      color: var(--heading);
-      margin-bottom: 0.2rem;
-    }
-
-    .editor-role {
-      display: block;
-      font-size: 0.8rem;
-      color: var(--royal);
-      font-weight: 600;
-      margin-bottom: 0.8rem;
-    }
-
-    .editor-card p {
-      font-size: 0.86rem;
-      color: var(--muted);
-      line-height: 1.6;
     }
 
     /* ── QUOTE CALCULATOR ── */
@@ -367,7 +313,7 @@
 
     <div class="indicator-nav">
       <a href="#how-it-works">How It Works</a>
-      <a href="#editors">Editors</a>
+      <a href="#what-to-expect">What to Expect</a>
       <a href="#pricing">Pricing</a>
     </div>
 
@@ -508,41 +454,36 @@
     </div>
   </section>
 
-  <!-- EDITORS -->
-  <!-- Placeholder editor profiles — swap in real names/bios/photos when ready. -->
-  <section class="service-section alt-bg reveal" id="editors">
+  <!-- WHAT TO EXPECT -->
+  <section class="service-section alt-bg reveal" id="what-to-expect">
     <div class="service-section-inner">
-      <p class="section-label">Our Team</p>
-      <h2>Meet Your Editors</h2>
-      <p>Every document is reviewed by an experienced academic editor
-      matched to your field of study.</p>
-      <div class="editors-grid stagger-grid">
+      <p class="section-label">Our Commitment</p>
+      <h2>What You Can Expect</h2>
+      <p>Whatever you send us, every document is handled the same way.</p>
+      <div class="included-grid stagger-grid">
 
-        <div class="editor-card reveal">
-          <div class="editor-avatar">👩‍🏫</div>
-          <h3>Dr. Grace M.</h3>
-          <span class="editor-role">Lead Academic Editor</span>
-          <p>10+ years editing theses and dissertations across the
-          social sciences, with a focus on argument structure and
-          academic tone.</p>
+        <div class="included-card reveal">
+          <div class="included-icon">💬</div>
+          <h3>Every Change Explained</h3>
+          <p>You get tracked changes and margin comments, so you can see what was changed and why.</p>
         </div>
 
-        <div class="editor-card reveal">
-          <div class="editor-avatar">👨‍💻</div>
-          <h3>Eric N.</h3>
-          <span class="editor-role">STEM &amp; Data Editor</span>
-          <p>Specialises in technical theses — statistics, engineering,
-          and IT — with close attention to methodology and results
-          chapters.</p>
+        <div class="included-card reveal">
+          <div class="included-icon">📅</div>
+          <h3>A Deadline Agreed First</h3>
+          <p>We agree a delivery date with you before any work starts.</p>
         </div>
 
-        <div class="editor-card reveal">
-          <div class="editor-avatar">👩‍🎓</div>
-          <h3>Aline U.</h3>
-          <span class="editor-role">Referencing &amp; Formatting Specialist</span>
-          <p>Ensures every citation and reference list is accurate and
-          consistent across APA, Harvard, Chicago, and Vancouver
-          styles.</p>
+        <div class="included-card reveal">
+          <div class="included-icon">🔁</div>
+          <h3>One Round of Revisions</h3>
+          <p>Ask us to revisit any of the changes before your final submission.</p>
+        </div>
+
+        <div class="included-card reveal">
+          <div class="included-icon">🔒</div>
+          <h3>Strict Confidentiality</h3>
+          <p>Your document and personal details are never shared with third parties.</p>
         </div>
 
       </div>
