@@ -149,7 +149,9 @@ thesisRequestsRouter.post('/', strictLimiter, optionalAuth, (req, res, next) => 
 thesisRequestsRouter.get('/me', requireAuth, async (req, res) => {
   const { data, error } = await supabase
     .from('thesis_requests')
-    .select('*')
+    // Listed explicitly: admin_notes is private to the team and must
+    // never be returned here.
+    .select('id, document_type, service_type, deadline, status, created_at, updated_at')
     .eq('user_id', req.user.id)
     .order('created_at', { ascending: false });
 

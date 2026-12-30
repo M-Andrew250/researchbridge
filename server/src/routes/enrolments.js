@@ -222,42 +222,49 @@ enrolmentsRouter.post('/', strictLimiter, optionalAuth, async (req, res) => {
 // automatically on every sign-in (see main.js's SIGNED_IN handler) —
 // safe to call repeatedly, since it only ever touches rows that are
 // still unclaimed (user_id is null).
+// Thesis requests sent as a guest are linked the same way.
 enrolmentsRouter.post('/claim', requireAuth, async (req, res) => {
+  try {
+    const [claimed, claimedThesisRequests] = await Promise.all([
+      claimGuestRows('enrolments', req.user),
+      claimGuestRows('thesis_requests', req.user),
+    ]);
+    res.json({ claimed, claimedThesisRequests });
+  } catch (err) {
+    sendServerError(res, err, 'enrolments.claim');
+  }
+});
+
+async function claimGuestRows(table, user) {
   // ilike gives a case-insensitive match, but it also treats `_`, `%`
   // and `*` in the email as wildcards — so j_doe@x.com would match
   // jadoe@x.com. It's only used to narrow the candidates; the exact
   // (case-insensitive) comparison below decides what's claimed.
-  const userEmail = (req.user.email || '').toLowerCase();
-  if (!userEmail) return res.json({ claimed: 0 });
+  const userEmail = (user.email || '').toLowerCase();
+  if (!userEmail) return 0;
 
   const { data: candidates, error: findError } = await supabase
-    .from('enrolments')
+    .from(table)
     .select('id, email')
     .is('user_id', null)
     .ilike('email', userEmail);
-
-  if (findError) {
-    return sendServerError(res, findError, 'enrolments.claim.find');
-  }
+  if (findError) throw findError;
 
   const ids = candidates
-    .filter((e) => (e.email || '').trim().toLowerCase() === userEmail)
-    .map((e) => e.id);
-  if (ids.length === 0) return res.json({ claimed: 0 });
+    .filter((row) => (row.email || '').trim().toLowerCase() === userEmail)
+    .map((row) => row.id);
+  if (ids.length === 0) return 0;
 
   const { data, error } = await supabase
-    .from('enrolments')
-    .update({ user_id: req.user.id })
+    .from(table)
+    .update({ user_id: user.id })
     .in('id', ids)
     .is('user_id', null)
     .select('id');
+  if (error) throw error;
 
-  if (error) {
-    return sendServerError(res, error, 'enrolments.claim');
-  }
-
-  res.json({ claimed: data.length });
-});
+  return data.length;
+}
 
 // GET /api/enrolments/me — the logged-in user's own enrolments, with
 // workshop details attached, and a learning-progress percentage for

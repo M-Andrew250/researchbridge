@@ -172,6 +172,45 @@
       gap: 0.5rem;
     }
 
+    /* THESIS REQUESTS */
+    .thesis-request-list {
+      display: grid;
+      gap: 0.8rem;
+    }
+
+    .thesis-request-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.8rem;
+      padding: 1rem 1.2rem;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .thesis-request-row strong {
+      display: block;
+      color: var(--heading);
+      font-size: 0.95rem;
+    }
+
+    .thesis-request-meta {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .thesis-request-status {
+      padding: 0.3rem 0.8rem;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--light-bg);
+      color: var(--heading);
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
     /* STATS ROW */
     .dashboard-stats {
       display: grid;
@@ -881,6 +920,14 @@
             <div id="enrolledCoursesWrap"></div>
           </div>
 
+          <!-- THESIS REQUESTS (shown only if there are any) -->
+          <div id="thesisRequestsSection" style="display:none;">
+            <div class="dashboard-section-title">
+              📄 My Thesis Requests
+            </div>
+            <div class="thesis-request-list" id="thesisRequestsList"></div>
+          </div>
+
           <!-- RECENT ACTIVITY -->
           <div>
             <div class="dashboard-section-title">
@@ -1220,6 +1267,35 @@
       // user itself, no separate lookup needed.
       document.getElementById('profileJoined').textContent =
         new Date(session.user.created_at).toLocaleDateString();
+
+      // Thesis editing requests. Not awaited, so a slow or failed
+      // request here never holds up the rest of the dashboard.
+      (async () => {
+        const res = await fetch(`${window.rbcApiBaseUrl}/api/thesis-requests/me`, {
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        });
+        const requests = res.ok ? await res.json() : [];
+        if (requests.length === 0) return;
+
+        const statusLabels = {
+          new: 'Received', in_progress: 'In progress', completed: 'Completed', cancelled: 'Cancelled',
+        };
+        // Date-only values are read as UTC; format them as UTC too so
+        // the day doesn't shift for visitors west of Greenwich.
+        const deadlineText = (d) => new Date(d).toLocaleDateString(undefined, { timeZone: 'UTC' });
+
+        // document_type and service_type are fixed lists, checked by the API.
+        document.getElementById('thesisRequestsList').innerHTML = requests.map((r) => `
+          <div class="thesis-request-row">
+            <div>
+              <strong>${r.document_type}</strong>
+              <span class="thesis-request-meta">${r.service_type} · Sent ${new Date(r.created_at).toLocaleDateString()}${r.deadline ? ` · Deadline ${deadlineText(r.deadline)}` : ''}</span>
+            </div>
+            <span class="thesis-request-status">${statusLabels[r.status] || r.status}</span>
+          </div>
+        `).join('');
+        document.getElementById('thesisRequestsSection').style.display = 'block';
+      })().catch(() => {});
 
       // Real enrolments from the Express API, scoped to this user
       // by the requireAuth middleware (no need to filter by email).

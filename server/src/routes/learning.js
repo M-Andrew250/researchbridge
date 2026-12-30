@@ -3,6 +3,7 @@ import { supabase } from '../config/supabaseClient.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { verifyOnlineEnrolment } from '../middleware/verifyOnlineEnrolment.js';
 import { sendServerError } from '../lib/errors.js';
+import { isLessonDone, toPercent } from '../lib/enrolmentProgress.js';
 
 export const learningRouter = Router();
 
@@ -56,25 +57,18 @@ async function computeModuleUnlocks(courseSlug, userId, enrolmentId) {
 
   const progressByLesson = Object.fromEntries(progressRows.map(p => [p.lesson_id, p]));
 
-  function isLessonDone(lesson) {
-    const progress = progressByLesson[lesson.id];
-    return (lesson.type === 'exercise' || lesson.type === 'exam')
-      ? !!progress?.quiz_passed
-      : !!progress?.completed;
-  }
-
   let allPriorComplete = true;
   const moduleUnlocked = {};
   const moduleCompleted = {};
 
   for (const m of modules) {
     moduleUnlocked[m.id] = allPriorComplete;
-    const thisComplete = m.lessons.length > 0 && m.lessons.every(isLessonDone);
+    const thisComplete = m.lessons.length > 0 && m.lessons.every((l) => isLessonDone(l, progressByLesson[l.id]));
     moduleCompleted[m.id] = thisComplete;
     allPriorComplete = allPriorComplete && thisComplete;
   }
 
-  return { modules, progressByLesson, moduleUnlocked, moduleCompleted, isLessonDone };
+  return { modules, progressByLesson, moduleUnlocked, moduleCompleted };
 }
 
 // GET /api/enrolments/:enrolmentId/curriculum
@@ -101,12 +95,13 @@ learningRouter.get('/:enrolmentId/curriculum', requireAuth, verifyOnlineEnrolmen
     lessons: m.lessons.map(l => {
       totalLessons += 1;
       const progress = progressByLesson[l.id];
-      if (progress?.completed) completedLessons += 1;
+      const done = isLessonDone(l, progress);
+      if (done) completedLessons += 1;
       return {
         id: l.id,
         title: l.title,
         type: l.type,
-        completed: !!progress?.completed,
+        completed: done,
         quizScore: progress?.quiz_score ?? null,
         quizPassed: progress?.quiz_passed ?? null,
         locked: !moduleUnlocked[m.id],
@@ -114,9 +109,7 @@ learningRouter.get('/:enrolmentId/curriculum', requireAuth, verifyOnlineEnrolmen
     }),
   }));
 
-  const overallPercent = totalLessons === 0
-    ? 0
-    : Math.round((completedLessons / totalLessons) * 100);
+  const overallPercent = toPercent(completedLessons, totalLessons);
 
   // Surface the last lesson this user had open, so the frontend can
   // offer to resume there instead of dropping them at a blank state.
@@ -372,7 +365,7 @@ learningRouter.post('/:enrolmentId/lessons/:lessonId/submit-quiz', requireAuth, 
 
   const { data: existingProgress } = await supabase
     .from('lesson_progress')
-    .select('quiz_attempts, quiz_passed')
+    .select('quiz_attempts, quiz_passed, quiz_score')
     .eq('user_id', req.user.id)
     .eq('enrolment_id', req.enrolment.id)
     .eq('lesson_id', lesson.id)
@@ -416,8 +409,9 @@ learningRouter.post('/:enrolmentId/lessons/:lessonId/submit-quiz', requireAuth, 
       enrolment_id: req.enrolment.id,
       lesson_id: lesson.id,
       completed: true,
-      quiz_score: score,
-      quiz_passed: passed,
+      // Best result so far — a later, weaker attempt never undoes a pass.
+      quiz_score: Math.max(score, existingProgress?.quiz_score ?? 0),
+      quiz_passed: passed || !!existingProgress?.quiz_passed,
       quiz_attempts: newAttemptCount,
       completed_at: new Date().toISOString(),
     }, { onConflict: 'user_id,enrolment_id,lesson_id' })

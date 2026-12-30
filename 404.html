@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>
+    if (localStorage.getItem('rbc-theme') === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Page Not Found | ResearchBridge Consulting</title>
+  <!-- Netlify shows this page at whatever address was mistyped, so every
+       path here must start with "/". -->
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="icon" type="image/png" href="/images/logo-200.png" />
+  <style>
+    .not-found {
+      min-height: calc(100vh - 68px);
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: 1.2rem;
+      padding: 3rem 5%;
+      text-align: center;
+    }
+
+    .not-found p {
+      max-width: 460px;
+      color: var(--muted);
+    }
+
+    .not-found-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1rem;
+    }
+
+    .not-found .btn-outline {
+      color: var(--heading);
+      border-color: var(--border);
+    }
+  </style>
+</head>
+<body>
+  <nav id="navbar">
+    <a href="/" class="logo">
+      <img src="/images/logo-200.png" alt="ResearchBridge Consulting" class="logo-img" />
+      <span class="logo-text">Research<span>Bridge</span></span>
+    </a>
+  </nav>
+
+  <main class="not-found soft-bg">
+    <h1>Page not found</h1>
+    <p>This link may be mistyped, or the page may have moved.</p>
+    <div class="not-found-links">
+      <a href="/" class="btn-primary">Go to Homepage</a>
+      <a href="/pages/courses/" class="btn-outline">Browse Courses</a>
+      <a href="/pages/contact" class="btn-outline">Contact Us</a>
+    </div>
+  </main>
+</body>
+</html>

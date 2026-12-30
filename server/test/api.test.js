@@ -50,8 +50,21 @@ before(async () => {
   throw new Error('Test server did not become healthy in time.');
 });
 
-after(() => {
+// Tests tidy up as they go, but a failing one stops before it gets that
+// far — this removes whatever it left behind in the shared database.
+const createdUserIds = new Set();
+const createdModuleIds = new Set();
+
+after(async () => {
   serverProcess.kill();
+  if (createdModuleIds.size) {
+    await serverSupabase.from('course_modules').delete().in('id', [...createdModuleIds]);
+  }
+  for (const userId of [...createdUserIds]) {
+    await serverSupabase.from('thesis_requests').delete().eq('user_id', userId);
+    await serverSupabase.from('enrolments').delete().eq('user_id', userId);
+    await deleteTestUser(userId);
+  }
 });
 
 // ── Test helpers ──
@@ -62,6 +75,7 @@ async function createTestUser(overrides = {}, emailPrefix = 'rbc-test') {
     email, password, email_confirm: true,
     user_metadata: { full_name: 'Test User', ...overrides },
   });
+  createdUserIds.add(data.user.id);
   const anon = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   const { data: signIn } = await anon.auth.signInWithPassword({ email, password });
   return {
@@ -72,7 +86,8 @@ async function createTestUser(overrides = {}, emailPrefix = 'rbc-test') {
 }
 
 async function deleteTestUser(userId) {
-  await serverSupabase.auth.admin.deleteUser(userId);
+  const { error } = await serverSupabase.auth.admin.deleteUser(userId);
+  if (!error) createdUserIds.delete(userId);
 }
 
 // ── AUTH ──
@@ -174,6 +189,7 @@ describe('enrolments', () => {
     const { data: mod } = await serverSupabase.from('course_modules').insert({
       course_slug: 'python', title: 'Test Module', order_index: 999,
     }).select().single();
+    createdModuleIds.add(mod.id);
     const { data: lesson } = await serverSupabase.from('lessons').insert({
       module_id: mod.id, title: 'Test Lesson', type: 'document', order_index: 1,
     }).select().single();
@@ -421,6 +437,45 @@ describe('team alerts', () => {
   });
 });
 
+// ── THESIS REQUESTS ──
+describe('thesis requests', () => {
+  test('a guest request can be claimed, never shows private notes, and status changes email the client', async () => {
+    const client = await createTestUser();
+    const admin = await createTestUser();
+    await serverSupabase.from('profiles').update({ is_admin: true }).eq('id', admin.userId);
+    const { data: request } = await serverSupabase.from('thesis_requests').insert({
+      first_name: 'A', last_name: 'B', email: client.email, phone: '+250700000000',
+      document_type: 'PhD Thesis', admin_notes: 'private',
+    }).select().single();
+
+    try {
+      const claim = await (await fetch(`${API}/api/enrolments/claim`, { method: 'POST', headers: client.authHeader })).json();
+      assert.equal(claim.claimedThesisRequests, 1);
+
+      const mine = await (await fetch(`${API}/api/thesis-requests/me`, { headers: client.authHeader })).json();
+      assert.equal(mine.length, 1);
+      assert.equal(mine[0].status, 'new');
+      assert.ok(!('admin_notes' in mine[0]), 'private notes must not reach the client');
+
+      const patch = (body) => fetch(`${API}/api/admin/thesis-requests/${request.id}`, {
+        method: 'PATCH', headers: { ...admin.authHeader, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const emails = () => serverLog.split(`to ${client.email}`).length - 1;
+
+      assert.equal((await patch({ adminNotes: 'still private' })).status, 200);
+      assert.equal((await patch({ status: 'in_progress' })).status, 200);
+      assert.equal((await patch({ status: 'in_progress' })).status, 200);
+      await new Promise((r) => setTimeout(r, 300));
+      assert.equal(emails(), 1, 'one email for one real status change');
+    } finally {
+      await serverSupabase.from('thesis_requests').delete().eq('id', request.id);
+      await deleteTestUser(client.userId);
+      await deleteTestUser(admin.userId);
+    }
+  });
+});
+
 // ── LEARNING PLATFORM ──
 describe('learning platform', () => {
   let user, mod, docLesson, quizLesson, q1, q1Options, q2, q2Options, enrolmentId;
@@ -431,6 +486,7 @@ describe('learning platform', () => {
     const { data: m } = await serverSupabase.from('course_modules').insert({
       course_slug: 'stata', title: 'Test Module', order_index: 999,
     }).select().single();
+    createdModuleIds.add(m.id);
     mod = m;
 
     const { data: doc } = await serverSupabase.from('lessons').insert({
@@ -517,6 +573,7 @@ describe('learning platform', () => {
     const { data: videoMod } = await serverSupabase.from('course_modules').insert({
       course_slug: 'stata', title: 'Video Module', order_index: 998,
     }).select().single();
+    createdModuleIds.add(videoMod.id);
     const { data: videoLesson } = await serverSupabase.from('lessons').insert({
       module_id: videoMod.id, title: 'Intro Video', type: 'video', order_index: 1,
     }).select().single();
@@ -554,6 +611,25 @@ describe('learning platform', () => {
     assert.ok(!raw.includes('is_correct') && !raw.includes('isCorrect'), 'answer key leaked to the client');
   });
 
+  test('a failed quiz does not count towards completion', async () => {
+    const wrong = (options) => [options.find((o) => !o.is_correct).id];
+    const res = await fetch(`${API}/api/enrolments/${enrolmentId}/lessons/${quizLesson.id}/submit-quiz`, {
+      method: 'POST', headers: { ...user.authHeader, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ answers: [
+        { questionId: q1.id, optionIds: wrong(q1Options) },
+        { questionId: q2.id, optionIds: wrong(q2Options) },
+      ] }),
+    });
+    assert.equal((await res.json()).passed, false);
+
+    const curriculum = await (await fetch(`${API}/api/enrolments/${enrolmentId}/curriculum`, { headers: user.authHeader })).json();
+    assert.equal(curriculum.overallPercent, 50, 'only the reading is done');
+
+    const [mine] = await (await fetch(`${API}/api/enrolments/me`, { headers: user.authHeader })).json();
+    assert.equal(mine.progressPercent, 50);
+    assert.equal(mine.completed_at, null, 'no certificate date');
+  });
+
   test('quiz grading is correct and happens server-side', async () => {
     const res = await fetch(`${API}/api/enrolments/${enrolmentId}/lessons/${quizLesson.id}/submit-quiz`, {
       method: 'POST', headers: { ...user.authHeader, 'Content-Type': 'application/json' },
@@ -567,6 +643,10 @@ describe('learning platform', () => {
     const result = await res.json();
     assert.equal(result.score, 50);
     assert.equal(result.passed, true, 'threshold is 50, a 50% score should pass');
+
+    const [mine] = await (await fetch(`${API}/api/enrolments/me`, { headers: user.authHeader })).json();
+    assert.equal(mine.progressPercent, 100, 'passing the last quiz finishes the course');
+    assert.ok(mine.completed_at);
   });
 
   test("another user cannot access this enrolment's curriculum", async () => {

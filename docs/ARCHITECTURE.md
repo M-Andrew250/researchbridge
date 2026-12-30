@@ -57,6 +57,8 @@ key that must never reach the browser. See [§7](#7-authentication--authorizatio
 researchbridge/
 ├── index.html                   Homepage
 ├── _redirects                   Clean URLs (/pages/about, no .html) for Netlify
+├── _headers                     Browser security headers, added by Netlify
+├── 404.html                     "Page not found", shown by Netlify at any bad URL
 ├── sitemap.xml, robots.txt
 ├── css/
 │   ├── style.css                Shared site-wide styles (navbar, footer, buttons,
@@ -231,7 +233,7 @@ unless `profiles.is_admin`). 🔒 = strict rate limit (10 per 15 min per IP).
 | `GET /auth/me` | required | Caller's profile (name, phone, avatar, country, is_admin) |
 | `PATCH /auth/me` | required | Update name/phone/avatar |
 | `POST /enrolments` 🔒 | optional | Submit an enrolment (validation rules below) |
-| `POST /enrolments/claim` | required | Link guest enrolments with the caller's exact email (case-insensitive) |
+| `POST /enrolments/claim` | required | Link guest enrolments and thesis requests with the caller's exact email (case-insensitive) |
 | `GET /enrolments/me` | required | Caller's enrolments + workshop + progress % (catch-alls hidden) |
 | `GET /enrolments/:id` | required | One enrolment (ownership-checked) |
 | `POST /enrolments/:id/cancel` | required | User cancels own enrolment; emails them |
@@ -240,12 +242,12 @@ unless `profiles.is_admin`). 🔒 = strict rate limit (10 per 15 min per IP).
 | `POST /enrolments/:id/lessons/:lessonId/video-position` | online* | Save playback position |
 | `POST /enrolments/:id/lessons/:lessonId/complete` | online* | Mark a non-quiz lesson done |
 | `POST /enrolments/:id/lessons/:lessonId/questions/:questionId/check` | online* | Check one answer (practice feedback) |
-| `POST /enrolments/:id/lessons/:lessonId/submit-quiz` | online* | Grade a quiz server-side; max 3 attempts |
+| `POST /enrolments/:id/lessons/:lessonId/submit-quiz` | online* | Grade a quiz server-side; max 3 attempts, best result kept |
 | `POST /contact` 🔒 | public | Contact form |
 | `GET /workshops?course=` | public | Upcoming workshops for one course |
 | `GET /workshops/next` | public | Soonest upcoming workshop (homepage widget) |
 | `POST /thesis-requests` 🔒 | optional | Thesis request with up to 5 files (PDF/Word, 20 MB each) |
-| `GET /thesis-requests/me` | required | Caller's thesis requests |
+| `GET /thesis-requests/me` | required | Caller's thesis requests, for the dashboard (never includes `admin_notes`) |
 | `GET /thesis-pricing` | public | Quote calculator rates |
 | `GET /certificates/settings` | public | Certificate signer/logo/wording |
 | `GET /certificates/verify/:id` | public | Is this a genuine completed certificate? Returns only name, course, date |
@@ -275,7 +277,8 @@ logged-in user can't apply twice In-Person for the same course
 
 ### 5.4 Shared libs (`server/src/lib/`)
 - **`enrolmentProgress.js`** — the one place "% complete" is
-  calculated (completed lessons ÷ total lessons). Also stamps
+  calculated (finished lessons ÷ total lessons). `isLessonDone()`
+  decides what's finished: quizzes and exams must be **passed**. Also stamps
   `enrolments.completed_at` the first time it sees 100% (used as the
   certificate date). Used by curriculum, dashboard, the
   one-online-course rule, and the motivational email.
@@ -295,7 +298,8 @@ with a dev server on 4000) and sends real HTTP requests to the
 Supabase project in `server/.env`. Each test creates throwaway
 users/enrolments/content and deletes them afterward.
 
-Covered (24 tests): team alert emails, phone-duplicate check, profile update, enrolment
+Covered (27 tests): team alert and thesis status emails, thesis
+request privacy, failed quizzes not counting towards completion, phone-duplicate check, profile update, enrolment
 validation, the one-online-course rule (including that catch-alls
 don't block it), cancelling, duplicate in-person blocking, guest
 claim exact-email matching, cross-user isolation, the confirmed-status
@@ -356,8 +360,8 @@ migration** — write a new one.
   private `course-materials` bucket (signed on read).
 - **`lesson_progress`** — per (user, enrolment, lesson): `completed`,
   `quiz_score`, `quiz_passed`, `quiz_attempts`, `last_position_seconds`.
-  A submitted quiz counts as complete regardless of pass/fail (the
-  ring measures coverage, not mastery).
+  `completed` is also set when a quiz is submitted but failed, so use
+  `isLessonDone()` (§5.4) to tell whether a lesson counts.
 - **`contact_messages`**, **`thesis_requests`** — form submissions with
   a triage `status`.
 - **`thesis_pricing_settings`**, **`certificate_settings`** — singleton
@@ -430,6 +434,7 @@ All templates live in `server/src/lib/email.js`:
 | Enrolment confirmed | Admin sets status to `confirmed` |
 | Enrolment cancelled | User cancels, or admin sets `cancelled` (wording differs) |
 | Thesis request received | Every `POST /thesis-requests` |
+| Thesis status update | Admin changes a request to in progress, completed or cancelled |
 | Motivational nudge | Logout while an Online + Confirmed course is below 100% |
 
 **Current limitation:** until a sending domain is verified on Resend,
@@ -450,6 +455,9 @@ plus a new course page, `_redirects`, and `sitemap.xml`.
 - **Payments.** `enrolment-detail`'s "Payment Details" and
   "Participation" tabs are placeholders. Thesis requests record a
   preferred payment method only; the team follows up by hand.
+- **Resetting quiz attempts.** A student who fails a quiz 3 times
+  can't finish the course until someone clears `quiz_attempts` in
+  Supabase.
 - **Real course pricing** on the course pages.
 - **Server-side enforcement that Online enrolment needs an account**
   — currently only the enrolment form blocks guests.

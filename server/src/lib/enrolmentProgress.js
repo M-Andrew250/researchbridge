@@ -1,26 +1,43 @@
 import { supabase } from '../config/supabaseClient.js';
 
+// The one definition of a finished lesson: quizzes and exams must be
+// passed, everything else just marked complete. A 100% course earns a
+// publicly verifiable certificate, so a failed quiz can't count.
+export function isLessonDone(lesson, progress) {
+  return lesson.type === 'exercise' || lesson.type === 'exam'
+    ? !!progress?.quiz_passed
+    : !!progress?.completed;
+}
+
+// Rounds, but never shows 100% while anything is still unfinished.
+export function toPercent(done, total) {
+  if (!total) return 0;
+  return done >= total ? 100 : Math.min(99, Math.round((done / total) * 100));
+}
+
 // Shared by: the "one active online course at a time" enrolment
 // check, and the dashboard's per-card progress display. Keeping this
 // in one place means both always agree on what "100%" means.
 export async function getEnrolmentProgress(courseSlug, userId, enrolmentId) {
-  const { count: totalLessons, error: totalError } = await supabase
+  const { data: lessons, error: lessonsError } = await supabase
     .from('lessons')
-    .select('id, course_modules!inner(course_slug)', { count: 'exact', head: true })
+    .select('id, type, course_modules!inner(course_slug)')
     .eq('course_modules.course_slug', courseSlug);
 
-  if (totalError) throw totalError;
+  if (lessonsError) throw lessonsError;
 
-  const { count: completedLessons, error: completedError } = await supabase
+  const { data: progressRows, error: progressError } = await supabase
     .from('lesson_progress')
-    .select('id', { count: 'exact', head: true })
+    .select('lesson_id, completed, quiz_passed')
     .eq('user_id', userId)
-    .eq('enrolment_id', enrolmentId)
-    .eq('completed', true);
+    .eq('enrolment_id', enrolmentId);
 
-  if (completedError) throw completedError;
+  if (progressError) throw progressError;
 
-  const percent = !totalLessons ? 0 : Math.round((completedLessons / totalLessons) * 100);
+  const progressByLesson = Object.fromEntries(progressRows.map((row) => [row.lesson_id, row]));
+  const totalLessons = lessons.length;
+  const completedLessons = lessons.filter((l) => isLessonDone(l, progressByLesson[l.id])).length;
+  const percent = toPercent(completedLessons, totalLessons);
 
   // Stamp completed_at the first time any caller (dashboard load,
   // quiz submit, etc.) computes 100% for this enrolment — lazily
@@ -57,5 +74,5 @@ export async function getEnrolmentProgress(courseSlug, userId, enrolmentId) {
     }
   }
 
-  return { totalLessons: totalLessons ?? 0, completedLessons: completedLessons ?? 0, percent, completedAt };
+  return { totalLessons, completedLessons, percent, completedAt };
 }

@@ -413,6 +413,46 @@ export async function sendThesisRequestConfirmationEmail({ to, firstName, docume
   });
 }
 
+const THESIS_STATUS_EMAILS = {
+  in_progress: {
+    subject: 'We’ve started work on your document',
+    heading: 'Your document is in progress ✏️',
+    text: 'Our editing team has started work on it. We’ll let you know when it’s finished.',
+  },
+  completed: {
+    subject: 'Your document is finished',
+    heading: 'Your document is finished ✅',
+    text: 'We’ve completed the work you asked for. If you haven’t received your finished document yet, please get in touch and we’ll help.',
+  },
+  cancelled: {
+    subject: 'Your editing request has been cancelled',
+    heading: 'Your request has been cancelled',
+    text: 'If you think this was a mistake or have any questions, please get in touch.',
+  },
+};
+
+// Sent when an admin changes a thesis request's status. Moving it back
+// to "new" is an internal correction, so that sends nothing.
+export async function sendThesisStatusEmail({ to, firstName, documentType, status }) {
+  const content = THESIS_STATUS_EMAILS[status];
+  if (!content) return;
+
+  await sendEmail({
+    to,
+    subject: `${content.subject} — ResearchBridge Editing`,
+    html: wrap(`
+      <h2 style="color:#0A1F44;">${content.heading}</h2>
+      <p>Hi ${esc(firstName)}, this is an update on your request (<strong>${esc(documentType)}</strong>).</p>
+      <p>${content.text}</p>
+      <p style="margin-top:24px;">
+        <a href="${SITE_URL}/pages/contact" style="background:#3B9EE8; color:#ffffff; padding:12px 24px; border-radius:8px; text-decoration:none; font-weight:600; display:inline-block;">
+          Contact Us
+        </a>
+      </p>
+    `),
+  });
+}
+
 export async function sendMotivationalEmail({ to, firstName, courseName, progressPercent, enrolmentId }) {
   await sendEmail({
     to,

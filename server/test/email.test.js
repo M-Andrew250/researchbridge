@@ -14,7 +14,7 @@ globalThis.fetch = async (_url, options) => {
   });
 };
 
-const { sendNewContactAdminNotification, sendNewThesisRequestAdminNotification } = await import('../src/lib/email.js');
+const { sendNewContactAdminNotification, sendNewThesisRequestAdminNotification, sendThesisStatusEmail } = await import('../src/lib/email.js');
 
 test('contact alert goes to the team, with form text escaped', async () => {
   await sendNewContactAdminNotification({
@@ -40,4 +40,18 @@ test('thesis alert lists the details, with form text escaped', async () => {
   assert.ok(sent.html.includes('12000'));
   assert.ok(sent.html.includes('&lt;img src=x&gt;'));
   assert.ok(!sent.html.includes('<img src=x>'));
+});
+
+test('thesis status email goes to the client, and "new" sends nothing', async () => {
+  const request = { to: 'ann@example.org', firstName: '<b>Ann</b>', documentType: 'PhD Thesis' };
+  for (const status of ['in_progress', 'completed', 'cancelled']) {
+    sent = null;
+    await sendThesisStatusEmail({ ...request, status });
+    assert.equal(sent.to, 'ann@example.org');
+    assert.ok(sent.html.includes('PhD Thesis'));
+    assert.ok(!sent.html.includes('<b>Ann</b>'));
+  }
+  sent = null;
+  await sendThesisStatusEmail({ ...request, status: 'new' });
+  assert.equal(sent, null);
 });

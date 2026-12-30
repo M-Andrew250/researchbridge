@@ -4,7 +4,7 @@ import { supabase } from '../config/supabaseClient.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { requireAdmin } from '../middleware/requireAdmin.js';
 import { sendServerError } from '../lib/errors.js';
-import { sendEnrolmentApprovedEmail, sendEnrolmentCancelledEmail } from '../lib/email.js';
+import { sendEnrolmentApprovedEmail, sendEnrolmentCancelledEmail, sendThesisStatusEmail } from '../lib/email.js';
 import { courseNames } from '../lib/courseNames.js';
 
 export const adminRouter = Router();
@@ -193,6 +193,14 @@ adminRouter.patch('/thesis-requests/:id', async (req, res) => {
     return res.status(400).json({ error: 'Nothing to update.' });
   }
 
+  // Needed to email the client only on a real status change, not when
+  // the same status (or just a private note) is saved.
+  const { data: existing } = await supabase
+    .from('thesis_requests')
+    .select('status')
+    .eq('id', req.params.id)
+    .maybeSingle();
+
   const { data, error } = await supabase
     .from('thesis_requests')
     .update(update)
@@ -202,6 +210,15 @@ adminRouter.patch('/thesis-requests/:id', async (req, res) => {
 
   if (error) {
     return res.status(404).json({ error: 'Thesis request not found.' });
+  }
+
+  if (existing && existing.status !== data.status) {
+    sendThesisStatusEmail({
+      to: data.email,
+      firstName: data.first_name,
+      documentType: data.document_type,
+      status: data.status,
+    }).catch((err) => console.error('[email] thesis status failed:', err.message));
   }
 
   res.json(data);
