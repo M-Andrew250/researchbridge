@@ -321,7 +321,7 @@ describe('enrolments', () => {
   test('blocks a duplicate In-Person application for the same course, unblocks after cancellation', async () => {
     const user = await createTestUser();
     const { data: workshop } = await serverSupabase.from('workshops').insert({
-      course_slug: 'nvivo', venue: 'Test Venue', start_date: '2027-01-01',
+      course_slug: 'nvivo', venue: 'Test Venue', start_date: '2099-01-01', // far off, so the live site never shows it as next
       trainer_name: 'Test Trainer', fee: '$100',
     }).select().single();
 
@@ -345,6 +345,7 @@ describe('enrolments', () => {
     await serverSupabase.from('enrolments').update({ status: 'cancelled' }).eq('id', firstData.id);
 
     const third = await apply();
+    assert.equal(firstData.workshop_id, workshop.id, 'linked to the training applied for');
     assert.equal(third.status, 201, 'should be allowed again after the prior application was cancelled');
 
     await serverSupabase.from('workshops').delete().eq('id', workshop.id);

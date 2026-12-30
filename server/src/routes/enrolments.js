@@ -131,10 +131,8 @@ enrolmentsRouter.post('/', strictLimiter, optionalAuth, async (req, res) => {
       }
     }
 
-    // The enrolment form no longer collects a specific workshop date —
-    // the team follows up with each in-person applicant directly to
-    // arrange one. workshopId is only still validated here in case it
-    // arrives from an older/external caller.
+    // The training date chosen on the form. Left out when the course has
+    // none scheduled, or none that suits: the team then arranges one.
     if (workshopId) {
       const { data: workshop, error: workshopError } = await supabase
         .from('workshops')

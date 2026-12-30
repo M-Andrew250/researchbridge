@@ -152,9 +152,12 @@ across all 8.**
   courses — they're hidden from the user's dashboard/profile and
   never count toward the one-online-course rule.
 - **Online** requires being logged in (enforced in the UI).
-- **In-Person** no longer asks for a workshop date — the team follows
-  up to arrange one.
-- Reads `?course=` and `?mode=` to pre-fill (used by course-page and
+- **In-Person** asks for one of the course's upcoming training dates, or
+  "another date", which the team follows up to arrange. The question is
+  hidden when none are scheduled.
+- Shows the price: the chosen training's own fee, otherwise the course
+  price for that mode.
+- Reads `?course=`, `?mode=` and `?workshop=` to pre-fill (used by course-page and
   homepage CTAs).
 - Requires accepting the Terms; optional marketing opt-in.
 

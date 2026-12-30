@@ -41,13 +41,16 @@ document.querySelectorAll('[data-online-soon]').forEach(async (el) => {
 // prices set in the admin panel. A course without one stays hidden, as
 // does everything if the request fails. Fetched at most once per page.
 let coursePricesRequest;
-window.rbcFillCoursePrices = async (root = document) => {
-  const spots = root.querySelectorAll('[data-course-price]');
-  if (!spots.length) return;
+window.rbcCoursePrices = () => {
   coursePricesRequest ??= fetch(`${window.rbcApiBaseUrl}/api/course-prices`)
     .then((res) => (res.ok ? res.json() : {}))
     .catch(() => ({}));
-  const prices = await coursePricesRequest;
+  return coursePricesRequest;
+};
+window.rbcFillCoursePrices = async (root = document) => {
+  const spots = root.querySelectorAll('[data-course-price]');
+  if (!spots.length) return;
+  const prices = await window.rbcCoursePrices();
 
   spots.forEach((el) => {
     const { inPerson, online } = prices[el.dataset.coursePrice] || {};

@@ -262,6 +262,22 @@
       padding: 2rem 0;
     }
 
+    .enrol-price {
+      padding: 0.8rem 1rem;
+      border-radius: 8px;
+      background: var(--light-bg);
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .enrol-price strong {
+      color: var(--heading);
+      font-size: 1.1rem;
+    }
+
+    .enrol-price[hidden],
+    #trainingGroup[hidden] { display: none; }
+
     /* Joining a waitlist only needs a name, email and course. */
     .enrol-form.is-waitlist .enrol-only {
       display: none;
@@ -500,6 +516,14 @@
             </div>
           </div>
 
+          <!-- Shown when the course has in-person dates scheduled -->
+          <div class="form-group" id="trainingGroup" hidden>
+            <label for="training">Training Date</label>
+            <select id="training"></select>
+          </div>
+
+          <p class="enrol-price" id="enrolPrice" role="status" hidden></p>
+
           <div class="form-group enrol-only">
             <label for="category">I am enrolling as</label>
             <select id="category" required>
@@ -559,6 +583,7 @@
         has been received. Our team will contact you at
         <strong id="successEmail"></strong> within 24 hours
         with confirmation and payment details.</p>
+        <p id="successTraining" style="display:none;"></p>
         <p id="successRedirectNote" style="display:none; color:var(--muted); font-size:0.85rem;">
           Taking you to your dashboard…
         </p>
@@ -812,6 +837,67 @@
       updateOnlineGate();
     }
 
+    // ── TRAINING DATE AND PRICE ──
+    const trainingGroup = document.getElementById('trainingGroup');
+    const trainingSelect = document.getElementById('training');
+    const enrolPrice = document.getElementById('enrolPrice');
+    // The training an "Apply" link was for, if any.
+    const linkedTraining = new URLSearchParams(window.location.search).get('workshop');
+    const ANOTHER_DATE = 'another';
+    let trainings = [];
+    let trainingsRequest; // the submit handler waits for this
+
+    const chosenTraining = () => trainings.find((t) => t.id === trainingSelect.value);
+    const trainingLabel = (t) => `${new Date(t.start_date).toLocaleDateString('en-GB', {
+      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+    })}, ${t.venue}`;
+
+    // A training has its own fee; otherwise it's the course's price.
+    async function updatePrice() {
+      const prices = await window.rbcCoursePrices();
+      const { inPerson, online } = prices[courseSelect.value] || {};
+      const amount = { 'In-Person': inPerson, Online: online }[modeSelect.value];
+      const price = chosenTraining()?.fee || (amount && `US$ ${amount.toLocaleString('en-US')}`);
+      enrolPrice.hidden = !price;
+      if (!price) return;
+      const strong = document.createElement('strong');
+      strong.textContent = price;
+      enrolPrice.replaceChildren('Price: ', strong, ' per person');
+    }
+
+    async function loadTrainings() {
+      const slug = courseSelect.value;
+      const wanted = modeSelect.value === 'In-Person' && slug;
+      const found = wanted
+        ? await fetch(`${window.rbcApiBaseUrl}/api/workshops?course=${encodeURIComponent(slug)}`)
+          .then((res) => (res.ok ? res.json() : []))
+          .catch(() => [])
+        : [];
+      // The course or mode was changed while this was loading.
+      if (slug !== courseSelect.value || !!wanted !== (modeSelect.value === 'In-Person' && !!slug)) return;
+
+      trainings = found;
+      trainingSelect.replaceChildren(
+        new Option('Select a date…', ''),
+        ...trainings.map((t) => new Option(trainingLabel(t), t.id)),
+        new Option('Another date (we’ll contact you to arrange it)', ANOTHER_DATE),
+      );
+      if (trainings.some((t) => t.id === linkedTraining)) trainingSelect.value = linkedTraining;
+      trainingGroup.hidden = trainings.length === 0;
+      updatePrice();
+    }
+
+    function refreshTrainings() {
+      trainings = [];
+      trainingGroup.hidden = true;
+      trainingsRequest = loadTrainings();
+      updatePrice();
+    }
+    courseSelect.addEventListener('change', refreshTrainings);
+    modeSelect.addEventListener('change', refreshTrainings);
+    trainingSelect.addEventListener('change', updatePrice);
+    refreshTrainings();
+
     // ── ENROLMENT FORM LOGIC ──
     const enrolFormWrap = document.getElementById('enrolFormWrap');
     const enrolSuccess = document.getElementById('enrolSuccess');
@@ -905,6 +991,14 @@
         return;
       }
 
+      await trainingsRequest;
+      if (trainings.length && !trainingSelect.value) {
+        enrolError.textContent = 'Please choose a training date.';
+        enrolError.style.display = 'block';
+        return;
+      }
+      const training = chosenTraining();
+
       if (!consentAccepted) {
         enrolError.textContent = 'Please agree to the Terms & Privacy policy to continue.';
         enrolError.style.display = 'block';
@@ -951,6 +1045,7 @@
             courseSlug,
             firstName, lastName, email, phone, country,
             organisation, category, mode, level, comments,
+            workshopId: training?.id,
             marketingOptIn, consentAccepted,
           }),
         });
@@ -976,10 +1071,17 @@
         enrolError.style.display = 'block';
         enrolSubmit.disabled = false;
         enrolSubmit.textContent = submitLabel();
+        // The training may have closed since the page was opened.
+        if (response.status === 400 && training) refreshTrainings();
         return;
       }
 
       // Show success state
+      if (training) {
+        const successTraining = document.getElementById('successTraining');
+        successTraining.textContent = `Your training date: ${trainingLabel(training)}.`;
+        successTraining.style.display = 'block';
+      }
       document.getElementById('successName').textContent =
         firstName + ' ' + lastName;
       document.getElementById('successEmail').textContent = email;
