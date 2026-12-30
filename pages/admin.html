@@ -269,6 +269,22 @@
       font-size: 0.8rem;
     }
 
+    .admin-waitlist-note {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: .75rem;
+      max-width: 1200px;
+      margin: 0 auto 1.2rem;
+      padding: .9rem 1.1rem;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: .9rem;
+    }
+
+    .admin-waitlist-note[hidden] { display: none; }
+
     .admin-stuck-quiz .admin-outline-btn {
       margin-top: 0.4rem;
       padding: 0.3rem 0.6rem;
@@ -733,6 +749,11 @@
           <button type="button" class="admin-add-btn" id="addModuleBtn" style="margin-left:0;" disabled>+ Add Module</button>
         </div>
 
+        <div class="admin-waitlist-note" id="waitlistNote" hidden>
+          <span id="waitlistNoteText"></span>
+          <button type="button" class="admin-outline-btn" id="waitlistEmailBtn">Email the waitlist</button>
+        </div>
+
         <form class="admin-form" id="moduleForm">
           <h3 id="moduleFormTitle">Add Module</h3>
           <input type="hidden" id="moduleFormId" />
@@ -1112,6 +1133,9 @@
     const tabContent = document.getElementById('tabContent');
     const contentSection = document.getElementById('contentSection');
     const contentCourseSelect = document.getElementById('contentCourseSelect');
+    const waitlistNote = document.getElementById('waitlistNote');
+    const waitlistNoteText = document.getElementById('waitlistNoteText');
+    const waitlistEmailBtn = document.getElementById('waitlistEmailBtn');
     const addModuleBtn = document.getElementById('addModuleBtn');
     const moduleForm = document.getElementById('moduleForm');
     const moduleFormTitle = document.getElementById('moduleFormTitle');
@@ -1271,7 +1295,7 @@
               ${(e.stuckQuizzes || []).map(q => `
                 <div class="admin-stuck-quiz">
                   Out of attempts: <strong>${escapeHtml(q.title)}</strong> (best score ${q.bestScore}%)
-                  <button type="button" class="admin-outline-btn reset-attempts-btn" data-id="${e.id}" data-lesson-id="${q.lessonId}">Reset attempts</button>
+                  <button type="button" class="admin-outline-btn reset-attempts-btn" data-id="${e.id}" data-lesson-id="${q.lessonId}" ${e.status === 'confirmed' ? 'data-emails="1"' : ''}>Reset attempts</button>
                 </div>
               `).join('')}
             </td>
@@ -1281,7 +1305,7 @@
 
       tableBody.querySelectorAll('.reset-attempts-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
-          if (!confirm('Give this student a fresh set of attempts at this quiz?')) return;
+          if (!confirm(`Give this student a fresh set of attempts at this quiz?${btn.dataset.emails ? ' We will email them to say so.' : ''}`)) return;
           btn.disabled = true;
 
           try {
@@ -2164,6 +2188,51 @@
       });
     }
 
+    // Shown once a course is open online and people are waiting for it.
+    async function loadWaitlistNote() {
+      const slug = currentCourseSlug;
+      try {
+        const res = await fetch(`${window.rbcApiBaseUrl}/api/admin/waitlist/${slug}`, { headers: authHeader });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const { open, waiting } = await res.json();
+        if (slug !== currentCourseSlug) return;
+        waitlistNote.hidden = !open || waiting === 0;
+        waitlistNoteText.textContent = `${waiting} ${waiting === 1 ? 'person is' : 'people are'} waiting for this course. Email them when the lessons are ready.`;
+      } catch (err) {
+        console.error('Could not load the waitlist:', err);
+        if (slug === currentCourseSlug) waitlistNote.hidden = true;
+      }
+    }
+
+    waitlistEmailBtn.addEventListener('click', async () => {
+      const slug = currentCourseSlug;
+      if (!confirm('Email everyone on the waitlist that this course is open? This cannot be undone.')) return;
+      waitlistEmailBtn.disabled = true;
+      waitlistEmailBtn.textContent = 'Sending…';
+
+      try {
+        const res = await fetch(`${window.rbcApiBaseUrl}/api/admin/waitlist/${slug}/email`, {
+          method: 'POST',
+          headers: authHeader,
+        });
+        const result = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          alert(result.error || 'Could not email the waitlist. Please try again.');
+        } else {
+          messagesLoaded = false; // their category changed in the Messages tab
+          alert(`Emails sent: ${result.sent}.`
+            + (result.failed ? ` Failed: ${result.failed}.` : '')
+            + (result.waiting ? ` Still waiting: ${result.waiting}. Click again to email them.` : ''));
+        }
+      } catch (err) {
+        alert('Lost contact with the server. Some emails may have been sent; anyone already emailed will not be emailed again.');
+      } finally {
+        waitlistEmailBtn.disabled = false;
+        waitlistEmailBtn.textContent = 'Email the waitlist';
+        if (currentCourseSlug) loadWaitlistNote();
+      }
+    });
+
     async function loadModules() {
       if (!currentCourseSlug) {
         latestModules = [];
@@ -2185,6 +2254,7 @@
 
         latestModules = await res.json();
         renderModules();
+        loadWaitlistNote();
       } catch (err) {
         modulesAccordion.innerHTML = '';
         modulesEmptyState.textContent = 'Could not reach the server.';
@@ -2377,6 +2447,7 @@
 
     contentCourseSelect.addEventListener('change', () => {
       currentCourseSlug = contentCourseSelect.value;
+      waitlistNote.hidden = true;
       addModuleBtn.disabled = !currentCourseSlug;
       closeModuleForm();
       closeLessonForm();

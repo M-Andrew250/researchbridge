@@ -4,8 +4,12 @@ import { supabase } from '../config/supabaseClient.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { requireAdmin } from '../middleware/requireAdmin.js';
 import { sendServerError } from '../lib/errors.js';
-import { sendEnrolmentApprovedEmail, sendEnrolmentCancelledEmail, sendThesisStatusEmail } from '../lib/email.js';
-import { courseNames } from '../lib/courseNames.js';
+import {
+  sendAttemptsResetEmail, sendEnrolmentApprovedEmail, sendEnrolmentCancelledEmail, sendThesisStatusEmail,
+} from '../lib/email.js';
+import { courseNames, NON_COURSE_SLUGS } from '../lib/courseNames.js';
+import { getOpenOnlineCourses } from '../lib/onlineCourses.js';
+import { countWaiting, emailWaitlist } from '../lib/waitlist.js';
 import { MAX_QUIZ_ATTEMPTS } from '../lib/enrolmentProgress.js';
 
 export const adminRouter = Router();
@@ -57,6 +61,7 @@ adminRouter.get('/enrolments', async (req, res) => {
 // POST /api/admin/enrolments/:id/lessons/:lessonId/reset-attempts —
 // gives a student who has run out of attempts a fresh set. Only touches
 // a quiz they're actually stuck on; their best score is kept.
+// Emails them, unless the enrolment isn't confirmed (they couldn't open it).
 adminRouter.post('/enrolments/:id/lessons/:lessonId/reset-attempts', async (req, res) => {
   const { data, error } = await supabase
     .from('lesson_progress')
@@ -65,13 +70,25 @@ adminRouter.post('/enrolments/:id/lessons/:lessonId/reset-attempts', async (req,
     .eq('lesson_id', req.params.lessonId)
     .eq('quiz_passed', false)
     .gte('quiz_attempts', MAX_QUIZ_ATTEMPTS)
-    .select('id');
+    .select('lesson:lessons(title), enrolment:enrolments(id, email, first_name, course_slug, status)');
 
   if (error) {
     return sendServerError(res, error, 'admin.enrolments.resetAttempts');
   }
   if (data.length === 0) {
     return res.status(404).json({ error: 'This student is not out of attempts on this quiz.' });
+  }
+
+  const [{ lesson, enrolment }] = data;
+  if (enrolment.status === 'confirmed') {
+    sendAttemptsResetEmail({
+      to: enrolment.email,
+      firstName: enrolment.first_name,
+      courseName: courseNames[enrolment.course_slug] || enrolment.course_slug,
+      quizTitle: lesson.title,
+      attempts: MAX_QUIZ_ATTEMPTS,
+      enrolmentId: enrolment.id,
+    }).catch((err) => console.error('[email] attempts reset failed:', err.message));
   }
 
   res.json({ attemptsAllowed: MAX_QUIZ_ATTEMPTS });
@@ -534,6 +551,40 @@ adminRouter.delete('/workshops/:id', async (req, res) => {
   }
 
   res.status(204).end();
+});
+
+// ── ONLINE COURSE WAITLIST ──
+
+adminRouter.param('waitlistCourse', (req, res, next, slug) => {
+  if (!Object.hasOwn(courseNames, slug) || NON_COURSE_SLUGS.includes(slug)) {
+    return res.status(404).json({ error: 'Course not found.' });
+  }
+  next();
+});
+
+// GET /api/admin/waitlist/:waitlistCourse — how many people are waiting,
+// and whether the course is open so they can be told.
+adminRouter.get('/waitlist/:waitlistCourse', async (req, res) => {
+  const { waitlistCourse } = req.params;
+  try {
+    const [open, waiting] = await Promise.all([getOpenOnlineCourses(), countWaiting(waitlistCourse)]);
+    res.json({ open: open.includes(waitlistCourse), waiting });
+  } catch (err) {
+    sendServerError(res, err, 'admin.waitlist.get');
+  }
+});
+
+// POST /api/admin/waitlist/:waitlistCourse/email — tell them it's open.
+adminRouter.post('/waitlist/:waitlistCourse/email', async (req, res) => {
+  const { waitlistCourse } = req.params;
+  try {
+    if (!(await getOpenOnlineCourses()).includes(waitlistCourse)) {
+      return res.status(409).json({ error: 'Add a lesson first — this course is not open online yet.' });
+    }
+    res.json(await emailWaitlist(waitlistCourse));
+  } catch (err) {
+    sendServerError(res, err, 'admin.waitlist.email');
+  }
 });
 
 // ── COURSE CONTENT (modules + lessons) ──

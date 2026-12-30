@@ -14,7 +14,10 @@ globalThis.fetch = async (_url, options) => {
   });
 };
 
-const { sendNewContactAdminNotification, sendNewThesisRequestAdminNotification, sendThesisStatusEmail } = await import('../src/lib/email.js');
+const {
+  sendAttemptsResetEmail, sendCourseOpenEmail, sendNewContactAdminNotification,
+  sendNewThesisRequestAdminNotification, sendPendingEnrolmentsReminder, sendThesisStatusEmail,
+} = await import('../src/lib/email.js');
 
 test('contact alert goes to the team, with form text escaped', async () => {
   await sendNewContactAdminNotification({
@@ -40,6 +43,33 @@ test('thesis alert lists the details, with form text escaped', async () => {
   assert.ok(sent.html.includes('12000'));
   assert.ok(sent.html.includes('&lt;img src=x&gt;'));
   assert.ok(!sent.html.includes('<img src=x>'));
+});
+
+test('course-open and attempts-reset emails go to the student with the right link', async () => {
+  const student = { to: 'ann@example.org', firstName: '<b>Ann</b>', courseName: 'Excel for Professionals' };
+  assert.equal(await sendCourseOpenEmail({ ...student, courseSlug: 'excel' }), true);
+  assert.equal(sent.to, 'ann@example.org');
+  assert.ok(sent.html.includes('/pages/enrol?course=excel&mode=Online'));
+  assert.ok(!sent.html.includes('<b>Ann</b>'));
+
+  await sendAttemptsResetEmail({ ...student, quizTitle: 'Quiz <1>', attempts: 3, enrolmentId: 'abc' });
+  assert.equal(sent.to, 'ann@example.org');
+  assert.ok(sent.html.includes('3 new attempts'));
+  assert.ok(sent.html.includes('Quiz &lt;1&gt;'));
+  assert.ok(sent.html.includes('/pages/learn?enrolment=abc'));
+});
+
+test('weekly reminder lists pending enrolments for the team', async () => {
+  const row = { name: '<i>Ann</i> Lee', courseName: 'Excel for Professionals', mode: 'In-Person', daysWaiting: 12 };
+  assert.equal(await sendPendingEnrolmentsReminder([row]), true);
+  assert.equal(sent.to, 'team@example.org');
+  assert.equal(sent.subject, '1 enrolment waiting for a reply');
+  assert.ok(sent.html.includes('12 days'));
+  assert.ok(sent.html.includes('&lt;i&gt;Ann&lt;/i&gt; Lee'));
+
+  await sendPendingEnrolmentsReminder(Array(53).fill(row));
+  assert.equal(sent.subject, '53 enrolments waiting for a reply');
+  assert.ok(sent.html.includes('and 3 more'));
 });
 
 test('thesis status email goes to the client, and "new" sends nothing', async () => {

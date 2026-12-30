@@ -31,7 +31,7 @@ before(async () => {
     env: { ...process.env, PORT: String(TEST_PORT), NODE_ENV: 'test',
       // No key = emails are logged instead of sent, so a test run never
       // mails the team or the made-up test addresses.
-      RESEND_API_KEY: '', ADMIN_EMAIL: 'team@example.org' },
+      RESEND_API_KEY: '', ADMIN_EMAIL: 'team@example.org', CRON_SECRET: 'test-cron-secret' },
   });
   serverProcess.stdout.on('data', (chunk) => { serverLog += chunk; });
   serverProcess.stderr.on('data', (chunk) => { serverLog += chunk; });
@@ -457,6 +457,42 @@ describe('team alerts', () => {
     assert.ok(serverLog.includes(text), `expected the server to log: ${text}`);
   }
 
+  test('the weekly reminder needs its secret, and reports an email that was not sent', async () => {
+    const remind = (headers) => fetch(`${API}/api/reminders/pending-enrolments`, { method: 'POST', headers });
+    assert.equal((await remind()).status, 401);
+    assert.equal((await remind({ Authorization: 'Bearer wrong' })).status, 401);
+
+    const { data: enrolment } = await serverSupabase.from('enrolments').insert({
+      course_slug: 'stata', first_name: 'A', last_name: 'B', email: 'pending@example.org',
+      phone: '+250700000000', category: 'Individual', mode: 'In-Person', level: 'Complete Beginner', status: 'pending',
+    }).select('id').single();
+    try {
+      // Tests run without an email key, so the send itself is refused.
+      assert.equal((await remind({ Authorization: 'Bearer test-cron-secret' })).status, 502);
+      assert.match(serverLog, /skipped "\d+ enrolments? waiting for a reply" to team@example\.org/);
+    } finally {
+      await serverSupabase.from('enrolments').delete().eq('id', enrolment.id);
+    }
+  });
+
+  test('only an admin can email a waitlist, and only for an open course', async () => {
+    const admin = await createTestUser();
+    const url = (slug) => `${API}/api/admin/waitlist/${slug}`;
+    try {
+      assert.equal((await fetch(url('nvivo'), { headers: admin.authHeader })).status, 403);
+      await serverSupabase.from('profiles').update({ is_admin: true }).eq('id', admin.userId);
+      assert.equal((await fetch(url('other'), { headers: admin.authHeader })).status, 404);
+      const state = await (await fetch(url('nvivo'), { headers: admin.authHeader })).json();
+      assert.equal(typeof state.waiting, 'number');
+      if (!state.open) {
+        const res = await fetch(`${url('nvivo')}/email`, { method: 'POST', headers: admin.authHeader });
+        assert.equal(res.status, 409);
+      }
+    } finally {
+      await deleteTestUser(admin.userId);
+    }
+  });
+
   test('a contact message is saved and alerts the team', async () => {
     const lastName = `Contact${Date.now()}`;
     const res = await fetch(`${API}/api/contact`, {
@@ -713,6 +749,7 @@ describe('learning platform', () => {
       assert.equal((await reset(user.authHeader)).status, 403, 'students cannot reset their own');
       assert.equal((await reset(admin.authHeader)).status, 200);
       assert.deepEqual(await stuckQuizzes(), []);
+      assert.ok(serverLog.includes(`skipped "You can retake your quiz — Stata for Econometrics" to ${user.email}`), 'student is told');
       const again = await (await submitWrong()).json();
       assert.equal(again.attemptsRemaining, 2, 'a fresh set of 3');
     } finally {

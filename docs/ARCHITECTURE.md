@@ -93,10 +93,12 @@ researchbridge/
 │   │   ├── middleware/           requireAuth, optionalAuth, requireAdmin,
 │   │   │                         verifyOnlineEnrolment, rateLimiters
 │   │   ├── routes/               One file per resource (see §5.2)
-│   │   └── lib/                  email.js, enrolmentProgress.js, courseNames.js, errors.js
-│   ├── test/api.test.js          Integration tests (see §5.5)
+│   │   └── lib/                  email.js, waitlist.js, onlineCourses.js,
+│   │                             enrolmentProgress.js, courseNames.js, errors.js
+│   ├── test/                     api, waitlist and email tests (see §5.5)
 │   ├── .env.example              Template for required environment variables
 │   └── .env                      Real secrets — gitignored, never commit
+├── .github/workflows/            weekly-reminder.yml (see §9)
 └── supabase/
     └── migrations/                Every schema change, in order (see §6)
 ```
@@ -194,10 +196,10 @@ Tabs, all backed by `/api/admin/*`:
 
 | Tab | What it does |
 |---|---|
-| Enrolments | List/filter; confirm or cancel (emails the student) |
+| Enrolments | List/filter; confirm or cancel, reset quiz attempts (each emails the student) |
 | Messages | Contact-form messages; mark read/responded |
 | Workshops | Create/edit/delete in-person workshop dates |
-| Course Content | Modules → lessons → materials (upload to `course-materials`) → quiz questions/options |
+| Course Content | Modules → lessons → materials (upload to `course-materials`) → quiz questions/options; email the waitlist once a course is open |
 | Thesis Requests | View submissions, download files (signed URLs), update status |
 | Thesis Pricing | Edit the quote calculator's rate card |
 | Certificate | Signer name/title/company, logo, signature, wording |
@@ -253,6 +255,7 @@ unless `profiles.is_admin`). 🔒 = strict rate limit (10 per 15 min per IP).
 | `GET /thesis-pricing` | public | Quote calculator rates |
 | `GET /certificates/settings` | public | Certificate signer/logo/wording |
 | `GET /certificates/verify/:id` | public | Is this a genuine completed certificate? Returns only name, course, date |
+| `POST /reminders/pending-enrolments` | `CRON_SECRET` | Email the team every pending enrolment; called weekly by GitHub Actions |
 | `/admin/*` | admin | Everything behind the admin panel tabs (see `routes/admin.js`) |
 
 \* **online** = `requireAuth` + `verifyOnlineEnrolment`.
@@ -289,6 +292,10 @@ logged-in user can't apply twice In-Person for the same course
 - **`email.js`** — wraps Resend and defines every email template (§9).
   All form-supplied values are HTML-escaped (`esc()`) before going
   into email HTML. Failures are logged, never thrown.
+- **`waitlist.js`** — counts and emails a course's waitlist. As people
+  are emailed their message's category becomes "Online course waitlist
+  (emailed)", so nobody is emailed twice; a failed email leaves them on
+  the list. Marking a message responded doesn't take anyone off it. At most 50 per click.
 - **`courseNames.js`** — slug → display name (see duplication note in §9).
 - **`errors.js`** — `sendServerError()`: logs the real error, returns
   a generic 500 so DB internals never reach the client.
@@ -302,7 +309,7 @@ with a dev server on 4000) and sends real HTTP requests to the
 Supabase project in `server/.env`. Each test creates throwaway
 users/enrolments/content and deletes them afterward.
 
-Covered (30 tests): the online waitlist and account requirement, team alert and thesis status emails, thesis
+Covered (35 tests): emailing the waitlist, the weekly reminder, the online waitlist and account requirement, team alert and thesis status emails, thesis
 request privacy, failed quizzes not counting towards completion, resetting quiz attempts, phone-duplicate check, profile update, enrolment
 validation, the one-online-course rule (including that catch-alls
 don't block it), cancelling, duplicate in-person blocking, guest
@@ -421,6 +428,7 @@ by Storage policies.
 | `EMAIL_FROM` | Sender. The sandbox default only delivers to the Resend account's own address — see §9 |
 | `SITE_URL` | Base URL for links in emails. Defaults to the production site; set it to your local URL when testing emails |
 | `ADMIN_EMAIL` | Where new enrolment, contact and thesis request alerts go. Unset = alerts skipped |
+| `CRON_SECRET` | Any long random value; the same one goes in the GitHub repository secrets. Unset = no weekly reminder |
 
 ---
 
@@ -439,6 +447,9 @@ All templates live in `server/src/lib/email.js`:
 | Enrolment cancelled | User cancels, or admin sets `cancelled` (wording differs) |
 | Thesis request received | Every `POST /thesis-requests` |
 | Thesis status update | Admin changes a request to in progress, completed or cancelled |
+| Course now open | Admin clicks "Email the waitlist" in Course Content |
+| Quiz attempts reset | Admin resets a student's attempts (confirmed enrolments only) |
+| Pending enrolments (to team) | Mondays, by `.github/workflows/weekly-reminder.yml`; nothing is sent if none are pending |
 | Motivational nudge | Logout while an Online + Confirmed course is below 100% |
 
 **Current limitation:** until a sending domain is verified on Resend,
@@ -460,9 +471,6 @@ plus a new course page, `_redirects`, and `sitemap.xml`.
   "Participation" tabs are placeholders. Thesis requests record a
   preferred payment method only; the team follows up by hand.
 - **Real course pricing** on the course pages.
-- **Emailing the waitlist.** Nothing is sent automatically when a
-  course opens online; the team emails the people listed in the
-  Messages tab.
 - **Test coverage** for admin, thesis pricing, certificate and
   workshop routes (§5.5).
 - **Resend domain verification** (§9).

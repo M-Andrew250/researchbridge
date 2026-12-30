@@ -32,17 +32,20 @@ function esc(value) {
 // API key or a delivery failure the same way: log it, never throw.
 // Email is a nice-to-have on top of an already-successful action
 // (signup, enrolment) — it should never be the reason that action
-// fails for the user.
+// fails for the user. Returns whether the email was accepted, for the
+// few callers whose whole job is the email.
 async function sendEmail({ to, subject, html }) {
   if (!resend) {
     console.warn(`[email] RESEND_API_KEY not set — skipped "${subject}" to ${to}`);
-    return;
+    return false;
   }
   try {
     const { error } = await resend.emails.send({ from: FROM, to, subject, html });
     if (error) console.error(`[email] Failed to send "${subject}" to ${to}:`, error);
+    return !error;
   } catch (err) {
     console.error(`[email] Failed to send "${subject}" to ${to}:`, err.message);
+    return false;
   }
 }
 
@@ -449,6 +452,80 @@ export async function sendThesisStatusEmail({ to, firstName, documentType, statu
           Contact Us
         </a>
       </p>
+    `),
+  });
+}
+
+// Sent to everyone on a course's waitlist when an admin announces that
+// it's open (see waitlist.js).
+export async function sendCourseOpenEmail({ to, firstName, courseSlug, courseName }) {
+  return sendEmail({
+    to,
+    subject: `${courseName} is now open online`,
+    html: wrap(`
+      <h2 style="color:#0A1F44;">Good news, ${esc(firstName)}! 🎉</h2>
+      <p>You asked us to tell you when <strong>${esc(courseName)}</strong> opens online. It's open now.</p>
+      <p>To enrol, log in or create a free account, then fill in the short enrolment form.</p>
+      <p style="margin-top:24px;">
+        <a href="${SITE_URL}/pages/enrol?course=${encodeURIComponent(courseSlug)}&mode=Online" style="background:#3B9EE8; color:#ffffff; padding:12px 24px; border-radius:8px; text-decoration:none; font-weight:600; display:inline-block;">
+          Enrol Now
+        </a>
+      </p>
+      <p style="margin-top:24px; color:#5A6A85; font-size:14px;">You're receiving this one-off email because you joined the waitlist on our website.</p>
+    `),
+  });
+}
+
+// Sent when an admin gives a student a fresh set of quiz attempts.
+export async function sendAttemptsResetEmail({ to, firstName, courseName, quizTitle, attempts, enrolmentId }) {
+  await sendEmail({
+    to,
+    subject: `You can retake your quiz — ${courseName}`,
+    html: wrap(`
+      <h2 style="color:#0A1F44;">You can try again, ${esc(firstName)}</h2>
+      <p>We've given you ${attempts} new attempts at <strong>${esc(quizTitle)}</strong> in <strong>${esc(courseName)}</strong>. Your best score so far is kept.</p>
+      <p>It may help to go over the lessons before you retake it.</p>
+      <p style="margin-top:24px;">
+        <a href="${SITE_URL}/pages/learn?enrolment=${enrolmentId}" style="background:#3B9EE8; color:#ffffff; padding:12px 24px; border-radius:8px; text-decoration:none; font-weight:600; display:inline-block;">
+          Go to My Course
+        </a>
+      </p>
+    `),
+  });
+}
+
+const MAX_REMINDER_ROWS = 50;
+
+// Weekly nudge to the team: every enrolment still pending, longest
+// wait first.
+export async function sendPendingEnrolmentsReminder(enrolments) {
+  if (!ADMIN_EMAIL) {
+    console.warn('[email] ADMIN_EMAIL not set — skipped pending-enrolments reminder.');
+    return false;
+  }
+
+  const total = enrolments.length;
+  const heading = `${total} enrolment${total === 1 ? '' : 's'} waiting for a reply`;
+  const waited = (days) => (days < 1 ? 'Today' : `${days} day${days === 1 ? '' : 's'}`);
+  const cell = 'padding:8px 6px; border-top:1px solid #C8D9EF; font-size:14px; vertical-align:top;';
+  const rows = enrolments.slice(0, MAX_REMINDER_ROWS).map((e) => `
+        <tr>
+          <td style="${cell} font-weight:600;">${esc(e.name)}</td>
+          <td style="${cell}">${esc(e.courseName)}<br/><span style="color:#5A6A85;">${esc(e.mode)}</span></td>
+          <td style="${cell} white-space:nowrap;">${waited(e.daysWaiting)}</td>
+        </tr>`).join('');
+
+  return sendEmail({
+    to: ADMIN_EMAIL,
+    subject: heading,
+    html: wrap(`
+      <h2 style="color:#0A1F44;">⏳ ${heading}</h2>
+      <p>These are still marked Pending. Confirm or cancel each one to take it off this weekly list.</p>
+      <table style="width:100%; border-collapse:collapse; margin:16px 0; text-align:left;">
+        <tr style="color:#5A6A85; font-size:13px;"><th style="padding:6px;">Name</th><th style="padding:6px;">Course</th><th style="padding:6px;">Waiting</th></tr>${rows}
+      </table>
+      ${total > MAX_REMINDER_ROWS ? `<p>…and ${total - MAX_REMINDER_ROWS} more in the admin panel.</p>` : ''}
+      ${adminPanelButton}
     `),
   });
 }

@@ -4,11 +4,10 @@ import { courseNames, NON_COURSE_SLUGS } from '../lib/courseNames.js';
 import { sendNewContactAdminNotification } from '../lib/email.js';
 import { sendServerError } from '../lib/errors.js';
 import { getOpenOnlineCourses } from '../lib/onlineCourses.js';
+import { WAITLIST_CATEGORY } from '../lib/waitlist.js';
 import { strictLimiter } from '../middleware/rateLimiters.js';
 
 export const onlineCoursesRouter = Router();
-
-const WAITLIST_CATEGORY = 'Online course waitlist';
 
 // GET /api/online-courses — slugs of the courses open for online
 // enrolment. Every other course shows the waitlist.
@@ -51,6 +50,7 @@ onlineCoursesRouter.post('/waitlist', strictLimiter, async (req, res) => {
   }
 
   // Joining twice is fine, but it shouldn't list or alert twice.
+  // Someone already told about an earlier opening can join again.
   if (existing.length === 0) {
     const message = `Please let me know when ${row.service_interest} opens online.`;
     const { error } = await supabase

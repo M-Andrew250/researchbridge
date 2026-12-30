@@ -48,6 +48,7 @@ Copy `server/.env.example` to `server/.env` and fill in:
 - `RESEND_API_KEY` / `EMAIL_FROM` — resend.com → API Keys. Without these, emails are skipped (logged, not sent) rather than failing.
 - `SITE_URL` — base URL for links inside emails; set it to your local frontend URL when testing emails.
 - `ADMIN_EMAIL` — where new enrolment, contact and thesis request alerts go (optional).
+- `CRON_SECRET` — any long random value, also added as a GitHub repository secret, for the weekly pending-enrolments email (optional).
 - `TRUST_PROXY` — leave at `1` when deployed behind Render or a similar proxy.
 
 ### Database
