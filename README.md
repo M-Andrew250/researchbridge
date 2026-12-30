@@ -47,7 +47,7 @@ Copy `server/.env.example` to `server/.env` and fill in:
 - `CORS_ORIGIN` — must match where the frontend is served from (e.g. `http://127.0.0.1:5500,http://localhost:5500` for Live Server). The server refuses to start without it.
 - `RESEND_API_KEY` / `EMAIL_FROM` — resend.com → API Keys. Without these, emails are skipped (logged, not sent) rather than failing.
 - `SITE_URL` — base URL for links inside emails; set it to your local frontend URL when testing emails.
-- `ADMIN_EMAIL` — where new enrolment, contact and thesis request alerts go (optional).
+- `ADMIN_EMAIL` — where new enrolment, contact, thesis request and server error alerts go (optional).
 - `CRON_SECRET` — any long random value, also added as a GitHub repository secret, for the weekly pending-enrolments email (optional).
 - `TRUST_PROXY` — leave at `1` when deployed behind Render or a similar proxy.
 

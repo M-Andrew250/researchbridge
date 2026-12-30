@@ -328,6 +328,7 @@
     }
 
     .admin-form-field input,
+    .admin-form-field textarea,
     .admin-form-field select {
       width: 100%;
       background: var(--light-bg);
@@ -342,6 +343,11 @@
     .admin-form-field input::placeholder {
       color: var(--muted);
       opacity: 0.7;
+    }
+
+    .admin-form-hint {
+      margin-bottom: 1rem;
+      font-size: 0.85rem;
     }
 
     .admin-form-actions {
@@ -608,13 +614,32 @@
             <option value="In-Person">In-Person</option>
           </select>
           <span class="admin-result-count" id="resultCount"></span>
+          <button type="button" class="admin-outline-btn" id="groupEmailBtn" disabled>Email selected</button>
           <button type="button" class="admin-outline-btn" id="exportEnrolmentsBtn">Download CSV</button>
         </div>
+
+        <form class="admin-form" id="groupEmailForm">
+          <h3 id="groupEmailTitle">Email students</h3>
+          <p class="admin-form-hint">Each person gets their own email, starting with “Hi” and their first name. Replies go to your team inbox, which also gets a copy. Please use this for messages about their enrolment, not general advertising.</p>
+          <div class="admin-form-field" style="margin-bottom:1rem;">
+            <label for="groupEmailSubject">Subject</label>
+            <input type="text" id="groupEmailSubject" maxlength="150" required placeholder="e.g. New Excel training dates" />
+          </div>
+          <div class="admin-form-field" style="margin-bottom:1.2rem;">
+            <label for="groupEmailMessage">Message</label>
+            <textarea id="groupEmailMessage" rows="8" maxlength="5000" required placeholder="e.g. Thank you for your patience. Our next Excel training starts on… Are you still interested? Just reply to this email."></textarea>
+          </div>
+          <div class="admin-form-actions">
+            <button type="submit" class="admin-add-btn" id="groupEmailSend" style="margin-left:0;">Send</button>
+            <button type="button" class="admin-outline-btn" id="groupEmailCancel">Cancel</button>
+          </div>
+        </form>
 
         <div class="admin-table-wrap">
           <table class="admin-table">
             <thead>
               <tr>
+                <th><input type="checkbox" id="selectAllEnrolments" aria-label="Select every enrolment shown" /></th>
                 <th>Name</th>
                 <th>Contact</th>
                 <th>Course</th>
@@ -1257,6 +1282,117 @@
       });
     }
 
+    // ── EMAILING SEVERAL STUDENTS ──
+    // Only rows on screen can stay selected, so changing a filter can't
+    // leave someone hidden on the list of people to email.
+    const MAX_GROUP_EMAIL = 50;
+    const selectedEnrolments = new Set();
+    const selectAllEnrolments = document.getElementById('selectAllEnrolments');
+    const groupEmailBtn = document.getElementById('groupEmailBtn');
+    const groupEmailForm = document.getElementById('groupEmailForm');
+    const groupEmailTitle = document.getElementById('groupEmailTitle');
+    const groupEmailSubject = document.getElementById('groupEmailSubject');
+    const groupEmailMessage = document.getElementById('groupEmailMessage');
+    const groupEmailSend = document.getElementById('groupEmailSend');
+    // Trying the same message again reuses its id, so the server can tell
+    // and nobody is emailed twice.
+    let groupEmailAttempt = null;
+    let groupEmailSending = false;
+
+    // Someone with two enrolments is emailed once.
+    function selectedPeople() {
+      return new Set(latestEnrolments.filter(e => selectedEnrolments.has(e.id)).map(e => e.email.trim().toLowerCase())).size;
+    }
+
+    function updateSelection() {
+      const boxes = [...tableBody.querySelectorAll('.select-enrolment')];
+      boxes.forEach(box => { box.checked = selectedEnrolments.has(box.value); });
+      const count = selectedEnrolments.size;
+      selectAllEnrolments.checked = count > 0 && count === boxes.length;
+      selectAllEnrolments.indeterminate = count > 0 && count < boxes.length;
+      groupEmailBtn.disabled = count === 0;
+      groupEmailBtn.textContent = count ? `Email selected (${count})` : 'Email selected';
+      const people = selectedPeople();
+      groupEmailTitle.textContent = `Email ${people} student${people === 1 ? '' : 's'}`;
+      groupEmailSend.disabled = groupEmailSending || count === 0;
+    }
+
+    function keepSelected(enrolments) {
+      const shown = new Set(enrolments.map(e => e.id));
+      selectedEnrolments.forEach(id => { if (!shown.has(id)) selectedEnrolments.delete(id); });
+      updateSelection();
+    }
+
+    tableBody.addEventListener('change', (event) => {
+      if (!event.target.matches('.select-enrolment')) return;
+      if (event.target.checked) selectedEnrolments.add(event.target.value);
+      else selectedEnrolments.delete(event.target.value);
+      updateSelection();
+    });
+
+    selectAllEnrolments.addEventListener('change', () => {
+      selectedEnrolments.clear();
+      if (selectAllEnrolments.checked) {
+        tableBody.querySelectorAll('.select-enrolment').forEach(box => selectedEnrolments.add(box.value));
+      }
+      updateSelection();
+    });
+
+    groupEmailBtn.addEventListener('click', () => {
+      groupEmailForm.classList.add('visible');
+      groupEmailSubject.focus();
+    });
+
+    document.getElementById('groupEmailCancel').addEventListener('click', () => {
+      groupEmailForm.classList.remove('visible');
+    });
+
+    groupEmailForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const ids = [...selectedEnrolments].sort();
+      if (groupEmailSending || ids.length === 0) return;
+      if (ids.length > MAX_GROUP_EMAIL) {
+        alert(`Please select at most ${MAX_GROUP_EMAIL} enrolments at a time.`);
+        return;
+      }
+      const people = selectedPeople();
+      if (!confirm(`Send this email to ${people} ${people === 1 ? 'person' : 'people'}? This cannot be undone.`)) return;
+
+      const message = { ids, subject: groupEmailSubject.value.trim(), message: groupEmailMessage.value.trim() };
+      const content = JSON.stringify(message);
+      if (groupEmailAttempt?.content !== content) {
+        groupEmailAttempt = { content, requestId: crypto.randomUUID() };
+      }
+
+      groupEmailSending = true;
+      groupEmailSend.textContent = 'Sending…';
+      updateSelection();
+      try {
+        const res = await fetch(`${window.rbcApiBaseUrl}/api/admin/enrolments/email`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...authHeader },
+          body: JSON.stringify({ ...message, requestId: groupEmailAttempt.requestId }),
+        });
+        const result = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          alert(result.error || 'The emails could not be sent. Please try again.');
+          return;
+        }
+        alert(`Emails sent: ${result.sent}.`
+          + (result.failed.length ? ` These addresses were refused: ${result.failed.join(', ')}.` : ''));
+        groupEmailAttempt = null;
+        groupEmailForm.reset();
+        groupEmailForm.classList.remove('visible');
+        selectedEnrolments.clear();
+      } catch (err) {
+        alert('Lost contact with the server. You can press Send again without changing anything: nobody will be emailed twice.');
+      } finally {
+        groupEmailSending = false;
+        groupEmailSend.textContent = 'Send';
+        updateSelection();
+      }
+    });
+
     function renderRows(enrolments) {
       if (enrolments.length === 0) {
         tableBody.innerHTML = '';
@@ -1265,6 +1401,7 @@
           : 'No enrolments match these filters.';
         emptyState.style.display = 'block';
         resultCount.textContent = '0 enrolments';
+        keepSelected([]);
         return;
       }
 
@@ -1279,6 +1416,7 @@
 
         return `
           <tr>
+            <td><input type="checkbox" class="select-enrolment" value="${e.id}" aria-label="Select ${escapeHtml(e.first_name)} ${escapeHtml(e.last_name)}" /></td>
             <td>${escapeHtml(e.first_name)} ${escapeHtml(e.last_name)}${e.organisation ? `<span class="admin-sub">${escapeHtml(e.organisation)}</span>` : ''}</td>
             <td>${escapeHtml(e.email)}<span class="admin-sub">${escapeHtml(e.phone)}</span></td>
             <td>${courseName}</td>
@@ -1309,6 +1447,8 @@
           </tr>
         `;
       }).join('');
+
+      keepSelected(enrolments);
 
       tableBody.querySelectorAll('.completed-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
@@ -1408,6 +1548,7 @@
 
         if (!res.ok) {
           tableBody.innerHTML = '';
+          keepSelected([]);
           emptyState.textContent = 'Could not load enrolments.';
           emptyState.style.display = 'block';
           return;
@@ -1417,6 +1558,7 @@
         renderRows(filterBySearch(latestEnrolments));
       } catch (err) {
         tableBody.innerHTML = '';
+        keepSelected([]);
         emptyState.textContent = 'Could not reach the server.';
         emptyState.style.display = 'block';
       }

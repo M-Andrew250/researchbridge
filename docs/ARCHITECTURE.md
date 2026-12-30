@@ -94,7 +94,8 @@ researchbridge/
 │   │   │                         verifyOnlineEnrolment, rateLimiters
 │   │   ├── routes/               One file per resource (see §5.2)
 │   │   └── lib/                  email.js, waitlist.js, onlineCourses.js,
-│   │                             enrolmentProgress.js, courseNames.js, errors.js
+│   │                             enrolmentProgress.js, courseNames.js, errors.js,
+│   │                             errorAlerts.js
 │   ├── test/                     api, waitlist and email tests (see §5.5)
 │   ├── .env.example              Template for required environment variables
 │   └── .env                      Real secrets — gitignored, never commit
@@ -298,8 +299,14 @@ logged-in user can't apply twice In-Person for the same course
   (emailed)", so nobody is emailed twice; a failed email leaves them on
   the list. Marking a message responded doesn't take anyone off it. At most 50 per click.
 - **`courseNames.js`** — slug → display name (see duplication note in §9).
-- **`errors.js`** — `sendServerError()`: logs the real error, returns
-  a generic 500 so DB internals never reach the client.
+- **`errors.js`** — `sendServerError()`: logs the real error, alerts
+  the team, and returns a generic 500 so DB internals never reach the
+  client.
+- **`errorAlerts.js`** — `reportError()`: emails `ADMIN_EMAIL` about an
+  unexpected error, at most once an hour per problem and five an hour
+  in all. Called by `sendServerError()`, `/health`, and `index.js` (for
+  errors no route handled, and just before a crash). It can't report
+  the whole server or Resend being down.
 
 ### 5.5 Testing (`server/test/`)
 Integration tests with Node's built-in runner (`node:test`). Run with
@@ -310,7 +317,7 @@ with a dev server on 4000) and sends real HTTP requests to the
 Supabase project in `server/.env`. Each test creates throwaway
 users/enrolments/content and deletes them afterward.
 
-Covered (39 tests): in-person completion and certificates, past training dates, the weekly limit on progress reminders, emailing the waitlist, the weekly reminder, the online waitlist and account requirement, team alert and thesis status emails, thesis
+Covered (43 tests): group emails, error alerts, in-person completion and certificates, past training dates, the weekly limit on progress reminders, emailing the waitlist, the weekly reminder, the online waitlist and account requirement, team alert and thesis status emails, thesis
 request privacy, failed quizzes not counting towards completion, resetting quiz attempts, phone-duplicate check, profile update, enrolment
 validation, the one-online-course rule (including that catch-alls
 don't block it), cancelling, duplicate in-person blocking, guest
@@ -428,7 +435,7 @@ by Storage policies.
 | `RESEND_API_KEY` | resend.com → API Keys. Unset = emails skipped (logged) |
 | `EMAIL_FROM` | Sender. The sandbox default only delivers to the Resend account's own address — see §9 |
 | `SITE_URL` | Base URL for links in emails. Defaults to the production site; set it to your local URL when testing emails |
-| `ADMIN_EMAIL` | Where new enrolment, contact and thesis request alerts go. Unset = alerts skipped |
+| `ADMIN_EMAIL` | Where new enrolment, contact, thesis request and error alerts go, and replies to group emails. Unset = alerts skipped |
 | `CRON_SECRET` | Any long random value; the same one goes in the GitHub repository secrets. Unset = no weekly reminder |
 
 ---
@@ -451,6 +458,8 @@ All templates live in `server/src/lib/email.js`:
 | Course now open | Admin clicks "Email the waitlist" in Course Content |
 | Quiz attempts reset | Admin resets a student's attempts (confirmed enrolments only) |
 | Pending enrolments (to team) | Mondays, by `.github/workflows/weekly-reminder.yml`; nothing is sent if none are pending |
+| Message to chosen students | Admin ticks rows in the Enrolments tab and writes it (50 enrolments at most); replies go to `ADMIN_EMAIL`, which gets a copy. Sent as one batch with a request id, so a retry within 24 hours can't email anyone twice |
+| Error alert (to team) | An unexpected server error (see `errorAlerts.js` in §5.4) |
 | Certificate ready | Admin marks an in-person enrolment as completed |
 | Motivational nudge | Logout while an Online + Confirmed course with lessons is below 100%; at most once a week (`progress_reminder_at` in the account's `app_metadata`) |
 
@@ -463,7 +472,9 @@ DNS access to the real domain.
 `enrol.html`, `dashboard.html`, `learn.html`, `enrolment-detail.html`,
 `profile.html`, and `admin.html` — a consequence of having no
 frontend build step. Adding a course means updating all of them,
-plus a new course page, `_redirects`, and `sitemap.xml`.
+plus a new course page, `_redirects`, and `sitemap.xml`. Course pages,
+the catalogue and the homepage also describe themselves to search
+engines in a JSON-LD block in `<head>`; keep it matching the page.
 
 ---
 

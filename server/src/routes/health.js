@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { supabase } from '../config/supabaseClient.js';
+import { reportError } from '../lib/errorAlerts.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 
 export const healthRouter = Router();
@@ -12,6 +13,7 @@ healthRouter.get('/', async (req, res) => {
     .select('id', { count: 'exact', head: true });
 
   if (error) {
+    reportError('database unreachable', error);
     return res.status(500).json({ status: 'error', db: 'unreachable', message: error.message });
   }
 

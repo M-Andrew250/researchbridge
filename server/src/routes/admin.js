@@ -5,7 +5,8 @@ import { requireAuth } from '../middleware/requireAuth.js';
 import { requireAdmin } from '../middleware/requireAdmin.js';
 import { sendServerError } from '../lib/errors.js';
 import {
-  sendAttemptsResetEmail, sendCourseCompletedEmail, sendEnrolmentApprovedEmail, sendEnrolmentCancelledEmail, sendThesisStatusEmail,
+  sendAttemptsResetEmail, sendCourseCompletedEmail, sendEnrolmentApprovedEmail, sendEnrolmentCancelledEmail,
+  sendGroupEmail, sendThesisStatusEmail,
 } from '../lib/email.js';
 import { courseNames, NON_COURSE_SLUGS } from '../lib/courseNames.js';
 import { getOpenOnlineCourses } from '../lib/onlineCourses.js';
@@ -56,6 +57,60 @@ adminRouter.get('/enrolments', async (req, res) => {
       .filter((row) => row.enrolment_id === enrolment.id)
       .map((row) => ({ lessonId: row.lesson_id, title: row.lesson.title, bestScore: row.quiz_score })),
   })));
+});
+
+const MAX_GROUP_EMAIL = 50;
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+// POST /api/admin/enrolments/email — sends one message to the people
+// behind the chosen enrolments. Someone with several gets it once.
+// `requestId` identifies this message, so sending the same request again
+// can't email anyone twice (see sendGroupEmail).
+adminRouter.post('/enrolments/email', async (req, res) => {
+  const { ids, requestId } = req.body;
+  const subject = String(req.body.subject ?? '').trim();
+  const message = String(req.body.message ?? '').trim();
+
+  if (!Array.isArray(ids) || ids.length === 0 || ![...ids, requestId].every((id) => UUID.test(id))) {
+    return res.status(400).json({ error: 'Choose at least one enrolment.' });
+  }
+  if (ids.length > MAX_GROUP_EMAIL) {
+    return res.status(400).json({ error: `Choose at most ${MAX_GROUP_EMAIL} enrolments at a time.` });
+  }
+  if (!subject || subject.length > 150 || !message || message.length > 5000) {
+    return res.status(400).json({ error: 'Write a subject (up to 150 characters) and a message (up to 5,000).' });
+  }
+
+  const { data, error } = await supabase
+    .from('enrolments')
+    .select('id, first_name, email, course_slug')
+    .in('id', ids)
+    .order('id'); // a repeated request must be identical to be recognised
+  if (error) {
+    return sendServerError(res, error, 'admin.enrolments.email');
+  }
+  if (data.length === 0) {
+    return res.status(404).json({ error: 'Those enrolments no longer exist.' });
+  }
+
+  const people = new Map();
+  for (const row of data) {
+    const key = row.email.trim().toLowerCase();
+    if (!people.has(key)) people.set(key, { email: row.email.trim(), firstName: row.first_name, courses: [] });
+    const { courses } = people.get(key);
+    const course = NON_COURSE_SLUGS.includes(row.course_slug)
+      ? 'data analysis training'
+      : courseNames[row.course_slug] || row.course_slug;
+    if (!courses.includes(course)) courses.push(course);
+  }
+
+  const failed = await sendGroupEmail({
+    people: [...people.values()], subject, message, idempotencyKey: `group-email/${requestId}`,
+  });
+  if (!failed) {
+    return res.status(502).json({ error: 'The emails could not be sent. Please try again in a minute.' });
+  }
+  res.json({ sent: people.size - failed.length, failed });
 });
 
 // POST /api/admin/enrolments/:id/lessons/:lessonId/reset-attempts —

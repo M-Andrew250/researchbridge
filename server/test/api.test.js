@@ -542,6 +542,47 @@ describe('team alerts', () => {
     }
   });
 
+  test('an admin can email chosen students, once per person', async () => {
+    const admin = await createTestUser();
+    const email = `group-${Date.now()}@example.org`;
+    const row = {
+      first_name: 'A', last_name: 'B', email, phone: '+250700000000', category: 'Individual',
+      mode: 'In-Person', level: 'Complete Beginner', status: 'pending',
+    };
+    const { data: rows } = await serverSupabase.from('enrolments').insert([
+      { ...row, course_slug: 'stata' }, { ...row, course_slug: 'excel', email: email.toUpperCase() },
+    ]).select('id');
+    const ids = rows.map((r) => r.id);
+    const subject = `Dates ${Date.now()}`;
+    const send = (body) => fetch(`${API}/api/admin/enrolments/email`, {
+      method: 'POST', headers: { ...admin.authHeader, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids, subject, message: 'Hello', requestId: crypto.randomUUID(), ...body }),
+    });
+    try {
+      assert.equal((await send()).status, 403, 'admins only');
+      await serverSupabase.from('profiles').update({ is_admin: true }).eq('id', admin.userId);
+      for (const bad of [{ ids: [] }, { ids: ['x'] }, { ids: Array(51).fill(ids[0]) }, { message: ' ' }, { subject: '' }, { requestId: null }]) {
+        assert.equal((await send(bad)).status, 400, JSON.stringify(bad).slice(0, 60));
+      }
+      assert.equal((await send({ ids: [crypto.randomUUID()] })).status, 404);
+      // Tests run without an email key, so the send itself is refused.
+      assert.equal((await send()).status, 502);
+      await waitForLog(`skipped "${subject}" to 1 people`);
+    } finally {
+      await serverSupabase.from('enrolments').delete().in('id', ids);
+      await deleteTestUser(admin.userId);
+    }
+  });
+
+  test('a malformed request gets a plain 400, without alerting the team', async () => {
+    const res = await fetch(`${API}/api/contact`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{broken',
+    });
+    assert.equal(res.status, 400);
+    assert.deepEqual(await res.json(), { error: 'Invalid request.' });
+    assert.ok(!serverLog.includes('Website error'));
+  });
+
   test('a contact message is saved and alerts the team', async () => {
     const lastName = `Contact${Date.now()}`;
     const res = await fetch(`${API}/api/contact`, {

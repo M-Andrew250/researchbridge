@@ -34,13 +34,13 @@ function esc(value) {
 // (signup, enrolment) — it should never be the reason that action
 // fails for the user. Returns whether the email was accepted, for the
 // few callers whose whole job is the email.
-async function sendEmail({ to, subject, html }) {
+async function sendEmail({ to, subject, html, idempotencyKey }) {
   if (!resend) {
     console.warn(`[email] RESEND_API_KEY not set — skipped "${subject}" to ${to}`);
     return false;
   }
   try {
-    const { error } = await resend.emails.send({ from: FROM, to, subject, html });
+    const { error } = await resend.emails.send({ from: FROM, to, subject, html }, { idempotencyKey });
     if (error) console.error(`[email] Failed to send "${subject}" to ${to}:`, error);
     return !error;
   } catch (err) {
@@ -509,6 +509,83 @@ export async function sendCourseCompletedEmail({ to, firstName, courseName }) {
           Get My Certificate
         </a>
       </p>
+    `),
+  });
+}
+
+// One message to several students, written by an admin. Everyone gets
+// their own email, and the team gets a copy listing who it went to.
+// It goes to Resend as a single request: repeating it with the same
+// idempotencyKey within 24 hours sends nothing new, so a retry after a
+// lost connection is safe. Replies go to the team. Returns the addresses
+// that were refused, or null if nothing was sent.
+export async function sendGroupEmail({ people, subject, message, idempotencyKey }) {
+  const line = String(subject).replace(/\s+/g, ' ').trim();
+  if (!resend) {
+    console.warn(`[email] RESEND_API_KEY not set — skipped "${line}" to ${people.length} people`);
+    return null;
+  }
+
+  const text = `<p style="white-space:pre-wrap;">${esc(message)}</p>`;
+  const emails = people.map((person) => ({
+    from: FROM,
+    to: person.email,
+    subject: line,
+    replyTo: ADMIN_EMAIL || undefined,
+    html: wrap(`
+      <p>Hi ${esc(person.firstName)},</p>
+      ${text}
+      <p style="margin-top:24px; color:#5A6A85; font-size:14px;">You're receiving this because you enrolled on our website for ${esc(person.courses.join(', '))}.</p>
+    `),
+  }));
+  if (ADMIN_EMAIL) {
+    emails.push({
+      from: FROM,
+      to: ADMIN_EMAIL,
+      subject: `Copy: ${line}`,
+      html: wrap(`
+        <p>This was sent from the admin panel to:</p>
+        <p>${people.map((person) => esc(person.email)).join('<br/>')}</p>
+        ${text}
+      `),
+    });
+  }
+
+  try {
+    // "permissive": one bad address doesn't hold back the others.
+    const { data, error } = await resend.batch.send(emails, { idempotencyKey, batchValidation: 'permissive' });
+    if (error) {
+      console.error(`[email] Failed to send "${line}" to ${people.length} people:`, error);
+      return null;
+    }
+    return (data.errors || []).filter(({ index }) => index < people.length).map(({ index }) => people[index].email);
+  } catch (err) {
+    console.error(`[email] Failed to send "${line}" to ${people.length} people:`, err.message);
+    return null;
+  }
+}
+
+// Tells the team that something broke on the server (see errorAlerts.js,
+// which limits how often).
+export async function sendErrorAlert({ context, message, idempotencyKey }) {
+  if (!ADMIN_EMAIL) {
+    console.warn('[email] ADMIN_EMAIL not set — skipped error alert.');
+    return false;
+  }
+  return sendEmail({
+    to: ADMIN_EMAIL,
+    subject: `Website error — ${subjectText(context)}`,
+    idempotencyKey,
+    html: wrap(`
+      <h2 style="color:#0A1F44;">⚠️ Something went wrong on the server</h2>
+      <p>A visitor or team member may have seen an error message.</p>
+      <table style="width:100%; border-collapse:collapse; margin:16px 0;">${detailRows([
+        ['Where', context],
+        ['Error', message],
+        ['When', `${new Date().toLocaleString('en-GB', { timeZone: 'Africa/Kigali' })} (Kigali)`],
+      ])}
+      </table>
+      <p style="color:#5A6A85; font-size:14px;">You get at most one email an hour about the same problem. The full details are in the server log on Render.</p>
     `),
   });
 }

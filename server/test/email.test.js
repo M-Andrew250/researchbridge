@@ -7,17 +7,21 @@ process.env.RESEND_API_KEY = 're_test';
 process.env.ADMIN_EMAIL = 'team@example.org';
 
 let sent;
+let sentKey;
+let reply = { id: 'test' };
 globalThis.fetch = async (_url, options) => {
   sent = JSON.parse(options.body);
-  return new Response(JSON.stringify({ id: 'test' }), {
+  sentKey = new Headers(options.headers).get('Idempotency-Key');
+  return new Response(JSON.stringify(reply), {
     status: 200, headers: { 'Content-Type': 'application/json' },
   });
 };
 
 const {
-  sendAttemptsResetEmail, sendCourseCompletedEmail, sendCourseOpenEmail, sendNewContactAdminNotification,
+  sendAttemptsResetEmail, sendCourseCompletedEmail, sendCourseOpenEmail, sendGroupEmail, sendNewContactAdminNotification,
   sendNewThesisRequestAdminNotification, sendPendingEnrolmentsReminder, sendThesisStatusEmail,
 } = await import('../src/lib/email.js');
+const { reportError } = await import('../src/lib/errorAlerts.js');
 
 test('contact alert goes to the team, with form text escaped', async () => {
   await sendNewContactAdminNotification({
@@ -92,4 +96,45 @@ test('thesis status email goes to the client, and "new" sends nothing', async ()
   sent = null;
   await sendThesisStatusEmail({ ...request, status: 'new' });
   assert.equal(sent, null);
+});
+
+test('a group email goes to each student separately, with a copy to the team', async () => {
+  reply = { data: [], errors: [{ index: 1, message: 'invalid' }] };
+  const failed = await sendGroupEmail({
+    people: [
+      { email: 'ann@example.org', firstName: '<b>Ann</b>', courses: ['Excel for Professionals'] },
+      { email: 'bad', firstName: 'Bo', courses: ['Stata for Econometrics'] },
+    ],
+    subject: 'New\ndates', message: 'Hello <img src=x>', idempotencyKey: 'group-email/1',
+  });
+  reply = { id: 'test' };
+
+  assert.deepEqual(failed, ['bad']);
+  assert.equal(sentKey, 'group-email/1');
+  assert.deepEqual(sent.map((email) => email.to), ['ann@example.org', 'bad', 'team@example.org']);
+  const [ann, , copy] = sent;
+  assert.equal(ann.subject, 'New dates');
+  assert.equal(ann.reply_to, 'team@example.org');
+  assert.ok(ann.html.includes('&lt;b&gt;Ann&lt;/b&gt;'));
+  assert.ok(ann.html.includes('Hello &lt;img src=x&gt;'));
+  assert.ok(ann.html.includes('Excel for Professionals'));
+  assert.ok(!ann.html.includes('Stata'), 'nobody sees the others');
+  assert.ok(copy.html.includes('ann@example.org'));
+});
+
+test('error alerts: once an hour per problem, five an hour in all', async () => {
+  const report = async (context) => {
+    sent = null;
+    await reportError(context, new Error('<b>boom</b>'));
+    return sent;
+  };
+  const alert = await report('GET /api/a');
+  assert.equal(alert.to, 'team@example.org');
+  assert.equal(alert.subject, 'Website error — GET /api/a');
+  assert.ok(alert.html.includes('&lt;b&gt;boom&lt;/b&gt;'));
+  assert.match(sentKey, /^error-alert\/GET-\/api\/a\/\d+$/);
+
+  assert.equal(await report('GET /api/a'), null, 'same problem again');
+  for (const name of ['b', 'c', 'd', 'e']) assert.ok(await report(name));
+  assert.equal(await report('f'), null, 'over the hourly limit');
 });

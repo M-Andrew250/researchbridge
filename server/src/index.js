@@ -14,6 +14,8 @@ import { remindersRouter } from './routes/reminders.js';
 import { authRouter } from './routes/auth.js';
 import { adminRouter } from './routes/admin.js';
 import { certificatesRouter } from './routes/certificates.js';
+import { reportError } from './lib/errorAlerts.js';
+import { sendServerError } from './lib/errors.js';
 import { generalLimiter } from './middleware/rateLimiters.js';
 
 // Fail loudly rather than silently falling back to a wildcard ('*')
@@ -56,7 +58,30 @@ app.use('/api/auth', authRouter);
 app.use('/api/admin', adminRouter);
 app.use('/api/certificates', certificatesRouter);
 
+// Anything a route didn't handle itself. Bad requests (e.g. broken JSON)
+// are the caller's mistake; the rest is ours, so the team hears about it.
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = err.status || err.statusCode;
+  if (status >= 400 && status < 500) {
+    return res.status(status).json({ error: 'Invalid request.' });
+  }
+  const path = req.path.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi, ':id');
+  sendServerError(res, err, `${req.method} ${path}`);
+});
+
 const port = process.env.PORT || 4000;
 app.listen(port, () => {
   console.log(`ResearchBridge API listening on http://localhost:${port}`);
+
+  // Still stops the server, as Node does by default (the host restarts
+  // it), but tells the team first. Also covers unhandled rejections.
+  process.once('uncaughtException', async (err) => {
+    console.error('FATAL:', err);
+    await Promise.race([
+      reportError('server crashed and restarted', err),
+      new Promise((resolve) => setTimeout(resolve, 5000)),
+    ]);
+    process.exit(1);
+  });
 });
