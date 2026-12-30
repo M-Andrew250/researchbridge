@@ -252,7 +252,7 @@ unless `profiles.is_admin`). 🔒 = strict rate limit (10 per 15 min per IP).
 | `GET /online-courses` | public | Slugs of courses open for online enrolment (those with at least one lesson) |
 | `POST /online-courses/waitlist` 🔒 | public | Join a course's online waitlist; saved in `contact_messages` with category "Online course waitlist" |
 | `GET /workshops?course=` | public | Upcoming workshops for one course (past dates are left out) |
-| `GET /workshops/next` | public | Soonest upcoming workshop (homepage hero button, pop-up, bar and card) |
+| `GET /workshops/next` | public | Soonest upcoming workshop (sliding training bar on public pages; homepage pop-up and card) |
 | `POST /thesis-requests` 🔒 | optional | Thesis request with up to 5 files (PDF/Word, 20 MB each) |
 | `GET /thesis-requests/me` | required | Caller's thesis requests, for the dashboard (never includes `admin_notes`) |
 | `GET /course-prices` | public | Prices set by the admin; filled into every `data-course-price` element by `main.js` |

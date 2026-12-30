@@ -15,7 +15,7 @@
          5c. Nav dropdown menus
          5d. Nav auth buttons (login / signup / logged-in state)
          5e. Navbar search bar & results dropdown
-         5f. Announcement bar
+         5f. Training bar
      6.  Hero section
      7.  About section
      8.  Services section
@@ -262,8 +262,21 @@ section {
    ─────────────────────────────────────────────────────────────────────── */
 
 /* ── 5a. NAVBAR SHELL ──
-   Matches the page background at the top and while scrolling up;
-   js/main.js adds .nav-dark while scrolling down. */
+   Slides away while scrolling down (js/main.js adds .nav-hidden).
+   --nav-h and --bar-h are how much of the top of the screen the navbar
+   and the training bar cover, for anything that sticks below them. */
+:root {
+  --nav-h: 68px;
+  --bar-h: 0px;
+}
+
+:root.nav-hidden { --nav-h: 0px; }
+
+:root.has-training-bar {
+  --bar-h: 64px;
+  scroll-padding-top: 64px;
+}
+
 #navbar {
   --nav-bg: var(--surface);
   --nav-text: var(--heading);
@@ -271,7 +284,7 @@ section {
   --nav-accent: var(--accent);
 
   position: sticky;
-  top: 0;
+  top: calc(var(--nav-h) - 68px);
   z-index: 100;
   background: var(--nav-bg);
   display: flex;
@@ -280,15 +293,7 @@ section {
   padding: 0 5%;
   height: 68px;
   box-shadow: 0 1px 0 var(--nav-line);
-  transition: background 0.25s, box-shadow 0.25s;
-}
-
-#navbar.nav-dark {
-  --nav-bg: var(--navy);
-  --nav-text: var(--on-dark);
-  --nav-line: rgba(255, 255, 255, 0.25);
-  --nav-accent: #C0A3F7;
-  box-shadow: 0 2px 16px rgba(28, 29, 31, 0.35);
+  transition: top 0.25s ease;
 }
 
 .nav-links {
@@ -935,7 +940,7 @@ section {
    hero, so it lives here rather than in course-page.css. */
 .section-indicator {
   position: sticky;
-  top: 68px;
+  top: calc(var(--nav-h) + var(--bar-h));
   z-index: 90;
   background: var(--surface);
   border-bottom: 2px solid var(--light-bg);
@@ -946,7 +951,7 @@ section {
   justify-content: space-between;
   gap: 1rem;
   min-height: 48px;
-  transition: background 0.3s;
+  transition: background 0.3s, top 0.25s ease;
 }
 
 .section-indicator-inner {
@@ -1213,146 +1218,115 @@ a.auth-welcome:hover {
 }
 
 
-/* ── 5f. ANNOUNCEMENT BAR ──
-   Dismissible strip below the hero, stuck under the navbar while
-   scrolling so it stays visible whichever way the page is scrolled. */
-.announcement-bar {
-  background: linear-gradient(90deg, var(--royal), var(--sky));
-  padding: 0.65rem 5%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+/* ── 5f. TRAINING BAR ──
+   The next in-person training, sliding right to left under the navbar
+   and taking its place while it is hidden. Filled in by js/main.js. */
+.training-bar {
   position: sticky;
-  top: 68px;
-  z-index: 99;
-}
-
-.announcement-content {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  flex: 1;
-  min-width: 0;
-}
-
-.announcement-marquee {
-  flex: 1;
-  min-width: 0;
+  top: var(--nav-h);
+  z-index: 95;
+  height: 64px;
   overflow: hidden;
+  background: linear-gradient(90deg, var(--royal), #9A2BE6);
+  box-shadow: 0 6px 18px -8px rgba(86, 36, 208, 0.6);
+  transition: top 0.25s ease;
 }
 
-.announcement-track {
+.training-bar[hidden] { display: none; }
+
+.training-bar-track {
   display: flex;
   width: max-content;
-  animation: rbcAnnouncementScroll 16s linear infinite;
+  height: 100%;
+  animation: rbcTrainingSlide 60s linear infinite;
 }
 
-.announcement-track:hover,
-.announcement-track:focus-within {
+.training-bar:hover .training-bar-track,
+.training-bar:focus-within .training-bar-track {
   animation-play-state: paused;
 }
 
-.announcement-track p {
+@keyframes rbcTrainingSlide {
+  to { transform: translateX(-50%); }
+}
+
+.training-bar-item {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.9rem;
+  padding: 0 2.5rem;
+  color: #FFFFFF;
+  line-height: 1.2;
   white-space: nowrap;
-  margin: 0;
-  padding-right: 5rem;
 }
 
-@keyframes rbcAnnouncementScroll {
-  from { transform: translateX(0); }
-  to   { transform: translateX(-50%); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .announcement-track {
-    animation: none;
-  }
-
-  .announcement-track p[aria-hidden="true"] {
-    display: none;
-  }
-
-  .announcement-track p {
-    white-space: normal;
-    padding-right: 0;
-  }
-}
-
-.announcement-badge {
-  background: rgba(255, 255, 255, 0.2);
-  color: var(--on-dark);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  padding: 0.2rem 0.6rem;
-  border-radius: 20px;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.announcement-content p {
-  color: var(--on-dark);
-  font-size: 0.85rem;
-  margin: 0;
-  line-height: 1.5;
-}
-
-.announcement-content strong {
-  color: var(--on-dark);
-  font-weight: 600;
-}
-
-.announcement-link {
-  color: var(--on-dark);
-  font-weight: 700;
-  text-decoration: underline;
-  white-space: nowrap;
-  margin-left: 0.5rem;
-  transition: opacity 0.2s;
-}
-
-.announcement-link:hover {
-  opacity: 0.8;
-}
-
-.announcement-close {
-  background: rgba(255, 255, 255, 0.2);
-  border: none;
-  color: var(--on-dark);
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  cursor: pointer;
-  font-size: 0.75rem;
+.training-bar-date {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-  transition: background 0.2s;
+  width: 48px;
+  height: 48px;
+  border-radius: 9px;
+  background: #FFFFFF;
+  color: #5624D0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.05;
+  text-transform: uppercase;
 }
 
-.announcement-close:hover {
-  background: rgba(255, 255, 255, 0.35);
+.training-bar-date strong {
+  font-size: 1.4rem;
+  letter-spacing: 0;
 }
 
-.announcement-bar.hidden {
-  display: none;
+.training-bar-text {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.85rem;
 }
 
-@media (max-width: 768px) {
-  .announcement-bar {
-    padding: 0.6rem 1rem;
-  }
+.training-bar-text strong { font-size: 1.1rem; }
 
-  .announcement-content p {
-    font-size: 0.78rem;
-  }
+.training-bar-go {
+  margin-left: 0.4rem;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #5624D0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  transition: transform 0.2s;
 }
 
+.training-bar-item:hover .training-bar-go { transform: scale(1.06); }
+
+.training-bar-item:focus-visible {
+  outline: 2px solid #FFFFFF;
+  outline-offset: -4px;
+}
+
+.training-bar-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 52px;
+  height: 100%;
+  border: 0;
+  background: linear-gradient(90deg, transparent, #9A2BE6 35%);
+  color: #FFFFFF;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+/* No sliding: one still announcement, centred. */
+@media (prefers-reduced-motion: reduce) {
+  #navbar, .training-bar, .section-indicator { transition: none; }
+  .training-bar-track { animation: none; width: 100%; justify-content: center; }
+  .training-bar-item[aria-hidden] { display: none; }
+}
 
 /* ───────────────────────────────────────────────────────────────────────
    6. HERO SECTION
@@ -1429,7 +1403,7 @@ a.auth-welcome:hover {
 
 .auth-shell-tall .auth-aside {
   position: sticky;
-  top: 140px;
+  top: calc(72px + var(--nav-h) + var(--bar-h));
   padding-top: 2rem;
 }
 
@@ -1797,7 +1771,7 @@ a.auth-welcome:hover {
 
 /* Chip — certificate earned */
 .hero-chip {
-  right: 0; /* clear of the training ticket */
+  left: 30px;
   bottom: 10px;
   display: flex;
   align-items: center;
@@ -1841,20 +1815,7 @@ a.auth-welcome:hover {
   display: flex;
   gap: 1rem;
   flex-wrap: wrap;
-  align-items: center;
   margin-bottom: 3.5rem;
-}
-
-.hero-buttons > [class^="btn-"] {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* Room for all three buttons on one line, reaching past the text column. */
-@media (min-width: 1200px) {
-  .hero-buttons { width: max-content; }
-  .hero-buttons > [class^="btn-"] { padding-inline: 1.5rem; }
 }
 
 /* ── HERO STATS ── */
@@ -1992,7 +1953,6 @@ a.auth-welcome:hover {
 @media (max-width: 520px) {
   .hero-buttons {
     flex-direction: column;
-    align-items: stretch;
   }
 }
 
@@ -2022,7 +1982,7 @@ a.auth-welcome:hover {
   padding: 2.2rem;
   text-align: center;
   transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
-  /* Clears the sticky navbar + announcement bar when jumped to via #anchor. */
+  /* Clears the sticky navbar when jumped to via #anchor. */
   scroll-margin-top: 130px;
 }
 

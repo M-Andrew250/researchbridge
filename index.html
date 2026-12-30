@@ -143,6 +143,9 @@
         </div>
     </nav>
 
+    <!-- Next training, filled in by main.js -->
+    <div class="training-bar" id="trainingBar" hidden></div>
+
 
 
 
@@ -171,12 +174,6 @@
             <div class="hero-buttons">
                 <a href="pages/services/" class="btn-primary">Explore Services</a>
                 <a href="pages/courses/" class="btn-outline">Explore Courses →</a>
-                <!-- Filled in below when a training is scheduled -->
-                <a class="hero-apply" id="heroApply" hidden>
-                    <span class="hero-apply-date"><span id="heroApplyMonth"></span><strong id="heroApplyDay"></strong></span>
-                    <span class="hero-apply-text"><strong id="heroApplyCourse"></strong><span id="heroApplyVenue"></span></span>
-                    <span class="hero-apply-go">Apply <span aria-hidden="true">→</span></span>
-                </a>
             </div>
 
             <div class="hero-stats">
@@ -316,22 +313,6 @@
         </div>
 
     </section>
-
-    <!-- ANNOUNCEMENT BAR -->
-    <!-- Starts hidden: only shown (below) when a training is actually
-         scheduled, rather than advertising an empty schedule. -->
-    <div class="announcement-bar hidden" id="announcementBar">
-        <div class="announcement-content">
-            <span class="announcement-badge"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="images/icons.svg#landmark"/></svg> In-Person</span>
-            <div class="announcement-marquee">
-                <div class="announcement-track" id="announcementTrack">
-                    <p id="announcementText">Loading upcoming training dates…</p>
-                    <p aria-hidden="true" id="announcementTextDupe">Loading upcoming training dates…</p>
-                </div>
-            </div>
-        </div>
-        <button class="announcement-close" id="announcementClose">✕</button>
-    </div>
 
     <!-- TRAINING POP-UP: opened below when a training is scheduled, once
          per training for each visitor. -->
@@ -697,30 +678,17 @@
       // ── GUEST TRAINING PROMO ──
       (async () => {
         const courseCatalog = {
-          excel:   { emoji: '<img src="images/excel.png" alt="" class="icon-img" />', short: 'Excel', name: 'Excel for Professionals' },
-          python:  { emoji: '<img src="images/python-logo.svg" alt="" class="icon-img" />', short: 'Python', name: 'Python for Data Science' },
-          stata:   { emoji: '<img src="images/stata-logo.png" alt="" class="icon-img" />', short: 'Stata', name: 'Stata for Econometrics' },
-          spss:    { emoji: '<img src="images/spss-logo.png" alt="" class="icon-img" />', short: 'SPSS', name: 'SPSS for Statistical Analysis' },
-          r:       { emoji: '<img src="images/r-logo.svg" alt="" class="icon-img" />', short: 'R', name: 'R for Statistical Computing' },
-          nvivo:   { emoji: '<img src="images/nvivo-logo.jpg" alt="" class="icon-img" />', short: 'NVivo', name: 'NVivo for Qualitative Research' },
-          powerbi: { emoji: '<img src="images/powerbi-logo.svg" alt="" class="icon-img" />', short: 'Power BI', name: 'Power BI for Data Visualization' },
-          kobo:    { emoji: '<img src="images/kobo-logo.png" alt="" class="icon-img" />', short: 'KoboToolbox', name: 'KoBoToolbox for Data Collection' },
+          excel:   { emoji: '<img src="images/excel.png" alt="" class="icon-img" />', name: 'Excel for Professionals' },
+          python:  { emoji: '<img src="images/python-logo.svg" alt="" class="icon-img" />', name: 'Python for Data Science' },
+          stata:   { emoji: '<img src="images/stata-logo.png" alt="" class="icon-img" />', name: 'Stata for Econometrics' },
+          spss:    { emoji: '<img src="images/spss-logo.png" alt="" class="icon-img" />', name: 'SPSS for Statistical Analysis' },
+          r:       { emoji: '<img src="images/r-logo.svg" alt="" class="icon-img" />', name: 'R for Statistical Computing' },
+          nvivo:   { emoji: '<img src="images/nvivo-logo.jpg" alt="" class="icon-img" />', name: 'NVivo for Qualitative Research' },
+          powerbi: { emoji: '<img src="images/powerbi-logo.svg" alt="" class="icon-img" />', name: 'Power BI for Data Visualization' },
+          kobo:    { emoji: '<img src="images/kobo-logo.png" alt="" class="icon-img" />', name: 'KoBoToolbox for Data Collection' },
         };
 
         const inPersonBody = document.getElementById('inPersonPromoBody');
-        const announcementText = document.getElementById('announcementText');
-        const announcementTextDupe = document.getElementById('announcementTextDupe');
-        const announcementBadge = document.querySelector('#announcementBar .announcement-badge');
-
-        function setAnnouncement(html) {
-          if (announcementText) announcementText.innerHTML = html;
-          if (announcementTextDupe) announcementTextDupe.innerHTML = html;
-          // Respect an earlier dismissal (handled in main.js).
-          if (localStorage.getItem('announcementDismissed') !== 'true') {
-            document.getElementById('announcementBar')?.classList.remove('hidden');
-          }
-        }
-
         // Each visitor sees it once per training.
         function showTrainingPopup(workshop, courseName, dateLabel, applyUrl) {
           const popup = document.getElementById('trainingPopup');
@@ -746,58 +714,36 @@
           <p>No dates are set right now. Tell us which course you'd like, and we'll contact you to arrange one.</p>
           <a href="pages/enrol?mode=In-Person" class="btn-primary">Tell Me When Dates Open →</a>`;
 
-        try {
-          const res = await fetch(`${window.rbcApiBaseUrl}/api/workshops/next`);
-          const workshop = res.ok ? await res.json() : null;
+        // Null when nothing is scheduled or the request failed: a visitor
+        // can't tell the difference, so both show the same friendly copy.
+        const workshop = await window.rbcNextWorkshop();
 
-          if (!workshop) {
-            inPersonBody.innerHTML = NO_TRAINING_HTML;
-          } else {
-            const course = courseCatalog[workshop.course_slug] || { emoji: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="images/icons.svg#book"/></svg>', name: workshop.course_slug };
-            const applyUrl = `pages/enrol?course=${workshop.course_slug}&mode=In-Person&workshop=${workshop.id}`;
-            const dateLabel = new Date(workshop.start_date).toLocaleDateString(undefined, {
-              year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC',
-            });
-
-            inPersonBody.innerHTML = `
-              <div class="promo-workshop-detail">
-                <span class="promo-workshop-detail-label">Course</span>
-                <span class="promo-workshop-detail-value">${course.emoji} ${course.name}</span>
-              </div>
-              <div class="promo-workshop-detail">
-                <span class="promo-workshop-detail-label">Date</span>
-                <span class="promo-workshop-detail-value">${dateLabel}</span>
-              </div>
-              <div class="promo-workshop-detail">
-                <span class="promo-workshop-detail-label">Venue</span>
-                <span class="promo-workshop-detail-value">${workshop.venue}</span>
-              </div>
-              <a href="${applyUrl}" class="btn-primary">Apply for Training →</a>
-            `;
-
-            const heroApply = document.getElementById('heroApply');
-            const startDate = new Date(workshop.start_date);
-            const datePart = (options) => startDate.toLocaleDateString('en-GB', { ...options, timeZone: 'UTC' });
-            document.getElementById('heroApplyMonth').textContent = datePart({ month: 'short' });
-            document.getElementById('heroApplyDay').textContent = datePart({ day: 'numeric' });
-            document.getElementById('heroApplyCourse').textContent = `${course.short || course.name} Training`;
-            document.getElementById('heroApplyVenue').textContent = `In person · ${workshop.venue}`;
-            heroApply.href = applyUrl;
-            heroApply.hidden = false;
-
-            showTrainingPopup(workshop, course.name, dateLabel, applyUrl);
-
-            setAnnouncement(
-              `<strong>${course.name}</strong> — Next in-person training on ` +
-              `<strong>${dateLabel}</strong> in ${workshop.venue}. ` +
-              `<a href="${applyUrl}" class="announcement-link">Apply Now →</a>`
-            );
-          }
-        } catch (err) {
-          // Same friendly copy as the "genuinely no workshops" case —
-          // a visitor can't tell (and shouldn't need to care) whether
-          // this is an empty schedule or a dropped request.
+        if (!workshop) {
           inPersonBody.innerHTML = NO_TRAINING_HTML;
+        } else {
+          const course = courseCatalog[workshop.course_slug] || { emoji: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="images/icons.svg#book"/></svg>', name: workshop.course_slug };
+          const applyUrl = `pages/enrol?course=${workshop.course_slug}&mode=In-Person&workshop=${workshop.id}`;
+          const dateLabel = new Date(workshop.start_date).toLocaleDateString(undefined, {
+            year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC',
+          });
+
+          inPersonBody.innerHTML = `
+            <div class="promo-workshop-detail">
+              <span class="promo-workshop-detail-label">Course</span>
+              <span class="promo-workshop-detail-value">${course.emoji} ${course.name}</span>
+            </div>
+            <div class="promo-workshop-detail">
+              <span class="promo-workshop-detail-label">Date</span>
+              <span class="promo-workshop-detail-value">${dateLabel}</span>
+            </div>
+            <div class="promo-workshop-detail">
+              <span class="promo-workshop-detail-label">Venue</span>
+              <span class="promo-workshop-detail-value">${workshop.venue}</span>
+            </div>
+            <a href="${applyUrl}" class="btn-primary">Apply for Training →</a>
+          `;
+
+          showTrainingPopup(workshop, course.name, dateLabel, applyUrl);
         }
 
         // The waitlist wording is replaced once any course is open online.

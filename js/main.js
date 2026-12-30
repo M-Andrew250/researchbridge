@@ -168,19 +168,91 @@ document.querySelectorAll('.module-header, .faq-question').forEach(header => {
 });
 
 
-// ── NAVBAR COLOUR ──
-// Dark while scrolling down; matches the page at the top and while
-// scrolling up.
+// ── NAVBAR HIDE ON SCROLL ──
+// Slides away while scrolling down and returns on scrolling up. The CSS
+// moves everything that sticks below it (see --nav-h in style.css).
 const navbar = document.getElementById('navbar');
 if (navbar) {
+  const root = document.documentElement;
   let lastScrollY = window.scrollY;
   window.addEventListener('scroll', () => {
-    const y = window.scrollY;
-    if (y > 10 && Math.abs(y - lastScrollY) < 5) return; // ignore tiny jitters
-    navbar.classList.toggle('nav-dark', y > 10 && y > lastScrollY);
+    // Clamped, so the bounce at the end of a page on iPhones doesn't count.
+    const y = Math.min(window.scrollY, root.scrollHeight - window.innerHeight);
+    if (y > 68 && Math.abs(y - lastScrollY) < 5) return; // ignore tiny jitters
+    const menuOpen = navbar.querySelector('.nav-links.open, .account-dropdown.open');
+    root.classList.toggle('nav-hidden', y > 68 && y > lastScrollY && !menuOpen);
     lastScrollY = y;
   }, { passive: true });
+  // Reached with the keyboard while hidden.
+  navbar.addEventListener('focusin', () => root.classList.remove('nav-hidden'));
 }
+
+
+// ── NEXT TRAINING BAR ──
+// The soonest in-person training, or null. Fetched once per page.
+let nextWorkshopRequest;
+window.rbcNextWorkshop = () => {
+  nextWorkshopRequest ??= fetch(`${window.rbcApiBaseUrl}/api/workshops/next`)
+    .then((res) => (res.ok ? res.json() : null))
+    .catch(() => null);
+  return nextWorkshopRequest;
+};
+
+// Fills the sliding bar under the navbar. Closing it hides it until a
+// different training is next.
+(async () => {
+  const bar = document.getElementById('trainingBar');
+  if (!bar) return;
+  const workshop = await window.rbcNextWorkshop();
+  if (!workshop || localStorage.getItem('trainingBarClosed') === workshop.id) return;
+
+  const courseNames = {
+    excel: 'Excel', python: 'Python', stata: 'Stata', spss: 'SPSS', r: 'R',
+    nvivo: 'NVivo', powerbi: 'Power BI', kobo: 'KoboToolbox',
+  };
+  const datePart = (options) => new Date(workshop.start_date)
+    .toLocaleDateString('en-GB', { ...options, timeZone: 'UTC' });
+
+  const item = document.createElement('a');
+  item.className = 'training-bar-item';
+  item.href = `/pages/enrol?${new URLSearchParams({ course: workshop.course_slug, mode: 'In-Person', workshop: workshop.id })}`;
+  item.innerHTML = `
+    <span class="training-bar-date"><span></span><strong></strong></span>
+    <span class="training-bar-text"><strong></strong><span></span></span>
+    <span class="training-bar-go">Apply <span aria-hidden="true">→</span></span>`;
+  const [month, day, course, venue] = item.querySelectorAll('.training-bar-date > *, .training-bar-text > *');
+  month.textContent = datePart({ month: 'short' });
+  day.textContent = datePart({ day: 'numeric' });
+  course.textContent = `${courseNames[workshop.course_slug] || workshop.course_slug} Training`;
+  venue.textContent = `In person · ${workshop.venue}`;
+
+  // Enough copies to fill a wide screen twice, so the loop has no gap.
+  // Only the first is announced or reached with the keyboard.
+  const track = document.createElement('div');
+  track.className = 'training-bar-track';
+  track.append(item);
+  for (let i = 1; i < 16; i += 1) {
+    const copy = item.cloneNode(true);
+    copy.tabIndex = -1;
+    copy.setAttribute('aria-hidden', 'true');
+    track.append(copy);
+  }
+
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'training-bar-close';
+  close.setAttribute('aria-label', 'Close training announcement');
+  close.textContent = '✕';
+  close.addEventListener('click', () => {
+    localStorage.setItem('trainingBarClosed', workshop.id);
+    bar.hidden = true;
+    document.documentElement.classList.remove('has-training-bar');
+  });
+
+  bar.append(track, close);
+  bar.hidden = false;
+  document.documentElement.classList.add('has-training-bar');
+})();
 
 
 // ── SCROLL PROGRESS BAR ──
@@ -382,24 +454,6 @@ if (heroVideo) {
       fixedButtons.forEach(btn => btn.classList.remove('scrolling'));
     }, 200);
   }, { passive: true });
-}
-
-
-
-// ── ANNOUNCEMENT BAR DISMISS ──
-const announcementBar = document.getElementById('announcementBar');
-const announcementClose = document.getElementById('announcementClose');
-
-if (announcementClose && announcementBar) {
-  // Check if already dismissed
-  if (localStorage.getItem('announcementDismissed') === 'true') {
-    announcementBar.classList.add('hidden');
-  }
-
-  announcementClose.addEventListener('click', () => {
-    announcementBar.classList.add('hidden');
-    localStorage.setItem('announcementDismissed', 'true');
-  });
 }
 
 
