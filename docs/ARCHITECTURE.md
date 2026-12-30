@@ -295,15 +295,15 @@ with a dev server on 4000) and sends real HTTP requests to the
 Supabase project in `server/.env`. Each test creates throwaway
 users/enrolments/content and deletes them afterward.
 
-Covered (20 tests): phone-duplicate check, profile update, enrolment
+Covered (24 tests): team alert emails, phone-duplicate check, profile update, enrolment
 validation, the one-online-course rule (including that catch-alls
 don't block it), cancelling, duplicate in-person blocking, guest
 claim exact-email matching, cross-user isolation, the confirmed-status
 gate, curriculum/progress, resume tracking, video position, quiz
 grading, and answer-leak prevention.
 
-Not covered: admin routes, thesis requests/pricing, certificates,
-contact, workshops, and actual email delivery.
+Not covered: admin routes, thesis pricing, certificates,
+workshops, and actual email delivery.
 
 **When the schema changes, update the tests' direct inserts too** —
 they write to tables like `lessons` and `lesson_materials` directly.
@@ -412,7 +412,7 @@ by Storage policies.
 | `RESEND_API_KEY` | resend.com → API Keys. Unset = emails skipped (logged) |
 | `EMAIL_FROM` | Sender. The sandbox default only delivers to the Resend account's own address — see §9 |
 | `SITE_URL` | Base URL for links in emails. Defaults to the production site; set it to your local URL when testing emails |
-| `ADMIN_EMAIL` | Where new-enrolment alerts go. Unset = alert skipped |
+| `ADMIN_EMAIL` | Where new enrolment, contact and thesis request alerts go. Unset = alerts skipped |
 
 ---
 
@@ -425,6 +425,8 @@ All templates live in `server/src/lib/email.js`:
 | Welcome | First sign-in → `POST /notifications/welcome` (once per account) |
 | Enrolment received | Every `POST /enrolments` (custom wording for the two catch-alls; cross-sells the next workshop) |
 | New enrolment alert (to team) | Every `POST /enrolments`, sent to `ADMIN_EMAIL` |
+| New contact message alert (to team) | Every `POST /contact`, sent to `ADMIN_EMAIL` |
+| New thesis request alert (to team) | Every `POST /thesis-requests`, sent to `ADMIN_EMAIL` (documents are never attached) |
 | Enrolment confirmed | Admin sets status to `confirmed` |
 | Enrolment cancelled | User cancels, or admin sets `cancelled` (wording differs) |
 | Thesis request received | Every `POST /thesis-requests` |
@@ -451,7 +453,7 @@ plus a new course page, `_redirects`, and `sitemap.xml`.
 - **Real course pricing** on the course pages.
 - **Server-side enforcement that Online enrolment needs an account**
   — currently only the enrolment form blocks guests.
-- **Test coverage** for admin, thesis, certificate, contact and
+- **Test coverage** for admin, thesis pricing, certificate and
   workshop routes (§5.5).
 - **Resend domain verification** (§9).
 - **Deployment check.** The code is configured for Netlify +

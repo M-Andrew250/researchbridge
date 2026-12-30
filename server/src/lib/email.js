@@ -227,6 +227,98 @@ export async function sendNewEnrolmentAdminNotification({
   });
 }
 
+// Tidies a form value for a subject line: one line, sensible length.
+function subjectText(value) {
+  return String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, 60);
+}
+
+// Rows with an empty value are left out.
+function detailRows(rows) {
+  return rows.filter(([, value]) => value).map(([label, value]) => `
+        <tr><td style="padding:6px 0; color:#5A6A85;">${label}</td><td style="padding:6px 0; font-weight:600;">${esc(value)}</td></tr>`).join('');
+}
+
+// A longer free-text answer, keeping the sender's own line breaks.
+function textBlock(label, text) {
+  return text ? `
+    <div style="margin-top:16px; padding:16px; background:#F0F6FF; border-radius:10px; border:1px solid #C8D9EF;">
+      <p style="margin:0 0 6px; color:#0A1F44; font-size:14px; font-weight:700;">${label}</p>
+      <p style="margin:0; color:#5A6A85; font-size:14px; white-space:pre-wrap;">${esc(text)}</p>
+    </div>
+  ` : '';
+}
+
+const adminPanelButton = `
+  <p style="margin-top:24px;">
+    <a href="${SITE_URL}/pages/admin" style="background:#3B9EE8; color:#ffffff; padding:12px 24px; border-radius:8px; text-decoration:none; font-weight:600; display:inline-block;">
+      Review in Admin Panel →
+    </a>
+  </p>
+`;
+
+// Team alert for the contact form — the site promises a reply within
+// 24 hours, so a message can't wait for someone to open the panel.
+export async function sendNewContactAdminNotification({ firstName, lastName, email, category, serviceInterest, message }) {
+  if (!ADMIN_EMAIL) {
+    console.warn('[email] ADMIN_EMAIL not set — skipped new-contact admin notification.');
+    return;
+  }
+
+  await sendEmail({
+    to: ADMIN_EMAIL,
+    subject: `New contact message — ${subjectText(`${firstName} ${lastName}`)}`,
+    html: wrap(`
+      <h2 style="color:#0A1F44;">✉️ New Contact Message</h2>
+      <p><strong>${esc(firstName)} ${esc(lastName)}</strong> sent a message through the website.</p>
+      <table style="width:100%; border-collapse:collapse; margin:16px 0;">${detailRows([
+        ['Email', email],
+        ['Category', category],
+        ['Service', serviceInterest],
+      ])}
+      </table>
+      ${textBlock('Message', message)}
+      ${adminPanelButton}
+    `),
+  });
+}
+
+// Team alert for a thesis editing request. The documents themselves are
+// never attached or linked — they stay in private storage, reachable
+// only through the admin panel.
+export async function sendNewThesisRequestAdminNotification({
+  firstName, lastName, email, phone, documentType, serviceType, wordCount, pageCount,
+  citationStyle, deadline, paymentMethod, instructions, fileCount,
+}) {
+  if (!ADMIN_EMAIL) {
+    console.warn('[email] ADMIN_EMAIL not set — skipped new-thesis-request admin notification.');
+    return;
+  }
+
+  await sendEmail({
+    to: ADMIN_EMAIL,
+    subject: `New thesis request — ${subjectText(documentType)} (${subjectText(serviceType)})`,
+    html: wrap(`
+      <h2 style="color:#0A1F44;">📄 New Thesis Request</h2>
+      <p><strong>${esc(firstName)} ${esc(lastName)}</strong> asked for a quote.</p>
+      <table style="width:100%; border-collapse:collapse; margin:16px 0;">${detailRows([
+        ['Document Type', documentType],
+        ['Service', serviceType],
+        ['Deadline', deadline],
+        ['Word Count', wordCount],
+        ['Page Count', pageCount],
+        ['Citation Style', citationStyle],
+        ['Payment Method', paymentMethod],
+        ['Files', fileCount],
+        ['Email', email],
+        ['Phone', phone],
+      ])}
+      </table>
+      ${textBlock('Instructions', instructions)}
+      ${adminPanelButton}
+    `),
+  });
+}
+
 // Sent when an admin flips an enrolment's status to "confirmed" —
 // distinct from sendEnrolmentConfirmationEmail above, which fires
 // immediately on submission and just acknowledges receipt. This is

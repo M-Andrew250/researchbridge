@@ -16,6 +16,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <meta name="robots" content="noindex, nofollow" />
   <title>Sign Up | ResearchBridge Consulting</title>
+  <meta name="description" content="Create a ResearchBridge account to enrol in courses, learn at your own pace, track your progress and earn verifiable certificates." />
+  <!-- Link preview for WhatsApp, LinkedIn, Facebook, etc. -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="ResearchBridge Consulting" />
+  <meta property="og:title" content="Create Your Account" />
+  <meta property="og:description" content="Create a ResearchBridge account to enrol in courses, learn at your own pace, track your progress and earn verifiable certificates." />
+  <meta property="og:url" content="https://researchbridgeconsulting.com/pages/signup" />
+  <meta property="og:image" content="https://researchbridgeconsulting.com/images/social-preview.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="ResearchBridge Consulting — Bridging research. Building futures." />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="icon" type="image/png" href="../images/logo-200.png" />
   <style>
@@ -359,26 +371,26 @@
         <div class="auth-form" id="signupForm">
 
           <div class="form-group">
-            <label>Full Name *</label>
+            <label for="signupName">Full Name *</label>
             <input type="text" id="signupName"
                    placeholder="e.g. Jean Uwimana" />
           </div>
 
           <div class="form-group">
-            <label>Email Address *</label>
+            <label for="signupEmail">Email Address *</label>
             <input type="email" id="signupEmail"
                    placeholder="e.g. jean.uwimana@gmail.com" />
           </div>
 
           <div class="form-group">
-            <label>Country *</label>
+            <label for="signupCountry">Country *</label>
             <select id="signupCountry">
               <option value="">Select your country…</option>
             </select>
           </div>
 
           <div class="form-group">
-            <label>Phone / WhatsApp * — enter your number without the country code</label>
+            <label for="signupPhone">Phone / WhatsApp * — enter your number without the country code</label>
             <div class="phone-group">
               <div class="phone-dial-code" id="signupDialCode">+—</div>
               <input type="tel" id="signupPhone"
@@ -391,7 +403,7 @@
           </div>
 
           <div class="form-group">
-            <label>Password *</label>
+            <label for="signupPassword">Password *</label>
             <input type="password" id="signupPassword"
                    placeholder="At least 6 characters" />
             <div class="password-strength">
@@ -404,7 +416,7 @@
           </div>
 
           <div class="form-group">
-            <label>Confirm Password *</label>
+            <label for="signupConfirm">Confirm Password *</label>
             <input type="password" id="signupConfirm"
                    placeholder="Repeat your password" />
           </div>

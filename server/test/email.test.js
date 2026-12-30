@@ -1,0 +1,43 @@
+// Checks the content of the team alert emails without sending anything:
+// a fake API key plus a stubbed fetch captures what would go to Resend.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+process.env.RESEND_API_KEY = 're_test';
+process.env.ADMIN_EMAIL = 'team@example.org';
+
+let sent;
+globalThis.fetch = async (_url, options) => {
+  sent = JSON.parse(options.body);
+  return new Response(JSON.stringify({ id: 'test' }), {
+    status: 200, headers: { 'Content-Type': 'application/json' },
+  });
+};
+
+const { sendNewContactAdminNotification, sendNewThesisRequestAdminNotification } = await import('../src/lib/email.js');
+
+test('contact alert goes to the team, with form text escaped', async () => {
+  await sendNewContactAdminNotification({
+    firstName: 'Ann\nX', lastName: 'Lee', email: 'ann@example.org',
+    message: 'Hi <a href="https://bad.example">click</a>',
+  });
+  assert.equal(sent.to, 'team@example.org');
+  assert.equal(sent.subject, 'New contact message — Ann X Lee');
+  assert.ok(sent.html.includes('ann@example.org'));
+  assert.ok(sent.html.includes('&lt;a href=&quot;https://bad.example&quot;&gt;'));
+  assert.ok(!sent.html.includes('<a href="https://bad.example">'));
+  assert.ok(!sent.html.includes('Category'), 'empty fields are left out');
+});
+
+test('thesis alert lists the details, with form text escaped', async () => {
+  await sendNewThesisRequestAdminNotification({
+    firstName: 'Ann', lastName: 'Lee', email: 'ann@example.org', phone: '+250700000000',
+    documentType: 'PhD Thesis', serviceType: 'Editing Only', wordCount: '12000',
+    instructions: '<img src=x>', fileCount: 2,
+  });
+  assert.equal(sent.to, 'team@example.org');
+  assert.equal(sent.subject, 'New thesis request — PhD Thesis (Editing Only)');
+  assert.ok(sent.html.includes('12000'));
+  assert.ok(sent.html.includes('&lt;img src=x&gt;'));
+  assert.ok(!sent.html.includes('<img src=x>'));
+});

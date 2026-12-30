@@ -23,12 +23,18 @@ const TEST_PORT = 4099; // separate from the dev server's default 4000
 const API = `http://localhost:${TEST_PORT}`;
 
 let serverProcess;
+let serverLog = '';
 
 before(async () => {
   serverProcess = spawn(process.execPath, ['src/index.js'], {
     cwd: new URL('..', import.meta.url),
-    env: { ...process.env, PORT: String(TEST_PORT), NODE_ENV: 'test' },
+    env: { ...process.env, PORT: String(TEST_PORT), NODE_ENV: 'test',
+      // No key = emails are logged instead of sent, so a test run never
+      // mails the team or the made-up test addresses.
+      RESEND_API_KEY: '', ADMIN_EMAIL: 'team@example.org' },
   });
+  serverProcess.stdout.on('data', (chunk) => { serverLog += chunk; });
+  serverProcess.stderr.on('data', (chunk) => { serverLog += chunk; });
 
   // Wait for the server to actually accept connections rather than a
   // fixed sleep — poll the health endpoint.
@@ -366,6 +372,51 @@ describe('enrolments', () => {
     } finally {
       await serverSupabase.from('enrolments').delete().in('id', [mine.id, decoy.id]);
       await deleteTestUser(user.userId);
+    }
+  });
+});
+
+// ── TEAM ALERTS ──
+describe('team alerts', () => {
+  async function waitForLog(text) {
+    for (let i = 0; i < 40 && !serverLog.includes(text); i++) {
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    assert.ok(serverLog.includes(text), `expected the server to log: ${text}`);
+  }
+
+  test('a contact message is saved and alerts the team', async () => {
+    const lastName = `Contact${Date.now()}`;
+    const res = await fetch(`${API}/api/contact`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ firstName: 'Test', lastName, email: 'a@example.org', message: 'Hello' }),
+    });
+    const saved = await res.json();
+    try {
+      assert.equal(res.status, 201);
+      await waitForLog(`skipped "New contact message — Test ${lastName}" to team@example.org`);
+    } finally {
+      if (saved.id) await serverSupabase.from('contact_messages').delete().eq('id', saved.id);
+    }
+  });
+
+  test('a thesis request is saved and alerts the team', async () => {
+    const form = new FormData();
+    const fields = {
+      firstName: 'Test', lastName: 'Thesis', email: 'a@example.org', phone: '+250700000000',
+      documentType: 'PhD Thesis', serviceType: 'Editing Only',
+    };
+    for (const [key, value] of Object.entries(fields)) form.append(key, value);
+    form.append('files', new Blob(['test'], { type: 'application/pdf' }), 'test.pdf');
+
+    const res = await fetch(`${API}/api/thesis-requests`, { method: 'POST', body: form });
+    const saved = await res.json();
+    try {
+      assert.equal(res.status, 201, JSON.stringify(saved));
+      await waitForLog('skipped "New thesis request — PhD Thesis (Editing Only)" to team@example.org');
+    } finally {
+      if (saved.file_paths?.length) await serverSupabase.storage.from('thesis-submissions').remove(saved.file_paths);
+      if (saved.id) await serverSupabase.from('thesis_requests').delete().eq('id', saved.id);
     }
   });
 });

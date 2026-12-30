@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { supabase } from '../config/supabaseClient.js';
 import { sendServerError } from '../lib/errors.js';
+import { sendNewContactAdminNotification } from '../lib/email.js';
 import { strictLimiter } from '../middleware/rateLimiters.js';
 
 export const contactRouter = Router();
@@ -34,6 +35,11 @@ contactRouter.post('/', strictLimiter, async (req, res) => {
   if (error) {
     return sendServerError(res, error, 'contact.create');
   }
+
+  // Not awaited: the message is already saved, so an email hiccup
+  // must not delay or fail the response.
+  sendNewContactAdminNotification({ firstName, lastName, email, category, serviceInterest, message })
+    .catch((err) => console.error('[email] new contact admin notification failed:', err.message));
 
   res.status(201).json(data);
 });

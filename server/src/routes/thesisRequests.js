@@ -3,7 +3,7 @@ import multer from 'multer';
 import { supabase } from '../config/supabaseClient.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { optionalAuth } from '../middleware/optionalAuth.js';
-import { sendThesisRequestConfirmationEmail } from '../lib/email.js';
+import { sendThesisRequestConfirmationEmail, sendNewThesisRequestAdminNotification } from '../lib/email.js';
 import { sendServerError } from '../lib/errors.js';
 import { strictLimiter } from '../middleware/rateLimiters.js';
 
@@ -135,6 +135,11 @@ thesisRequestsRouter.post('/', strictLimiter, optionalAuth, (req, res, next) => 
     deadline: deadline || null,
     fileCount: filePaths.length,
   }).catch((err) => console.error('[email] thesis request confirmation failed:', err.message));
+
+  sendNewThesisRequestAdminNotification({
+    firstName, lastName, email, phone, documentType, serviceType, wordCount, pageCount,
+    citationStyle, deadline, paymentMethod, instructions, fileCount: filePaths.length,
+  }).catch((err) => console.error('[email] new thesis request admin notification failed:', err.message));
 
   res.status(201).json(finalRequest);
 });
