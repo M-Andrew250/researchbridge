@@ -261,17 +261,33 @@ section {
    5. NAVIGATION
    ─────────────────────────────────────────────────────────────────────── */
 
-/* ── 5a. NAVBAR SHELL ── */
+/* ── 5a. NAVBAR SHELL ──
+   Matches the page background at the top and while scrolling up;
+   js/main.js adds .nav-dark while scrolling down. */
 #navbar {
+  --nav-bg: var(--surface);
+  --nav-text: var(--heading);
+  --nav-line: var(--border);
+  --nav-accent: var(--accent);
+
   position: sticky;
   top: 0;
   z-index: 100;
-  background: var(--navy);
+  background: var(--nav-bg);
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 5%;
   height: 68px;
+  box-shadow: 0 1px 0 var(--nav-line);
+  transition: background 0.25s, box-shadow 0.25s;
+}
+
+#navbar.nav-dark {
+  --nav-bg: var(--navy);
+  --nav-text: var(--on-dark);
+  --nav-line: rgba(255, 255, 255, 0.25);
+  --nav-accent: #C0A3F7;
   box-shadow: 0 2px 16px rgba(28, 29, 31, 0.35);
 }
 
@@ -281,7 +297,7 @@ section {
 }
 
 .nav-links a {
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--nav-text);
   font-size: 0.9rem;
   font-weight: 500;
   letter-spacing: 0.03em;
@@ -289,7 +305,7 @@ section {
 }
 
 .nav-links a:hover {
-  color: var(--sky);
+  color: var(--nav-accent);
 }
 
 /* Top-level tabs only (About, Services, Courses, Contact Us) — not
@@ -305,15 +321,15 @@ section {
 /* Marks the current page ("page") or section ("true", used on the
    individual course and service pages) in the navbar. */
 .nav-links a[aria-current] {
-  color: var(--on-dark);
+  color: var(--nav-text);
   box-shadow: inset 0 -2px 0 var(--sky);
 }
 
 /* ── DARK MODE TOGGLE ── */
 .theme-toggle {
   background: none;
-  border: 1.5px solid rgba(255, 255, 255, 0.25);
-  color: var(--on-dark);
+  border: 1.5px solid var(--nav-line);
+  color: var(--nav-text);
   width: 38px;
   height: 38px;
   border-radius: 50%;
@@ -326,7 +342,7 @@ section {
 }
 
 .theme-toggle:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(164, 53, 240, 0.1);
   border-color: var(--sky);
   transform: scale(1.08);
 }
@@ -367,7 +383,7 @@ section {
   object-fit: contain;
   border-radius: 50%;
   /* White background so the circular
-     logo looks clean on dark navbar */
+     logo looks clean on the navbar */
   background: var(--surface);
   padding: 2px;
   flex-shrink: 0;
@@ -377,7 +393,7 @@ section {
   font-family: 'Playfair Display', serif;
   font-size: 1.15rem;
   font-weight: 700;
-  color: var(--on-dark);
+  color: var(--nav-text, var(--on-dark)); /* the footer has no --nav-text */
   line-height: 1.2;
 }
 
@@ -815,7 +831,7 @@ section {
   display: block;
   width: 24px;
   height: 2px;
-  background: var(--surface);
+  background: var(--nav-text);
   border-radius: 2px;
   transition: transform 0.3s, opacity 0.3s;
 }
@@ -843,7 +859,7 @@ section {
     top: 68px;
     left: 0;
     right: 0;
-    background: var(--navy);
+    background: var(--nav-bg);
     flex-direction: column;
     gap: 0;
     padding: 0;
@@ -855,7 +871,7 @@ section {
   }
 
   .nav-links.open {
-    max-height: 300px;
+    max-height: min(480px, calc(100vh - 68px));
     overflow-y: auto;
     padding: 0.5rem 0 1rem;
   }
@@ -868,7 +884,7 @@ section {
     display: block;
     padding: 0.85rem 1.5rem;
     font-size: 0.95rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid var(--nav-line);
   }
 
 }
@@ -886,8 +902,6 @@ section {
 @media (max-width: 768px) {
   .nav-mobile-auth {
     display: block;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    margin-top: 0.5rem;
     padding-top: 0.5rem;
   }
 
@@ -901,16 +915,16 @@ section {
     display: block;
     padding: 0.85rem 1.5rem;
     font-size: 0.95rem;
-    color: rgba(255, 255, 255, 0.8);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    color: var(--nav-text);
+    border-bottom: 1px solid var(--nav-line);
   }
 
   .nav-mobile-auth a:hover {
-    color: var(--sky);
+    color: var(--nav-accent);
   }
 
   .nav-mobile-auth a.nav-mobile-signup {
-    color: var(--sky);
+    color: var(--nav-accent);
     font-weight: 700;
   }
 }
@@ -1056,19 +1070,19 @@ section {
 }
 
 .auth-btn-login {
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--nav-text);
   font-size: 0.85rem;
   font-weight: 500;
   text-decoration: none;
   padding: 0.4rem 0.8rem;
   border-radius: 6px;
-  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  border: 1.5px solid var(--nav-line);
   transition: border-color 0.2s, color 0.2s;
 }
 
 .auth-btn-login:hover {
   border-color: var(--sky);
-  color: var(--sky);
+  color: var(--nav-accent);
 }
 
 .auth-btn-signup {
@@ -1162,7 +1176,7 @@ a.auth-welcome:hover {
   gap: 0.3rem;
   background: none;
   border: none;
-  color: var(--sky);
+  color: var(--nav-accent);
   font-size: 0.85rem;
   font-weight: 600;
   font-family: 'Inter', sans-serif;
@@ -1172,7 +1186,7 @@ a.auth-welcome:hover {
 }
 
 .account-trigger:hover {
-  color: var(--on-dark);
+  color: var(--nav-text);
 }
 
 .account-dropdown.open .account-trigger .dropdown-arrow {
@@ -1658,6 +1672,8 @@ a.auth-welcome:hover {
   background: rgba(164, 53, 240, 0.1);
 }
 
+#hero .btn-outline[hidden] { display: none; }
+
 #hero .btn-primary {
   box-shadow: 0 10px 24px -10px rgba(164, 53, 240, 0.8);
 }
@@ -1828,6 +1844,12 @@ a.auth-welcome:hover {
   gap: 1rem;
   flex-wrap: wrap;
   margin-bottom: 3.5rem;
+}
+
+/* Room for all three buttons on one line, reaching past the text column. */
+@media (min-width: 1200px) {
+  .hero-buttons { width: max-content; }
+  .hero-buttons a { padding-inline: 1.5rem; }
 }
 
 /* ── HERO STATS ── */

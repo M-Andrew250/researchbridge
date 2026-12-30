@@ -168,6 +168,21 @@ document.querySelectorAll('.module-header, .faq-question').forEach(header => {
 });
 
 
+// ── NAVBAR COLOUR ──
+// Dark while scrolling down; matches the page at the top and while
+// scrolling up.
+const navbar = document.getElementById('navbar');
+if (navbar) {
+  let lastScrollY = window.scrollY;
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY;
+    if (y > 10 && Math.abs(y - lastScrollY) < 5) return; // ignore tiny jitters
+    navbar.classList.toggle('nav-dark', y > 10 && y > lastScrollY);
+    lastScrollY = y;
+  }, { passive: true });
+}
+
+
 // ── SCROLL PROGRESS BAR ──
 const progressBar = document.getElementById('progressBar');
 if (progressBar) {

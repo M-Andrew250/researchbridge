@@ -171,6 +171,8 @@
             <div class="hero-buttons">
                 <a href="pages/services/" class="btn-primary">Explore Services</a>
                 <a href="pages/courses/" class="btn-outline">Explore Courses →</a>
+                <!-- Filled in below when a training is scheduled -->
+                <a class="btn-outline" id="heroApply" hidden></a>
             </div>
 
             <div class="hero-stats">
@@ -336,7 +338,7 @@
         <p class="training-popup-line"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="images/icons.svg#calendar"/></svg> <span id="trainingPopupDate"></span></p>
         <p class="training-popup-line"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="images/icons.svg#landmark"/></svg> <span id="trainingPopupVenue"></span></p>
         <div class="training-popup-actions">
-            <button type="button" class="btn-primary" id="trainingPopupApply" autofocus>Apply Now →</button>
+            <a class="btn-primary" id="trainingPopupApply" autofocus>Apply Now →</a>
             <button type="button" class="training-popup-later" data-close>Maybe later</button>
         </div>
     </dialog>
@@ -690,28 +692,15 @@
     <script>
       // ── GUEST TRAINING PROMO ──
       (async () => {
-        const supabase = await window.rbcSupabaseReady;
-        const { data: { session } } = await supabase.auth.getSession();
-
-        // If already logged in, both CTAs skip the login/signup
-        // detour and go straight to the destination.
-        function goTo(directPath, loginRedirectPath) {
-          if (session) {
-            window.location.href = directPath;
-          } else {
-            window.location.href = `pages/login?redirect=${encodeURIComponent(loginRedirectPath)}`;
-          }
-        }
-
         const courseCatalog = {
-          excel:   { emoji: '<img src="images/excel.png" alt="" class="icon-img" />', name: 'Excel for Professionals' },
-          python:  { emoji: '<img src="images/python-logo.svg" alt="" class="icon-img" />', name: 'Python for Data Science' },
-          stata:   { emoji: '<img src="images/stata-logo.png" alt="" class="icon-img" />', name: 'Stata for Econometrics' },
-          spss:    { emoji: '<img src="images/spss-logo.png" alt="" class="icon-img" />', name: 'SPSS for Statistical Analysis' },
-          r:       { emoji: '<img src="images/r-logo.svg" alt="" class="icon-img" />', name: 'R for Statistical Computing' },
-          nvivo:   { emoji: '<img src="images/nvivo-logo.jpg" alt="" class="icon-img" />', name: 'NVivo for Qualitative Research' },
-          powerbi: { emoji: '<img src="images/powerbi-logo.svg" alt="" class="icon-img" />', name: 'Power BI for Data Visualization' },
-          kobo:    { emoji: '<img src="images/kobo-logo.png" alt="" class="icon-img" />', name: 'KoBoToolbox for Data Collection' },
+          excel:   { emoji: '<img src="images/excel.png" alt="" class="icon-img" />', short: 'Excel', name: 'Excel for Professionals' },
+          python:  { emoji: '<img src="images/python-logo.svg" alt="" class="icon-img" />', short: 'Python', name: 'Python for Data Science' },
+          stata:   { emoji: '<img src="images/stata-logo.png" alt="" class="icon-img" />', short: 'Stata', name: 'Stata for Econometrics' },
+          spss:    { emoji: '<img src="images/spss-logo.png" alt="" class="icon-img" />', short: 'SPSS', name: 'SPSS for Statistical Analysis' },
+          r:       { emoji: '<img src="images/r-logo.svg" alt="" class="icon-img" />', short: 'R', name: 'R for Statistical Computing' },
+          nvivo:   { emoji: '<img src="images/nvivo-logo.jpg" alt="" class="icon-img" />', short: 'NVivo', name: 'NVivo for Qualitative Research' },
+          powerbi: { emoji: '<img src="images/powerbi-logo.svg" alt="" class="icon-img" />', short: 'Power BI', name: 'Power BI for Data Visualization' },
+          kobo:    { emoji: '<img src="images/kobo-logo.png" alt="" class="icon-img" />', short: 'KoboToolbox', name: 'KoBoToolbox for Data Collection' },
         };
 
         const inPersonBody = document.getElementById('inPersonPromoBody');
@@ -729,7 +718,7 @@
         }
 
         // Each visitor sees it once per training.
-        function showTrainingPopup(workshop, courseName, dateLabel, apply) {
+        function showTrainingPopup(workshop, courseName, dateLabel, applyUrl) {
           const popup = document.getElementById('trainingPopup');
           if (localStorage.getItem('trainingPopupSeen') === workshop.id) return;
 
@@ -742,7 +731,7 @@
             const outside = e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom;
             if (e.target.closest('[data-close]') || (e.target === popup && outside)) popup.close();
           });
-          document.getElementById('trainingPopupApply').addEventListener('click', apply);
+          document.getElementById('trainingPopupApply').href = applyUrl;
           setTimeout(() => {
             popup.showModal();
             localStorage.setItem('trainingPopupSeen', workshop.id);
@@ -753,14 +742,6 @@
           <p>No dates are set right now. Tell us which course you'd like, and we'll contact you to arrange one.</p>
           <a href="pages/enrol?mode=In-Person" class="btn-primary">Tell Me When Dates Open →</a>`;
 
-        document.getElementById('announcementTrack')?.addEventListener('click', (e) => {
-          const cta = e.target.closest('.announcement-cta');
-          if (!cta) return;
-          e.preventDefault();
-          const enrolQuery = cta.dataset.enrolQuery;
-          goTo(`pages/enrol?${enrolQuery}`, `enrol?${enrolQuery}`);
-        });
-
         try {
           const res = await fetch(`${window.rbcApiBaseUrl}/api/workshops/next`);
           const workshop = res.ok ? await res.json() : null;
@@ -769,6 +750,7 @@
             inPersonBody.innerHTML = NO_TRAINING_HTML;
           } else {
             const course = courseCatalog[workshop.course_slug] || { emoji: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="images/icons.svg#book"/></svg>', name: workshop.course_slug };
+            const applyUrl = `pages/enrol?course=${workshop.course_slug}&mode=In-Person&workshop=${workshop.id}`;
             const dateLabel = new Date(workshop.start_date).toLocaleDateString(undefined, {
               year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC',
             });
@@ -786,22 +768,23 @@
                 <span class="promo-workshop-detail-label">Venue</span>
                 <span class="promo-workshop-detail-value">${workshop.venue}</span>
               </div>
-              <a href="#" id="applyTrainingCta" class="btn-primary">Apply for Training →</a>
+              <a href="${applyUrl}" class="btn-primary">Apply for Training →</a>
             `;
 
-            const enrolQuery = `course=${workshop.course_slug}&mode=In-Person&workshop=${workshop.id}`;
-            document.getElementById('applyTrainingCta').addEventListener('click', (e) => {
-              e.preventDefault();
-              goTo(`pages/enrol?${enrolQuery}`, `enrol?${enrolQuery}`);
+            const heroApply = document.getElementById('heroApply');
+            const shortDate = new Date(workshop.start_date).toLocaleDateString('en-GB', {
+              month: 'short', day: 'numeric', timeZone: 'UTC',
             });
+            heroApply.textContent = `Apply: ${course.short || course.name} Training, ${shortDate} →`;
+            heroApply.href = applyUrl;
+            heroApply.hidden = false;
 
-            showTrainingPopup(workshop, course.name, dateLabel,
-              () => goTo(`pages/enrol?${enrolQuery}`, `enrol?${enrolQuery}`));
+            showTrainingPopup(workshop, course.name, dateLabel, applyUrl);
 
             setAnnouncement(
               `<strong>${course.name}</strong> — Next in-person training on ` +
               `<strong>${dateLabel}</strong> in ${workshop.venue}. ` +
-              `<a href="#" class="announcement-link announcement-cta" data-enrol-query="${enrolQuery}">Apply Now →</a>`
+              `<a href="${applyUrl}" class="announcement-link">Apply Now →</a>`
             );
           }
         } catch (err) {

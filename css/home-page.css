@@ -416,11 +416,6 @@
   margin-top: 1.5rem;
 }
 
-.training-popup .btn-primary {
-  border: 0;
-  font-family: inherit;
-}
-
 .training-popup-close,
 .training-popup-later {
   border: 0;
