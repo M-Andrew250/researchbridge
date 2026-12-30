@@ -574,6 +574,25 @@ describe('team alerts', () => {
     }
   });
 
+  test('anyone can read course prices, only an admin can set them', async () => {
+    const admin = await createTestUser();
+    const save = (prices) => fetch(`${API}/api/admin/course-prices`, {
+      method: 'PATCH', headers: { ...admin.authHeader, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prices }),
+    });
+    try {
+      const res = await fetch(`${API}/api/course-prices`);
+      assert.equal(res.status, 200);
+      assert.equal(typeof await res.json(), 'object');
+      assert.equal((await save({ excel: { inPerson: 0, online: null } })).status, 403);
+      await serverSupabase.from('profiles').update({ is_admin: true }).eq('id', admin.userId);
+      // Only an invalid price, so the real ones never change.
+      assert.equal((await save({ excel: { inPerson: 0, online: null } })).status, 400);
+    } finally {
+      await deleteTestUser(admin.userId);
+    }
+  });
+
   test('a malformed request gets a plain 400, without alerting the team', async () => {
     const res = await fetch(`${API}/api/contact`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{broken',

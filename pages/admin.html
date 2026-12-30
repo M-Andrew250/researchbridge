@@ -345,6 +345,17 @@
       opacity: 0.7;
     }
 
+    .admin-prices {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) repeat(2, minmax(0, 1fr));
+      align-items: center;
+      gap: 0.7rem 1rem;
+      max-width: 720px;
+      margin-bottom: 1.4rem;
+      font-size: 0.88rem;
+      color: var(--heading);
+    }
+
     .admin-form-hint {
       margin-bottom: 1rem;
       font-size: 0.85rem;
@@ -594,6 +605,7 @@
         <button type="button" class="admin-tab" id="tabMessages">Messages</button>
         <button type="button" class="admin-tab" id="tabWorkshops">Workshops</button>
         <button type="button" class="admin-tab" id="tabContent">Course Content</button>
+        <button type="button" class="admin-tab" id="tabPrices">Course Prices</button>
         <button type="button" class="admin-tab" id="tabThesis">Thesis Requests</button>
         <button type="button" class="admin-tab" id="tabThesisPricing">Thesis Pricing</button>
         <button type="button" class="admin-tab" id="tabCertificate">Certificate</button>
@@ -961,6 +973,20 @@
             No thesis requests match these filters.
           </p>
         </div>
+      </div>
+
+      <div id="pricesSection" style="display:none;">
+        <form class="admin-form visible" id="pricesForm">
+          <h3>Course Prices</h3>
+          <p class="admin-form-hint">Price per person, in RWF. Visitors see new prices on the course cards and course pages as soon as you save. Leave a price empty to hide it.</p>
+          <div class="admin-prices" id="pricesRows">
+            <span></span><strong>In person</strong><strong>Online</strong>
+          </div>
+          <div class="admin-form-actions">
+            <button type="submit" class="btn-primary" id="pricesSaveBtn" disabled>Save Prices</button>
+            <span id="pricesStatus" role="status" style="align-self:center; font-size:0.85rem;"></span>
+          </div>
+        </form>
       </div>
 
       <div id="thesisPricingSection" style="display:none;">
@@ -1870,6 +1896,73 @@
         thesisPricingStatus.style.color = '#b91c1c';
       }
       thesisPricingSaveBtn.disabled = false;
+    });
+
+    // ── COURSE PRICES ──
+    const pricesForm = document.getElementById('pricesForm');
+    const pricesRows = document.getElementById('pricesRows');
+    const pricesSaveBtn = document.getElementById('pricesSaveBtn');
+    const pricesStatus = document.getElementById('pricesStatus');
+    const pricedCourses = Object.keys(courseNames).filter(slug => !['data-analysis-general', 'other'].includes(slug));
+    let pricesLoaded = false;
+
+    pricesRows.insertAdjacentHTML('beforeend', pricedCourses.map(slug => `
+      <span>${escapeHtml(courseNames[slug])}</span>
+      ${[['inPerson', 'in person'], ['online', 'online']].map(([mode, label]) => `
+        <div class="admin-form-field">
+          <input type="number" min="1" max="100000000" step="1" inputmode="numeric" data-slug="${slug}" data-mode="${mode}" aria-label="${escapeHtml(courseNames[slug])}, ${label}, RWF" />
+        </div>`).join('')}
+    `).join(''));
+    const priceInputs = [...pricesRows.querySelectorAll('input')];
+
+    function showPricesStatus(text, color) {
+      pricesStatus.textContent = text;
+      pricesStatus.style.color = `var(--${color})`;
+    }
+
+    // Saving stays off until the current prices are in the boxes;
+    // otherwise empty boxes would wipe them.
+    async function loadPrices() {
+      if (pricesLoaded) return;
+      showPricesStatus('Loading…', 'muted');
+      try {
+        const res = await fetch(`${window.rbcApiBaseUrl}/api/course-prices`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const prices = await res.json();
+        priceInputs.forEach(input => { input.value = prices[input.dataset.slug]?.[input.dataset.mode] ?? ''; });
+        pricesLoaded = true;
+        pricesSaveBtn.disabled = false;
+        showPricesStatus('', 'muted');
+      } catch (err) {
+        showPricesStatus('Could not load the current prices. Open this tab again to retry.', 'danger');
+      }
+    }
+
+    pricesForm.addEventListener('input', () => showPricesStatus('Not saved yet', 'muted'));
+
+    pricesForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!pricesLoaded) return;
+      const prices = {};
+      priceInputs.forEach(({ dataset, value }) => {
+        (prices[dataset.slug] ??= {})[dataset.mode] = value === '' ? null : Number(value);
+      });
+
+      pricesSaveBtn.disabled = true;
+      showPricesStatus('Saving…', 'muted');
+      try {
+        const res = await fetch(`${window.rbcApiBaseUrl}/api/admin/course-prices`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', ...authHeader },
+          body: JSON.stringify({ prices }),
+        });
+        const result = await res.json().catch(() => ({}));
+        if (res.ok) showPricesStatus('Saved ✓', 'success');
+        else showPricesStatus(result.error || 'Could not save the prices.', 'danger');
+      } catch (err) {
+        showPricesStatus('Could not reach the server.', 'danger');
+      }
+      pricesSaveBtn.disabled = false;
     });
 
     // ── CERTIFICATE SETTINGS ──
@@ -3089,6 +3182,7 @@
       { tab: tabMessages, section: messagesSection, onShow: () => { if (!messagesLoaded) { messagesLoaded = true; loadMessages(); } } },
       { tab: tabWorkshops, section: workshopsSection, onShow: () => { if (!workshopsLoaded) { workshopsLoaded = true; loadWorkshops(); } } },
       { tab: tabContent, section: contentSection, onShow: null },
+      { tab: document.getElementById('tabPrices'), section: document.getElementById('pricesSection'), onShow: loadPrices },
       { tab: tabThesis, section: thesisSection, onShow: () => { if (!thesisLoaded) { thesisLoaded = true; loadThesisRequests(); } } },
       { tab: tabThesisPricing, section: thesisPricingSection, onShow: () => { if (!thesisPricingLoaded) { thesisPricingLoaded = true; loadThesisPricing(); } } },
       { tab: tabCertificate, section: certificateSection, onShow: () => { if (!certificateSettingsLoaded) { certificateSettingsLoaded = true; loadCertificateSettings(); } } },

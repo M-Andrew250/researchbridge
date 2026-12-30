@@ -9,6 +9,7 @@ import {
   sendGroupEmail, sendThesisStatusEmail,
 } from '../lib/email.js';
 import { courseNames, NON_COURSE_SLUGS } from '../lib/courseNames.js';
+import { saveCoursePrices, toPriceRows } from '../lib/coursePrices.js';
 import { getOpenOnlineCourses } from '../lib/onlineCourses.js';
 import { countWaiting, emailWaitlist } from '../lib/waitlist.js';
 import { MAX_QUIZ_ATTEMPTS } from '../lib/enrolmentProgress.js';
@@ -648,6 +649,23 @@ adminRouter.delete('/workshops/:id', async (req, res) => {
   }
 
   res.status(204).end();
+});
+
+// ── COURSE PRICES ──
+
+// PATCH /api/admin/course-prices — sets the prices of the courses given;
+// others keep theirs. Read them from the public GET /api/course-prices.
+adminRouter.patch('/course-prices', async (req, res) => {
+  const rows = toPriceRows(req.body.prices);
+  if (!rows) {
+    return res.status(400).json({ error: 'Prices must be whole numbers above 0, or left empty.' });
+  }
+  try {
+    await saveCoursePrices(rows);
+    res.json({ ok: true });
+  } catch (err) {
+    sendServerError(res, err, 'admin.coursePrices.save');
+  }
 });
 
 // ── ONLINE COURSE WAITLIST ──

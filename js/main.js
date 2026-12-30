@@ -36,6 +36,30 @@ document.querySelectorAll('[data-online-soon]').forEach(async (el) => {
   if (open?.includes(el.dataset.onlineSoon)) el.remove();
 });
 
+// ── COURSE PRICES ──
+// Fills every <… data-course-price="slug" hidden> inside `root` with the
+// prices set in the admin panel. A course without one stays hidden, as
+// does everything if the request fails. Fetched at most once per page.
+let coursePricesRequest;
+window.rbcFillCoursePrices = async (root = document) => {
+  const spots = root.querySelectorAll('[data-course-price]');
+  if (!spots.length) return;
+  coursePricesRequest ??= fetch(`${window.rbcApiBaseUrl}/api/course-prices`)
+    .then((res) => (res.ok ? res.json() : {}))
+    .catch(() => ({}));
+  const prices = await coursePricesRequest;
+
+  spots.forEach((el) => {
+    const { inPerson, online } = prices[el.dataset.coursePrice] || {};
+    const parts = [[inPerson, 'in person'], [online, 'online']]
+      .filter(([amount]) => amount)
+      .map(([amount, label]) => `<span><strong>RWF ${Number(amount).toLocaleString('en-US')}</strong> ${label}</span>`);
+    el.innerHTML = parts.join('');
+    el.hidden = parts.length === 0;
+  });
+};
+window.rbcFillCoursePrices();
+
 // ── AUTH SESSION STORAGE ("Remember Me") ──
 // Supabase persists the session (access + refresh token) in whatever
 // storage we hand it. Default is session-only (sessionStorage, wiped

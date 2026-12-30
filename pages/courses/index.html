@@ -413,6 +413,7 @@
               <span>${c.modules.length} modules</span>
               <span>All levels</span>
             </div>
+            <div class="course-price" data-course-price="${c.slug}" hidden></div>
             <div class="cc-next is-loading" data-next>&nbsp;</div>
             <div class="cc-badges">
               <span class="cc-badge cc-badge-cert">Certificate</span>
@@ -464,6 +465,7 @@
       emptyEl.hidden = list.length > 0;
       grid.hidden = list.length === 0;
       placePopovers();
+      window.rbcFillCoursePrices(grid);
       list.forEach(c => {
         fillNextWorkshop(c.slug);
         fillOnlineBadge(c.slug);

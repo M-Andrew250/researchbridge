@@ -203,6 +203,7 @@ Tabs, all backed by `/api/admin/*`:
 | Workshops | Create/edit/delete in-person workshop dates |
 | Course Content | Modules → lessons → materials (upload to `course-materials`) → quiz questions/options; email the waitlist once a course is open |
 | Thesis Requests | View submissions, download files (signed URLs), update status |
+| Course Prices | Set each course's in-person and online price (RWF per person); empty = not shown |
 | Thesis Pricing | Edit the quote calculator's rate card |
 | Certificate | Signer name/title/company, logo, signature, wording |
 
@@ -254,6 +255,7 @@ unless `profiles.is_admin`). 🔒 = strict rate limit (10 per 15 min per IP).
 | `GET /workshops/next` | public | Soonest upcoming workshop (homepage widget) |
 | `POST /thesis-requests` 🔒 | optional | Thesis request with up to 5 files (PDF/Word, 20 MB each) |
 | `GET /thesis-requests/me` | required | Caller's thesis requests, for the dashboard (never includes `admin_notes`) |
+| `GET /course-prices` | public | Prices set by the admin; filled into every `data-course-price` element by `main.js` |
 | `GET /thesis-pricing` | public | Quote calculator rates |
 | `GET /certificates/settings` | public | Certificate signer/logo/wording |
 | `GET /certificates/verify/:id` | public | Is this a genuine completed certificate? Returns only name, course, mode, date |
@@ -298,6 +300,7 @@ logged-in user can't apply twice In-Person for the same course
   are emailed their message's category becomes "Online course waitlist
   (emailed)", so nobody is emailed twice; a failed email leaves them on
   the list. Marking a message responded doesn't take anyone off it. At most 50 per click.
+- **`coursePrices.js`** — reads, checks and saves course prices.
 - **`courseNames.js`** — slug → display name (see duplication note in §9).
 - **`errors.js`** — `sendServerError()`: logs the real error, alerts
   the team, and returns a generic 500 so DB internals never reach the
@@ -317,7 +320,7 @@ with a dev server on 4000) and sends real HTTP requests to the
 Supabase project in `server/.env`. Each test creates throwaway
 users/enrolments/content and deletes them afterward.
 
-Covered (43 tests): group emails, error alerts, in-person completion and certificates, past training dates, the weekly limit on progress reminders, emailing the waitlist, the weekly reminder, the online waitlist and account requirement, team alert and thesis status emails, thesis
+Covered (46 tests): course prices, group emails, error alerts, in-person completion and certificates, past training dates, the weekly limit on progress reminders, emailing the waitlist, the weekly reminder, the online waitlist and account requirement, team alert and thesis status emails, thesis
 request privacy, failed quizzes not counting towards completion, resetting quiz attempts, phone-duplicate check, profile update, enrolment
 validation, the one-online-course rule (including that catch-alls
 don't block it), cancelling, duplicate in-person blocking, guest
@@ -360,6 +363,7 @@ migration** — write a new one.
 | `20260714090000_add_country_consent_marketing` | `country`, `marketing_opt_in`, `consent_accepted_at` on profiles and enrolments |
 | `20260714120000_add_certificates_storage_bucket` | Public `certificates` bucket; users write only their own folder |
 | `20260715120000_add_certificate_settings` | `certificate_settings` (singleton); public `site-assets` bucket |
+| `20261230120000_add_course_prices` | `course_prices`, one row per course |
 
 ### Key tables
 - **`profiles`** — one per auth user. `full_name`, `phone`, `country`,
