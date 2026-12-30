@@ -327,6 +327,20 @@
         <button class="announcement-close" id="announcementClose">✕</button>
     </div>
 
+    <!-- TRAINING POP-UP: opened below when a training is scheduled, once
+         per training for each visitor. -->
+    <dialog class="training-popup" id="trainingPopup" aria-labelledby="trainingPopupTitle">
+        <button type="button" class="training-popup-close" aria-label="Close" data-close>✕</button>
+        <p class="home-kicker">Upcoming in-person training</p>
+        <h2 id="trainingPopupTitle"></h2>
+        <p class="training-popup-line"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="images/icons.svg#calendar"/></svg> <span id="trainingPopupDate"></span></p>
+        <p class="training-popup-line"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="images/icons.svg#landmark"/></svg> <span id="trainingPopupVenue"></span></p>
+        <div class="training-popup-actions">
+            <button type="button" class="btn-primary" id="trainingPopupApply" autofocus>Apply Now →</button>
+            <button type="button" class="training-popup-later" data-close>Maybe later</button>
+        </div>
+    </dialog>
+
     <!-- SERVICES -->
     <section class="home-section" aria-labelledby="homeServicesTitle">
       <div class="home-inner">
@@ -714,6 +728,27 @@
           }
         }
 
+        // Each visitor sees it once per training.
+        function showTrainingPopup(workshop, courseName, dateLabel, apply) {
+          const popup = document.getElementById('trainingPopup');
+          if (localStorage.getItem('trainingPopupSeen') === workshop.id) return;
+
+          document.getElementById('trainingPopupTitle').textContent = courseName;
+          document.getElementById('trainingPopupDate').textContent = dateLabel;
+          document.getElementById('trainingPopupVenue').textContent = workshop.venue;
+          popup.addEventListener('click', (e) => {
+            // Clicks on the backdrop also count as clicks on the dialog.
+            const box = popup.getBoundingClientRect();
+            const outside = e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom;
+            if (e.target.closest('[data-close]') || (e.target === popup && outside)) popup.close();
+          });
+          document.getElementById('trainingPopupApply').addEventListener('click', apply);
+          setTimeout(() => {
+            popup.showModal();
+            localStorage.setItem('trainingPopupSeen', workshop.id);
+          }, 1200);
+        }
+
         const NO_TRAINING_HTML = `
           <p>No dates are set right now. Tell us which course you'd like, and we'll contact you to arrange one.</p>
           <a href="pages/enrol?mode=In-Person" class="btn-primary">Tell Me When Dates Open →</a>`;
@@ -735,7 +770,7 @@
           } else {
             const course = courseCatalog[workshop.course_slug] || { emoji: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="images/icons.svg#book"/></svg>', name: workshop.course_slug };
             const dateLabel = new Date(workshop.start_date).toLocaleDateString(undefined, {
-              year: 'numeric', month: 'long', day: 'numeric',
+              year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC',
             });
 
             inPersonBody.innerHTML = `
@@ -759,6 +794,9 @@
               e.preventDefault();
               goTo(`pages/enrol?${enrolQuery}`, `enrol?${enrolQuery}`);
             });
+
+            showTrainingPopup(workshop, course.name, dateLabel,
+              () => goTo(`pages/enrol?${enrolQuery}`, `enrol?${enrolQuery}`));
 
             setAnnouncement(
               `<strong>${course.name}</strong> — Next in-person training on ` +

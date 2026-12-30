@@ -13,18 +13,18 @@ courseNames[slug] = 'Test Course';
 after(() => supabase.from('course_prices').delete().eq('course_slug', slug));
 
 test('invalid prices are refused', () => {
-  const ok = { inPerson: 1000, online: null };
+  const ok = { inPerson: 100, online: null };
   assert.ok(toPriceRows({ excel: ok }));
   for (const bad of [
-    undefined, null, [], {}, 'x', { excel: null }, { excel: { inPerson: 1000 } }, { nope: ok }, { other: ok },
-    ...[0, -5, 1.5, '1000', NaN, 1e12].map((inPerson) => ({ excel: { ...ok, inPerson } })),
+    undefined, null, [], {}, 'x', { excel: null }, { excel: { inPerson: 100 } }, { nope: ok }, { other: ok },
+    ...[0, -5, 1.5, '100', NaN, 40000].map((inPerson) => ({ excel: { ...ok, inPerson } })),
   ]) {
     assert.equal(toPriceRows(bad), null, JSON.stringify(bad));
   }
 });
 
 test('prices can be set, changed and cleared', async () => {
-  for (const price of [{ inPerson: 150000, online: 80000 }, { inPerson: 160000, online: null }, { inPerson: null, online: null }]) {
+  for (const price of [{ inPerson: 150, online: 80 }, { inPerson: 160, online: null }, { inPerson: null, online: null }]) {
     await saveCoursePrices(toPriceRows({ [slug]: price }));
     assert.deepEqual((await getCoursePrices())[slug], price);
   }

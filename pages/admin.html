@@ -742,7 +742,7 @@
             </div>
             <div class="admin-form-field">
               <label for="workshopFee">Fee</label>
-              <input type="text" id="workshopFee" placeholder="e.g. 150,000 RWF" required />
+              <input type="text" id="workshopFee" placeholder="e.g. US$ 40" required />
             </div>
             <div class="admin-form-field">
               <label for="workshopStatus">Status</label>
@@ -978,7 +978,7 @@
       <div id="pricesSection" style="display:none;">
         <form class="admin-form visible" id="pricesForm">
           <h3>Course Prices</h3>
-          <p class="admin-form-hint">Price per person, in RWF. Visitors see new prices on the course cards and course pages as soon as you save. Leave a price empty to hide it.</p>
+          <p class="admin-form-hint">Price per person, in whole US dollars. Visitors see new prices on the course cards and course pages as soon as you save. Leave a price empty to hide it.</p>
           <div class="admin-prices" id="pricesRows">
             <span></span><strong>In person</strong><strong>Online</strong>
           </div>
@@ -1910,7 +1910,7 @@
       <span>${escapeHtml(courseNames[slug])}</span>
       ${[['inPerson', 'in person'], ['online', 'online']].map(([mode, label]) => `
         <div class="admin-form-field">
-          <input type="number" min="1" max="100000000" step="1" inputmode="numeric" data-slug="${slug}" data-mode="${mode}" aria-label="${escapeHtml(courseNames[slug])}, ${label}, RWF" />
+          <input type="number" min="1" max="9999" step="1" inputmode="numeric" data-slug="${slug}" data-mode="${mode}" aria-label="${escapeHtml(courseNames[slug])}, ${label}, US dollars" />
         </div>`).join('')}
     `).join(''));
     const priceInputs = [...pricesRows.querySelectorAll('input')];

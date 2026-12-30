@@ -53,7 +53,7 @@ window.rbcFillCoursePrices = async (root = document) => {
     const { inPerson, online } = prices[el.dataset.coursePrice] || {};
     const parts = [[inPerson, 'in person'], [online, 'online']]
       .filter(([amount]) => amount)
-      .map(([amount, label]) => `<span><strong>RWF ${Number(amount).toLocaleString('en-US')}</strong> ${label}</span>`);
+      .map(([amount, label]) => `<span><strong>US$ ${Number(amount).toLocaleString('en-US')}</strong> ${label}</span>`);
     el.innerHTML = parts.join('');
     el.hidden = parts.length === 0;
   });

@@ -374,3 +374,71 @@
   #trainingPromo .promo-card:hover { transform: none; }
   #trainingPromo .promo-card:hover * { animation: none !important; }
 }
+
+/* ── TRAINING POP-UP ── */
+.training-popup {
+  width: min(440px, calc(100% - 2rem));
+  margin: auto;
+  padding: 2rem;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+}
+
+.training-popup::backdrop { background: rgba(15, 12, 30, 0.55); }
+
+.training-popup .home-kicker { padding-right: 2rem; }
+
+.training-popup h2 {
+  margin: 0.4rem 0 1rem;
+  font-size: 1.6rem;
+  line-height: 1.25;
+  color: var(--heading);
+}
+
+.training-popup-line {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 0.6rem;
+  color: var(--heading);
+}
+
+.training-popup-line .ico { color: var(--accent); }
+
+.training-popup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.2rem;
+  margin-top: 1.5rem;
+}
+
+.training-popup .btn-primary {
+  border: 0;
+  font-family: inherit;
+}
+
+.training-popup-close,
+.training-popup-later {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.training-popup-close {
+  position: absolute;
+  top: 0.8rem;
+  right: 0.8rem;
+  width: 40px;
+  height: 40px;
+}
+
+.training-popup-later { padding: 0.6rem 0; }
+
+.training-popup-close:hover,
+.training-popup-later:hover { color: var(--heading); }

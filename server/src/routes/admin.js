@@ -658,7 +658,7 @@ adminRouter.delete('/workshops/:id', async (req, res) => {
 adminRouter.patch('/course-prices', async (req, res) => {
   const rows = toPriceRows(req.body.prices);
   if (!rows) {
-    return res.status(400).json({ error: 'Prices must be whole numbers above 0, or left empty.' });
+    return res.status(400).json({ error: 'Prices must be whole US dollars from 1 to 9,999, or left empty.' });
   }
   try {
     await saveCoursePrices(rows);

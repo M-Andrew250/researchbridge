@@ -203,7 +203,7 @@ Tabs, all backed by `/api/admin/*`:
 | Workshops | Create/edit/delete in-person workshop dates |
 | Course Content | Modules → lessons → materials (upload to `course-materials`) → quiz questions/options; email the waitlist once a course is open |
 | Thesis Requests | View submissions, download files (signed URLs), update status |
-| Course Prices | Set each course's in-person and online price (RWF per person); empty = not shown |
+| Course Prices | Set each course's in-person and online price (US$ per person); empty = not shown |
 | Thesis Pricing | Edit the quote calculator's rate card |
 | Certificate | Signer name/title/company, logo, signature, wording |
 
@@ -252,7 +252,7 @@ unless `profiles.is_admin`). 🔒 = strict rate limit (10 per 15 min per IP).
 | `GET /online-courses` | public | Slugs of courses open for online enrolment (those with at least one lesson) |
 | `POST /online-courses/waitlist` 🔒 | public | Join a course's online waitlist; saved in `contact_messages` with category "Online course waitlist" |
 | `GET /workshops?course=` | public | Upcoming workshops for one course (past dates are left out) |
-| `GET /workshops/next` | public | Soonest upcoming workshop (homepage widget) |
+| `GET /workshops/next` | public | Soonest upcoming workshop (homepage pop-up, bar and card) |
 | `POST /thesis-requests` 🔒 | optional | Thesis request with up to 5 files (PDF/Word, 20 MB each) |
 | `GET /thesis-requests/me` | required | Caller's thesis requests, for the dashboard (never includes `admin_notes`) |
 | `GET /course-prices` | public | Prices set by the admin; filled into every `data-course-price` element by `main.js` |
@@ -364,6 +364,7 @@ migration** — write a new one.
 | `20260714120000_add_certificates_storage_bucket` | Public `certificates` bucket; users write only their own folder |
 | `20260715120000_add_certificate_settings` | `certificate_settings` (singleton); public `site-assets` bucket |
 | `20261230120000_add_course_prices` | `course_prices`, one row per course |
+| `20261230160000_course_prices_in_usd` | Prices in US dollars; the RWF columns are no longer used |
 
 ### Key tables
 - **`profiles`** — one per auth user. `full_name`, `phone`, `country`,
