@@ -476,56 +476,56 @@
           <img src="../images/excel.png" alt="" /><span>Excel</span>
           <div class="cb-chip-panel">
             <div class="cb-chip-training" data-training><p class="cb-chip-loading">Loading…</p></div>
-            <a href="#" class="cb-chip-online-btn" data-online-cta>Take This Course Online →</a>
+            <a href="#" class="cb-chip-online-btn" data-online-cta>Join the Online Waitlist →</a>
           </div>
         </div>
         <div class="cb-course-chip" data-slug="python" style="--x:38%; --y:4%; --delay:0.6s; --dur:7.2s;">
           <img src="../images/python-logo.svg" alt="" /><span>Python</span>
           <div class="cb-chip-panel">
             <div class="cb-chip-training" data-training><p class="cb-chip-loading">Loading…</p></div>
-            <a href="#" class="cb-chip-online-btn" data-online-cta>Take This Course Online →</a>
+            <a href="#" class="cb-chip-online-btn" data-online-cta>Join the Online Waitlist →</a>
           </div>
         </div>
         <div class="cb-course-chip edge-right" data-slug="stata" style="--x:72%; --y:12%; --delay:1.1s; --dur:5.8s;">
           <img src="../images/stata-logo.png" alt="" /><span>Stata</span>
           <div class="cb-chip-panel">
             <div class="cb-chip-training" data-training><p class="cb-chip-loading">Loading…</p></div>
-            <a href="#" class="cb-chip-online-btn" data-online-cta>Take This Course Online →</a>
+            <a href="#" class="cb-chip-online-btn" data-online-cta>Join the Online Waitlist →</a>
           </div>
         </div>
         <div class="cb-course-chip edge-left" data-slug="spss" style="--x:16%; --y:42%; --delay:1.6s; --dur:6.8s;">
           <img src="../images/spss-logo.png" alt="" /><span>SPSS</span>
           <div class="cb-chip-panel">
             <div class="cb-chip-training" data-training><p class="cb-chip-loading">Loading…</p></div>
-            <a href="#" class="cb-chip-online-btn" data-online-cta>Take This Course Online →</a>
+            <a href="#" class="cb-chip-online-btn" data-online-cta>Join the Online Waitlist →</a>
           </div>
         </div>
         <div class="cb-course-chip" data-slug="r" style="--x:50%; --y:46%; --delay:0.3s; --dur:6.2s;">
           <img src="../images/r-logo.svg" alt="" /><span>R</span>
           <div class="cb-chip-panel">
             <div class="cb-chip-training" data-training><p class="cb-chip-loading">Loading…</p></div>
-            <a href="#" class="cb-chip-online-btn" data-online-cta>Take This Course Online →</a>
+            <a href="#" class="cb-chip-online-btn" data-online-cta>Join the Online Waitlist →</a>
           </div>
         </div>
         <div class="cb-course-chip edge-right" data-slug="nvivo" style="--x:82%; --y:40%; --delay:0.9s; --dur:7.5s;">
           <img src="../images/nvivo-logo.jpg" alt="" /><span>NVivo</span>
           <div class="cb-chip-panel">
             <div class="cb-chip-training" data-training><p class="cb-chip-loading">Loading…</p></div>
-            <a href="#" class="cb-chip-online-btn" data-online-cta>Take This Course Online →</a>
+            <a href="#" class="cb-chip-online-btn" data-online-cta>Join the Online Waitlist →</a>
           </div>
         </div>
         <div class="cb-course-chip edge-left edge-bottom" data-slug="powerbi" style="--x:8%; --y:74%; --delay:1.4s; --dur:6.6s;">
           <img src="../images/powerbi-logo.svg" alt="" /><span>Power BI</span>
           <div class="cb-chip-panel">
             <div class="cb-chip-training" data-training><p class="cb-chip-loading">Loading…</p></div>
-            <a href="#" class="cb-chip-online-btn" data-online-cta>Take This Course Online →</a>
+            <a href="#" class="cb-chip-online-btn" data-online-cta>Join the Online Waitlist →</a>
           </div>
         </div>
         <div class="cb-course-chip edge-bottom" data-slug="kobo" style="--x:46%; --y:76%; --delay:0.2s; --dur:5.6s;">
           <img src="../images/kobo-logo.png" alt="" /><span>KoBoToolbox</span>
           <div class="cb-chip-panel">
             <div class="cb-chip-training" data-training><p class="cb-chip-loading">Loading…</p></div>
-            <a href="#" class="cb-chip-online-btn" data-online-cta>Take This Course Online →</a>
+            <a href="#" class="cb-chip-online-btn" data-online-cta>Join the Online Waitlist →</a>
           </div>
         </div>
       </div>
@@ -822,7 +822,7 @@
     // ── HERO COURSE CLOUD ──
     // Each floating chip shows that course's next in-person training
     // (same /api/workshops?course= lookup the homepage course cards
-    // use) plus a CTA straight into the online enrolment flow.
+    // use) plus a CTA into online enrolment, or its waitlist.
     (async () => {
       const supabase = await window.rbcSupabaseReady;
       const { data: { session } } = await supabase.auth.getSession();
@@ -844,8 +844,16 @@
         onlineCta.addEventListener('click', (e) => {
           e.preventDefault();
           e.stopPropagation();
-          const enrolQuery = `course=${slug}&mode=Online`;
-          goTo(`enrol?${enrolQuery}`, `enrol?${enrolQuery}`);
+          const enrolPath = `enrol?course=${slug}&mode=Online`;
+          // The waitlist needs no account, so skip the login detour.
+          if (isOpen) goTo(enrolPath, enrolPath);
+          else window.location.href = enrolPath;
+        });
+
+        let isOpen = false;
+        window.rbcOpenOnlineCourses().then((open) => {
+          isOpen = !!open?.includes(slug);
+          if (isOpen) onlineCta.textContent = 'Take This Course Online →';
         });
 
         // Tap-to-toggle for touch devices, which have no :hover —

@@ -336,7 +336,7 @@
             <div class="cc-next is-loading" data-next>&nbsp;</div>
             <div class="cc-badges">
               <span class="cc-badge cc-badge-cert">Certificate</span>
-              <span class="cc-badge cc-badge-mode">Online</span>
+              <span class="cc-badge cc-badge-mode" data-online-badge>Online soon</span>
               <span class="cc-badge cc-badge-mode">In-person</span>
             </div>
           </div>
@@ -384,7 +384,10 @@
       emptyEl.hidden = list.length > 0;
       grid.hidden = list.length === 0;
       placePopovers();
-      list.forEach(c => fillNextWorkshop(c.slug));
+      list.forEach(c => {
+        fillNextWorkshop(c.slug);
+        fillOnlineBadge(c.slug);
+      });
     }
 
     // ── NEXT IN-PERSON DATE ──
@@ -402,8 +405,18 @@
       return workshopCache[slug];
     }
 
+    async function isOpenOnline(slug) {
+      return !!(await window.rbcOpenOnlineCourses())?.includes(slug);
+    }
+
+    async function fillOnlineBadge(slug) {
+      const open = await isOpenOnline(slug);
+      const el = grid.querySelector(`.cc[data-slug="${slug}"] [data-online-badge]`);
+      if (el && open) el.textContent = 'Online';
+    }
+
     async function fillNextWorkshop(slug) {
-      const next = await nextWorkshop(slug);
+      const [next, open] = await Promise.all([nextWorkshop(slug), isOpenOnline(slug)]);
       const el = grid.querySelector(`.cc[data-slug="${slug}"] [data-next]`);
       if (!el) return;
       el.classList.remove('is-loading');
@@ -411,7 +424,7 @@
         const date = new Date(next.start_date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
         el.innerHTML = `${ICONS.calendar}<span>Next in-person: ${esc(date)}</span>`;
       } else {
-        el.innerHTML = `${ICONS.online}<span>Online · start anytime</span>`;
+        el.innerHTML = `${ICONS.online}<span>${open ? 'Online · start anytime' : 'Online version coming soon'}</span>`;
       }
     }
 

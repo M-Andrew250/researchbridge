@@ -224,6 +224,21 @@
       padding: 2rem 0;
     }
 
+    /* Joining a waitlist only needs a name, email and course. */
+    .enrol-form.is-waitlist .enrol-only {
+      display: none;
+    }
+
+    .waitlist-notice {
+      padding: 1rem;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      background: var(--light-bg);
+      color: var(--heading);
+      font-size: 0.85rem;
+      line-height: 1.6;
+    }
+
     .enrol-success.visible {
       display: block;
     }
@@ -336,8 +351,8 @@
         <div class="enrol-course-badge" id="enrolCourseBadge">
           📚 General Enrolment
         </div>
-        <h2>Complete Your Enrolment</h2>
-        <p>Please fill in all fields below. We will send you
+        <h2 id="enrolFormTitle">Complete Your Enrolment</h2>
+        <p id="enrolFormIntro">Please fill in all fields below. We will send you
         a confirmation email and get back to you with details
         on the applied course.</p>
 
@@ -362,14 +377,14 @@
                    placeholder="e.g. jean.uwimana@gmail.com" required />
           </div>
 
-          <div class="form-group">
+          <div class="form-group enrol-only">
             <label for="country">Country *</label>
             <select id="country" required>
               <option value="">Select your country…</option>
             </select>
           </div>
 
-          <div class="form-group">
+          <div class="form-group enrol-only">
             <label for="phone">Phone / WhatsApp * — enter your number without the country code</label>
             <div class="phone-group">
               <div class="phone-dial-code" id="phoneDialCode">+—</div>
@@ -378,13 +393,13 @@
             </div>
           </div>
 
-          <div class="form-group">
+          <div class="form-group enrol-only">
             <label for="organisation">Organisation / Institution</label>
             <input type="text" id="organisation"
                    placeholder="e.g. University of Rwanda" />
           </div>
 
-          <div class="form-group">
+          <div class="form-group enrol-only">
             <label for="category">I am enrolling as *</label>
             <select id="category" required>
               <option value="">Select category</option>
@@ -426,6 +441,15 @@
             </select>
           </div>
 
+          <div class="form-group" id="waitlistNotice" style="display:none;">
+            <div class="waitlist-notice">
+              <strong>Online learning is coming soon.</strong>
+              Join the waitlist and we'll email you when it opens. No
+              account or payment needed. To start sooner, choose
+              In-Person above.
+            </div>
+          </div>
+
           <div class="form-group" id="onlineLoginNotice" style="display:none;">
             <div style="background:#fff7e6; border:1.5px solid #f5c860; border-radius:8px; padding:1rem;">
               <p style="font-size:0.85rem; color: var(--heading); line-height:1.6; margin-bottom:0.7rem;">
@@ -438,7 +462,7 @@
             </div>
           </div>
 
-          <div class="form-group">
+          <div class="form-group enrol-only">
             <label for="level">Your Current Level *</label>
             <select id="level" required>
               <option value="">Select your level</option>
@@ -448,18 +472,18 @@
             </select>
           </div>
 
-          <div class="form-group">
+          <div class="form-group enrol-only">
             <label for="comments">Additional Comments</label>
             <textarea id="comments"
               placeholder="Any questions or special requirements?"></textarea>
           </div>
 
-          <div class="auth-checkbox-row">
+          <div class="auth-checkbox-row enrol-only">
             <input type="checkbox" id="enrolConsent" />
             <label for="enrolConsent">I agree to ResearchBridge's <a href="terms" target="_blank" rel="noopener">Terms &amp; Privacy</a> policy. *</label>
           </div>
 
-          <div class="auth-checkbox-row">
+          <div class="auth-checkbox-row enrol-only">
             <input type="checkbox" id="enrolMarketing" />
             <label for="enrolMarketing">Keep me updated with ResearchBridge news, courses, and announcements.</label>
           </div>
@@ -479,8 +503,8 @@
       <!-- SUCCESS STATE -->
       <div class="enrol-success" id="enrolSuccess">
         <div class="success-icon">🎉</div>
-        <h2>Enrolment Submitted!</h2>
-        <p>Thank you <strong id="successName"></strong>!
+        <h2 id="successTitle">Enrolment Submitted!</h2>
+        <p id="successText">Thank you <strong id="successName"></strong>!
         Your enrolment for <strong id="successCourseName">your selected course</strong>
         has been received. Our team will contact you at
         <strong id="successEmail"></strong> within 24 hours
@@ -665,17 +689,56 @@
       }
     }
 
+    // Courses without lessons yet take waitlist sign-ups instead of
+    // online enrolments. null = not known (still loading, or the
+    // request failed): show the normal form, and let the API decide.
+    let openOnlineCourses = null;
+    window.rbcOpenOnlineCourses().then((open) => {
+      openOnlineCourses = open;
+      updateOnlineGate();
+    });
+
+    function isWaitlist() {
+      if (modeSelect.value !== 'Online' || !openOnlineCourses) return false;
+      const slug = courseSelect.value;
+      if (!slug) return openOnlineCourses.length === 0;
+      // The two catch-all options are enquiries, not courses.
+      if (slug === 'other' || slug === 'data-analysis-general') return false;
+      return !openOnlineCourses.includes(slug);
+    }
+
+    const submitLabel = () => (isWaitlist() ? 'Join the Waitlist →' : 'Submit Enrolment →');
+    const formTitle = document.getElementById('enrolFormTitle');
+    const formIntro = document.getElementById('enrolFormIntro');
+    const enrolIntroText = formIntro.textContent;
+
     // Online courses require an account (to access the learning
-    // platform and track progress); in-person applications don't, so
-    // only Online is gated behind login here.
+    // platform and track progress); in-person applications and the
+    // waitlist don't, so only open Online courses are gated here.
     function updateOnlineGate() {
-      const blocked = modeSelect.value === 'Online' && !hasSession;
+      const waitlist = isWaitlist();
+      const blocked = modeSelect.value === 'Online' && !waitlist && !hasSession;
+      document.getElementById('enrolForm').classList.toggle('is-waitlist', waitlist);
+      document.getElementById('waitlistNotice').style.display = waitlist ? 'block' : 'none';
+      formTitle.textContent = waitlist ? 'Join the Online Waitlist' : 'Complete Your Enrolment';
+      formIntro.textContent = waitlist
+        ? 'Leave your name and email, and we will let you know as soon as this course opens online.'
+        : enrolIntroText;
       onlineLoginNotice.style.display = blocked ? 'block' : 'none';
       enrolSubmit.disabled = blocked;
       enrolSubmit.style.opacity = blocked ? '0.5' : '1';
+      enrolSubmit.textContent = submitLabel();
+
+      // Come back to the course and mode chosen here, not just the
+      // ones the page was opened with.
+      const back = new URLSearchParams(window.location.search);
+      if (courseSelect.value) back.set('course', courseSelect.value);
+      back.set('mode', 'Online');
+      onlineLoginLink.href = `login?redirect=${encodeURIComponent(`enrol?${back}`)}`;
     }
 
     modeSelect.addEventListener('change', updateOnlineGate);
+    courseSelect.addEventListener('change', updateOnlineGate);
 
     courseSelect.addEventListener('change', updateCourseBadge);
 
@@ -690,18 +753,60 @@
       updateOnlineGate();
     }
 
-    // Preserve the destination through the login detour, same pattern
-    // as every other login-gated link on the site — so if the visitor
-    // was mid-way through applying for a specific course, logging in
-    // brings them right back to it instead of a blank enrolment form.
-    onlineLoginLink.href = `login?redirect=${encodeURIComponent(window.location.pathname.split('/').pop() + window.location.search)}`;
-
     // ── ENROLMENT FORM LOGIC ──
     const enrolFormWrap = document.getElementById('enrolFormWrap');
     const enrolSuccess = document.getElementById('enrolSuccess');
     const enrolError = document.getElementById('enrolError');
 
+    async function joinWaitlist() {
+      const firstName = document.getElementById('firstName').value.trim();
+      const lastName = document.getElementById('lastName').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const courseSlug = courseSelect.value;
+
+      if (!firstName || !lastName || !email || !courseSlug) {
+        enrolError.textContent = 'Please enter your name and email, and choose a course.';
+        enrolError.style.display = 'block';
+        return;
+      }
+
+      enrolError.style.display = 'none';
+      enrolSubmit.disabled = true;
+      enrolSubmit.textContent = 'Submitting…';
+
+      try {
+        const res = await fetch(`${window.rbcApiBaseUrl}/api/online-courses/waitlist`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ courseSlug, firstName, lastName, email }),
+        });
+        if (!res.ok) {
+          const { error } = await res.json().catch(() => ({}));
+          enrolError.textContent = error || 'Something went wrong. Please try again.';
+          enrolError.style.display = 'block';
+          enrolSubmit.disabled = false;
+          enrolSubmit.textContent = submitLabel();
+          return;
+        }
+      } catch (err) {
+        enrolError.textContent = 'Could not reach the server. Please check your connection and try again.';
+        enrolError.style.display = 'block';
+        enrolSubmit.disabled = false;
+        enrolSubmit.textContent = submitLabel();
+        return;
+      }
+
+      document.getElementById('successTitle').textContent = 'You’re on the Waitlist!';
+      document.getElementById('successText').textContent =
+        `Thank you, ${firstName}. We will email you at ${email} when ${courseCatalog[courseSlug].name} opens online.`;
+      enrolFormWrap.style.display = 'none';
+      enrolSuccess.classList.add('visible');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
     enrolSubmit.addEventListener('click', async () => {
+      if (isWaitlist()) return joinWaitlist();
+
       // Get values
       const firstName = document.getElementById('firstName').value.trim();
       const lastName = document.getElementById('lastName').value.trim();
@@ -794,12 +899,16 @@
         enrolError.textContent = 'Could not reach the server. Please check your connection and try again.';
         enrolError.style.display = 'block';
         enrolSubmit.disabled = false;
-        enrolSubmit.textContent = 'Submit Enrolment →';
+        enrolSubmit.textContent = submitLabel();
         return;
       }
 
       if (!response.ok) {
-        const { error, existingEnrolmentId } = await response.json().catch(() => ({}));
+        const { error, existingEnrolmentId, waitlist } = await response.json().catch(() => ({}));
+        if (waitlist) {
+          openOnlineCourses = (openOnlineCourses || Object.keys(courseCatalog)).filter((slug) => slug !== courseSlug);
+          updateOnlineGate();
+        }
         if (existingEnrolmentId) {
           enrolError.innerHTML = `${error} <a href="enrolment-detail?id=${existingEnrolmentId}" style="color:inherit; text-decoration:underline; font-weight:600;">Click here to go to your course dashboard.</a>`;
         } else {
@@ -807,7 +916,7 @@
         }
         enrolError.style.display = 'block';
         enrolSubmit.disabled = false;
-        enrolSubmit.textContent = 'Submit Enrolment →';
+        enrolSubmit.textContent = submitLabel();
         return;
       }
 

@@ -161,6 +161,60 @@ describe('auth', () => {
 
 // ── ENROLMENTS ──
 describe('enrolments', () => {
+  // A course only takes online enrolments once it has a lesson.
+  async function addTestLesson(courseSlug) {
+    const { data: mod } = await serverSupabase.from('course_modules').insert({
+      course_slug: courseSlug, title: 'Test Module', order_index: 999,
+    }).select().single();
+    createdModuleIds.add(mod.id);
+    await serverSupabase.from('lessons').insert({
+      module_id: mod.id, title: 'Test Lesson', type: 'document', order_index: 1,
+    });
+    return mod.id;
+  }
+  let excelModuleId;
+  before(async () => { excelModuleId = await addTestLesson('excel'); });
+  after(async () => { await serverSupabase.from('course_modules').delete().eq('id', excelModuleId); });
+
+  test('online enrolment needs an account, and a course without lessons offers the waitlist', async () => {
+    const enrol = (courseSlug) => fetch(`${API}/api/enrolments`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        courseSlug, firstName: 'A', lastName: 'B', email: 'guest@example.org', phone: '+250700000000',
+        country: 'Rwanda', consentAccepted: true, category: 'Individual', mode: 'Online', level: 'Complete Beginner',
+      }),
+    });
+    assert.equal((await enrol('excel')).status, 401, 'guests cannot enrol online');
+
+    const open = await (await fetch(`${API}/api/online-courses`)).json();
+    assert.ok(open.includes('excel'));
+    const closed = ['kobo', 'nvivo', 'powerbi', 'spss', 'r'].find((slug) => !open.includes(slug));
+    if (closed) {
+      const res = await enrol(closed);
+      assert.equal(res.status, 409);
+      assert.equal((await res.json()).waitlist, true);
+    }
+  });
+
+  test('joining the waitlist needs no account, and joining twice is saved once', async () => {
+    const email = `waitlist-${Date.now()}@example.org`;
+    const join = (body) => fetch(`${API}/api/online-courses/waitlist`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ courseSlug: 'kobo', firstName: 'A', lastName: 'B', email, ...body }),
+    });
+    try {
+      assert.equal((await join({ courseSlug: 'other' })).status, 400);
+      assert.equal((await join({ email: 'not-an-email' })).status, 400);
+      assert.equal((await join()).status, 201);
+      assert.equal((await join({ email: email.toUpperCase() })).status, 201);
+      const { data } = await serverSupabase.from('contact_messages').select('*').eq('email', email);
+      assert.equal(data.length, 1);
+      assert.equal(data[0].service_interest, 'KoBoToolbox for Data Collection');
+    } finally {
+      await serverSupabase.from('contact_messages').delete().eq('email', email);
+    }
+  });
+
   test('rejects a submission missing required fields', async () => {
     const res = await fetch(`${API}/api/enrolments`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -233,6 +287,7 @@ describe('enrolments', () => {
 
   test('stopping an incomplete Online enrolment unblocks a new one immediately', async () => {
     const user = await createTestUser();
+    const pythonModuleId = await addTestLesson('python');
 
     const enrol = (courseSlug) => fetch(`${API}/api/enrolments`, {
       method: 'POST', headers: { ...user.authHeader, 'Content-Type': 'application/json' },
@@ -259,6 +314,7 @@ describe('enrolments', () => {
     assert.equal(afterCancel.status, 201, 'cancelling the incomplete course should unblock a new one');
 
     await serverSupabase.from('enrolments').delete().eq('user_id', user.userId);
+    await serverSupabase.from('course_modules').delete().eq('id', pythonModuleId);
     await deleteTestUser(user.userId);
   });
 

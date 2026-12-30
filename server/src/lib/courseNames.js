@@ -19,3 +19,10 @@ export const courseNames = {
   'data-analysis-general': 'Any Course Related to Data Analysis',
   other: 'Other (see comments)',
 };
+
+// "Other" and the general data-analysis catch-all aren't real courses
+// with their own curriculum/progress — they're leads for the team to
+// follow up on directly (still visible via the admin panel and the
+// new-enrolment email), so they're kept out of a user's own
+// dashboard/profile course list.
+export const NON_COURSE_SLUGS = ['data-analysis-general', 'other'];

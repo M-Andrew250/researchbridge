@@ -244,6 +244,8 @@ unless `profiles.is_admin`). 🔒 = strict rate limit (10 per 15 min per IP).
 | `POST /enrolments/:id/lessons/:lessonId/questions/:questionId/check` | online* | Check one answer (practice feedback) |
 | `POST /enrolments/:id/lessons/:lessonId/submit-quiz` | online* | Grade a quiz server-side; max 3 attempts (admins can reset them from the Enrolments tab), best result kept |
 | `POST /contact` 🔒 | public | Contact form |
+| `GET /online-courses` | public | Slugs of courses open for online enrolment (those with at least one lesson) |
+| `POST /online-courses/waitlist` 🔒 | public | Join a course's online waitlist; saved in `contact_messages` with category "Online course waitlist" |
 | `GET /workshops?course=` | public | Upcoming workshops for one course |
 | `GET /workshops/next` | public | Soonest upcoming workshop (homepage widget) |
 | `POST /thesis-requests` 🔒 | optional | Thesis request with up to 5 files (PDF/Word, 20 MB each) |
@@ -255,7 +257,9 @@ unless `profiles.is_admin`). 🔒 = strict rate limit (10 per 15 min per IP).
 
 \* **online** = `requireAuth` + `verifyOnlineEnrolment`.
 
-**Enrolment rules** (`POST /enrolments`): required fields include
+**Enrolment rules** (`POST /enrolments`): **Online** needs an account,
+and a course with no lessons is refused (409 `waitlist: true`) so the
+form offers its waitlist — adding a lesson opens the course; required fields include
 `country` and `consentAccepted`; category/mode/level must match the
 allowed lists; a logged-in user can't start a second **Online**
 course while a real one is below 100% (catch-alls excluded); a
@@ -298,7 +302,7 @@ with a dev server on 4000) and sends real HTTP requests to the
 Supabase project in `server/.env`. Each test creates throwaway
 users/enrolments/content and deletes them afterward.
 
-Covered (28 tests): team alert and thesis status emails, thesis
+Covered (30 tests): the online waitlist and account requirement, team alert and thesis status emails, thesis
 request privacy, failed quizzes not counting towards completion, resetting quiz attempts, phone-duplicate check, profile update, enrolment
 validation, the one-online-course rule (including that catch-alls
 don't block it), cancelling, duplicate in-person blocking, guest
@@ -429,7 +433,7 @@ All templates live in `server/src/lib/email.js`:
 | Welcome | First sign-in → `POST /notifications/welcome` (once per account) |
 | Enrolment received | Every `POST /enrolments` (custom wording for the two catch-alls; cross-sells the next workshop) |
 | New enrolment alert (to team) | Every `POST /enrolments`, sent to `ADMIN_EMAIL` |
-| New contact message alert (to team) | Every `POST /contact`, sent to `ADMIN_EMAIL` |
+| New contact message alert (to team) | Every `POST /contact` and new waitlist sign-up, sent to `ADMIN_EMAIL` |
 | New thesis request alert (to team) | Every `POST /thesis-requests`, sent to `ADMIN_EMAIL` (documents are never attached) |
 | Enrolment confirmed | Admin sets status to `confirmed` |
 | Enrolment cancelled | User cancels, or admin sets `cancelled` (wording differs) |
@@ -456,8 +460,9 @@ plus a new course page, `_redirects`, and `sitemap.xml`.
   "Participation" tabs are placeholders. Thesis requests record a
   preferred payment method only; the team follows up by hand.
 - **Real course pricing** on the course pages.
-- **Server-side enforcement that Online enrolment needs an account**
-  — currently only the enrolment form blocks guests.
+- **Emailing the waitlist.** Nothing is sent automatically when a
+  course opens online; the team emails the people listed in the
+  Messages tab.
 - **Test coverage** for admin, thesis pricing, certificate and
   workshop routes (§5.5).
 - **Resend domain verification** (§9).

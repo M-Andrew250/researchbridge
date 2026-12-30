@@ -3,7 +3,8 @@ import { supabase } from '../config/supabaseClient.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { optionalAuth } from '../middleware/optionalAuth.js';
 import { getEnrolmentProgress } from '../lib/enrolmentProgress.js';
-import { courseNames } from '../lib/courseNames.js';
+import { courseNames, NON_COURSE_SLUGS } from '../lib/courseNames.js';
+import { getOpenOnlineCourses } from '../lib/onlineCourses.js';
 import { sendEnrolmentConfirmationEmail, sendEnrolmentCancelledEmail, sendNewEnrolmentAdminNotification } from '../lib/email.js';
 import { sendServerError } from '../lib/errors.js';
 import { strictLimiter } from '../middleware/rateLimiters.js';
@@ -15,20 +16,14 @@ const CATEGORIES = ['Individual', 'Group (5–10 people)', 'Group (10+ people)']
 const MODES = ['Online', 'In-Person'];
 const LEVELS = ['Complete Beginner', 'Some Basic Knowledge', 'Intermediate'];
 
-// "Other" and the general data-analysis catch-all aren't real courses
-// with their own curriculum/progress — they're leads for the team to
-// follow up on directly (still visible via the admin panel and the
-// new-enrolment email), so they're kept out of a user's own
-// dashboard/profile course list.
-const NON_COURSE_SLUGS = ['data-analysis-general', 'other'];
-
 // Selects an enrolment row together with its linked workshop (null
 // for online enrolments), used by both /me and /:id below.
 const ENROLMENT_SELECT = '*, workshop:workshops(*)';
 
 // POST /api/enrolments — guests and logged-in users can both submit
 // (pages/enrol.html). If a valid session is present, the enrolment
-// is linked to that profile via user_id.
+// is linked to that profile via user_id. Online enrolments always need
+// an account, and the course must have lessons (otherwise: waitlist).
 enrolmentsRouter.post('/', strictLimiter, optionalAuth, async (req, res) => {
   const {
     courseSlug, firstName, lastName, email, phone, country,
@@ -61,11 +56,29 @@ enrolmentsRouter.post('/', strictLimiter, optionalAuth, async (req, res) => {
     return res.status(400).json({ error: 'Invalid level.' });
   }
 
-  // A logged-in user can only have one active (incomplete) online
-  // enrolment at a time — they must finish (100%) before starting
-  // another. Guests aren't checked: without an account there's no
-  // progress to track, so the rule can't meaningfully apply.
-  if (mode === 'Online' && req.user) {
+  if (mode === 'Online') {
+    if (!NON_COURSE_SLUGS.includes(courseSlug)) {
+      let openCourses;
+      try {
+        openCourses = await getOpenOnlineCourses();
+      } catch (err) {
+        return sendServerError(res, err, 'enrolments.create.openCourses');
+      }
+      if (!openCourses.includes(courseSlug)) {
+        return res.status(409).json({
+          error: 'This course isn’t open online yet. You can join the waitlist instead.',
+          waitlist: true,
+        });
+      }
+    }
+
+    // Without an account there's no way to open lessons or track progress.
+    if (!req.user) {
+      return res.status(401).json({ error: 'Please log in to enrol in an online course.' });
+    }
+
+    // Only one active (incomplete) online enrolment at a time — the
+    // user must finish (100%) before starting another.
     const { data: existingOnline, error: existingError } = await supabase
       .from('enrolments')
       .select('id, course_slug')

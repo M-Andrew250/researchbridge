@@ -325,8 +325,9 @@
                     Learn on your own schedule with our full course library —
                     videos, readings, and interactive exercises, with your
                     progress tracked every step of the way.
+                    <strong id="onlinePromoSoon">Coming soon.</strong>
                 </p>
-                <a href="#" id="onlinePromoCta" class="btn-primary">Enrol in Online Learning →</a>
+                <a href="pages/enrol?mode=Online" id="onlinePromoCta" class="btn-primary">Join the Waitlist →</a>
             </div>
 
         </div>
@@ -573,7 +574,7 @@
         }
 
         const NO_TRAINING_MSG = 'No in-person trainings are scheduled right now — check back soon, ' +
-          'or explore our self-paced online courses.';
+          'or join the waitlist for our online courses.';
 
         document.getElementById('announcementTrack')?.addEventListener('click', (e) => {
           const cta = e.target.closest('.announcement-cta');
@@ -630,11 +631,13 @@
           inPersonBody.innerHTML = `<p style="color:var(--muted); font-size:0.9rem;">${NO_TRAINING_MSG}</p>`;
         }
 
-        document.getElementById('onlinePromoCta').addEventListener('click', (e) => {
-          e.preventDefault();
-          // Browsing the catalog needs no login, so go straight there.
-          window.location.href = 'pages/courses/';
-        });
+        // The waitlist wording is replaced once any course is open online.
+        if ((await window.rbcOpenOnlineCourses())?.length) {
+          const cta = document.getElementById('onlinePromoCta');
+          cta.textContent = 'Enrol in Online Learning →';
+          cta.href = 'pages/courses/';
+          document.getElementById('onlinePromoSoon').remove();
+        }
       })();
     </script>
 

@@ -19,6 +19,23 @@ window.rbcApiBaseUrl = ['localhost', '127.0.0.1'].includes(window.location.hostn
   ? 'http://localhost:4000'
   : 'https://api.researchbridgeconsulting.com';
 
+// Slugs of the courses open for online enrolment; the rest show a
+// waitlist. Fetched at most once per page. Resolves to null if the
+// request fails, meaning "unknown".
+let openOnlineRequest;
+window.rbcOpenOnlineCourses = () => {
+  openOnlineRequest ??= fetch(`${window.rbcApiBaseUrl}/api/online-courses`)
+    .then((res) => (res.ok ? res.json() : null))
+    .catch(() => null);
+  return openOnlineRequest;
+};
+
+// "Coming soon" notes on the course pages, removed once that course opens.
+document.querySelectorAll('[data-online-soon]').forEach(async (el) => {
+  const open = await window.rbcOpenOnlineCourses();
+  if (open?.includes(el.dataset.onlineSoon)) el.remove();
+});
+
 // ── AUTH SESSION STORAGE ("Remember Me") ──
 // Supabase persists the session (access + refresh token) in whatever
 // storage we hand it. Default is session-only (sessionStorage, wiped
