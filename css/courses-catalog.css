@@ -33,7 +33,7 @@
 }
 
 .catalog-breadcrumb a {
-  color: var(--royal);
+  color: var(--accent);
   font-weight: 600;
 }
 
@@ -130,7 +130,7 @@
 .catalog-search input::placeholder { color: var(--muted); }
 
 .catalog-search input:focus {
-  border-color: var(--royal);
+  border-color: var(--accent);
   box-shadow: 0 0 0 3px rgba(164, 53, 240, 0.2);
 }
 
@@ -589,9 +589,9 @@
   margin-top: 1.1rem;
   font: inherit;
   font-weight: 700;
-  color: var(--royal);
+  color: var(--accent);
   background: none;
-  border: 1px solid var(--royal);
+  border: 1px solid var(--accent);
   border-radius: 8px;
   padding: 0.6rem 1.2rem;
   cursor: pointer;
@@ -709,7 +709,7 @@
 }
 
 .cc:hover .cc-title a {
-  color: var(--royal);
+  color: var(--accent);
   background-size: 100% 2px;
 }
 

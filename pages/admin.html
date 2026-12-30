@@ -111,8 +111,8 @@
     }
 
     .admin-tab.active {
-      color: var(--royal);
-      border-bottom-color: var(--royal);
+      color: var(--accent);
+      border-bottom-color: var(--accent);
     }
 
     .admin-message-cell {
@@ -253,8 +253,8 @@
 
     .admin-outline-btn {
       background: var(--surface);
-      color: var(--royal);
-      border: 1.5px solid var(--royal);
+      color: var(--accent);
+      border: 1.5px solid var(--accent);
       border-radius: 8px;
       padding: 0.6rem 1.1rem;
       font-family: 'Inter', sans-serif;
@@ -360,7 +360,7 @@
       font-family: 'Inter', sans-serif;
       font-size: 0.82rem;
       font-weight: 600;
-      color: var(--royal);
+      color: var(--accent);
       cursor: pointer;
     }
 
@@ -567,7 +567,7 @@
     </p>
     <div style="display:flex; gap:1rem; justify-content:center; flex-wrap:wrap;">
       <a href="login" class="btn-primary">Log In</a>
-      <a href="../" class="btn-outline" style="border-color:var(--royal); color:var(--royal);">Back to Home</a>
+      <a href="../" class="btn-outline" style="border-color:var(--accent); color:var(--accent);">Back to Home</a>
     </div>
   </div>
 
@@ -716,7 +716,7 @@
           </div>
           <div class="admin-form-actions">
             <button type="submit" class="btn-primary" id="workshopFormSubmit">Save Workshop</button>
-            <button type="button" class="btn-outline" id="workshopFormCancel" style="border-color:var(--royal); color:var(--royal);">Cancel</button>
+            <button type="button" class="btn-outline" id="workshopFormCancel" style="border-color:var(--accent); color:var(--accent);">Cancel</button>
           </div>
         </form>
 
@@ -769,7 +769,7 @@
           </div>
           <div class="admin-form-actions">
             <button type="submit" class="btn-primary" id="moduleFormSubmit">Save Module</button>
-            <button type="button" class="btn-outline" id="moduleFormCancel" style="border-color:var(--royal); color:var(--royal);">Cancel</button>
+            <button type="button" class="btn-outline" id="moduleFormCancel" style="border-color:var(--accent); color:var(--accent);">Cancel</button>
           </div>
         </form>
 
@@ -804,7 +804,7 @@
           <p class="admin-form-note">Content (documents, videos, images, text) is added from the Materials panel after saving this lesson.</p>
           <div class="admin-form-actions">
             <button type="submit" class="btn-primary" id="lessonFormSubmit">Save Lesson</button>
-            <button type="button" class="btn-outline" id="lessonFormCancel" style="border-color:var(--royal); color:var(--royal);">Cancel</button>
+            <button type="button" class="btn-outline" id="lessonFormCancel" style="border-color:var(--accent); color:var(--accent);">Cancel</button>
           </div>
         </form>
 
@@ -853,12 +853,12 @@
             </div>
             <div class="admin-form-actions">
               <button type="submit" class="btn-primary" id="materialFormSubmit">Save Material</button>
-              <button type="button" class="btn-outline" id="materialFormCancel" style="border-color:var(--royal); color:var(--royal);">Cancel</button>
+              <button type="button" class="btn-outline" id="materialFormCancel" style="border-color:var(--accent); color:var(--accent);">Cancel</button>
             </div>
           </form>
 
           <div class="admin-form-actions" style="margin-top:1.5rem; padding-top:1.2rem; border-top:1px solid var(--border);">
-            <button type="button" class="btn-outline" id="materialsPanelClose" style="border-color:var(--royal); color:var(--royal);">Close</button>
+            <button type="button" class="btn-outline" id="materialsPanelClose" style="border-color:var(--accent); color:var(--accent);">Close</button>
           </div>
         </div>
 
@@ -882,12 +882,12 @@
             <button type="button" class="admin-outline-btn" id="addOptionBtn" style="margin-bottom:1.2rem;">+ Add Option</button>
             <div class="admin-form-actions">
               <button type="submit" class="btn-primary" id="questionFormSubmit">Save Question</button>
-              <button type="button" class="btn-outline" id="questionFormCancel" style="border-color:var(--royal); color:var(--royal);">Cancel</button>
+              <button type="button" class="btn-outline" id="questionFormCancel" style="border-color:var(--accent); color:var(--accent);">Cancel</button>
             </div>
           </form>
 
           <div class="admin-form-actions" style="margin-top:1.5rem; padding-top:1.2rem; border-top:1px solid var(--border);">
-            <button type="button" class="btn-outline" id="questionsPanelClose" style="border-color:var(--royal); color:var(--royal);">Close</button>
+            <button type="button" class="btn-outline" id="questionsPanelClose" style="border-color:var(--accent); color:var(--accent);">Close</button>
           </div>
         </div>
 
@@ -1006,14 +1006,14 @@
               <label for="certLogoInput">Logo</label>
               <img id="certLogoPreview" src="" alt="" style="display:block; width:80px; height:80px; object-fit:contain; margin-bottom:0.6rem; border:1.5px solid var(--border); border-radius:8px; background:#fff;" />
               <input type="file" id="certLogoInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" />
-              <button type="button" class="btn-outline" id="certLogoUploadBtn" style="margin-top:0.6rem;">Upload Logo</button>
+              <button type="button" class="btn-outline" id="certLogoUploadBtn" style="margin-top:0.6rem; border-color:var(--accent); color:var(--accent);">Upload Logo</button>
               <p id="certLogoStatus" style="font-size:0.82rem; color:var(--muted); margin-top:0.4rem;"></p>
             </div>
             <div class="admin-form-field">
               <label for="certSignatureInput">Signature</label>
               <img id="certSignaturePreview" src="" alt="" style="display:block; width:150px; height:79px; object-fit:contain; margin-bottom:0.6rem; border:1.5px solid var(--border); border-radius:8px; background:#fff;" />
               <input type="file" id="certSignatureInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" />
-              <button type="button" class="btn-outline" id="certSignatureUploadBtn" style="margin-top:0.6rem;">Upload Signature</button>
+              <button type="button" class="btn-outline" id="certSignatureUploadBtn" style="margin-top:0.6rem; border-color:var(--accent); color:var(--accent);">Upload Signature</button>
               <p id="certSignatureStatus" style="font-size:0.82rem; color:var(--muted); margin-top:0.4rem;"></p>
             </div>
           </div>
@@ -1548,7 +1548,7 @@
           <td>${r.deadline ? formatDate(r.deadline) : '—'}</td>
           <td>${r.payment_method ? escapeHtml(r.payment_method) : '—'}</td>
           <td>${(r.files || []).map(f => f.url
-            ? `<a href="${f.url}" target="_blank" rel="noopener" style="display:block; color:var(--royal); font-size:0.8rem;">${escapeHtml(f.name)}</a>`
+            ? `<a href="${f.url}" target="_blank" rel="noopener" style="display:block; color:var(--accent); font-size:0.8rem;">${escapeHtml(f.name)}</a>`
             : `<span class="admin-sub" style="display:block;">${escapeHtml(f.name)}</span>`).join('') || '—'}</td>
           <td>${formatDate(r.created_at)}</td>
           <td>

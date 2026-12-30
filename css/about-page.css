@@ -18,7 +18,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--royal);
+  color: var(--accent);
 }
 
 [data-theme="dark"] .ab-kicker { color: #C0A3F7; }
@@ -120,7 +120,7 @@
 }
 
 .ab-stat:hover strong {
-  color: var(--royal);
+  color: var(--accent);
   animation: rbcRise 0.45s ease both;
 }
 
@@ -200,7 +200,7 @@
 .ab-card-links a {
   font-size: 0.84rem;
   font-weight: 700;
-  color: var(--royal);
+  color: var(--accent);
 }
 
 .ab-card-links a:hover { text-decoration: underline; }
@@ -234,7 +234,7 @@
 }
 
 .ab-card:hover h3 {
-  color: var(--royal);
+  color: var(--accent);
   background-size: 100% 2px;
 }
 
@@ -283,7 +283,7 @@
   font-size: 2.4rem;
   font-weight: 700;
   letter-spacing: -0.03em;
-  color: var(--royal);
+  color: var(--accent);
   line-height: 1;
 }
 
@@ -341,7 +341,7 @@
   padding-top: 1.2rem;
   font-size: 0.92rem;
   font-weight: 700;
-  color: var(--royal);
+  color: var(--accent);
 }
 
 [data-theme="dark"] .ab-offer-go { color: #D9C2FB; }
@@ -381,7 +381,7 @@
 .ab-verify a {
   font-size: 0.9rem;
   font-weight: 700;
-  color: var(--royal);
+  color: var(--accent);
   white-space: nowrap;
 }
 

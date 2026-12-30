@@ -75,7 +75,7 @@
 }
 
 .sv:hover .sv-title a {
-  color: var(--royal);
+  color: var(--accent);
   background-size: 100% 2px;
 }
 
@@ -245,7 +245,7 @@
   z-index: 1;
   font-size: 0.9rem;
   font-weight: 700;
-  color: var(--royal);
+  color: var(--accent);
 }
 
 .sv-more:hover { text-decoration: underline; }
@@ -368,7 +368,7 @@
 }
 
 .sv-step:hover h3 {
-  color: var(--royal);
+  color: var(--accent);
   background-size: 100% 2px;
 }
 

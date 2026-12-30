@@ -148,9 +148,10 @@
       z-index: 1;
     }
 
+    /* Starts below the caption, with room for the chips to float up. */
     .cb-course-cloud {
       position: absolute;
-      inset: 0;
+      inset: 44px 0 0;
     }
 
     .cb-course-chip {
@@ -184,7 +185,7 @@
     .cb-course-chip:hover,
     .cb-course-chip.active {
       animation-play-state: paused;
-      border-color: var(--royal);
+      border-color: var(--accent);
       box-shadow: 0 14px 34px rgba(28, 29, 31, 0.24);
       z-index: 20;
     }
@@ -216,7 +217,7 @@
          that gap ever existing as unhoverable space. */
       padding: 1.6rem 1rem 1rem;
       background: var(--surface);
-      border: 1.5px solid var(--royal);
+      border: 1.5px solid var(--accent);
       border-top: 3px solid var(--royal);
       border-radius: 12px;
       min-width: 230px;
@@ -297,7 +298,7 @@
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      color: var(--royal);
+      color: var(--accent);
       margin: 0 0 0.2rem;
     }
 

@@ -72,7 +72,7 @@ h1 .amp, h2 .amp, h3 .amp {
 /* "← Back to …" reads like the breadcrumb on the overview pages. */
 .back-link,
 .course-hero .back-link {
-  color: var(--royal);
+  color: var(--accent);
   font-size: 0.82rem;
   font-weight: 600;
   margin-bottom: 1rem;
@@ -261,7 +261,7 @@ h1 .amp, h2 .amp, h3 .amp {
 .related-card:hover h3,
 .editor-card:hover h3,
 .instructor-card:hover .instructor-info h3 {
-  color: var(--royal);
+  color: var(--accent);
   background-size: 100% 2px;
 }
 
@@ -283,7 +283,6 @@ h1 .amp, h2 .amp, h3 .amp {
 
 .related-card:hover .related-arrow {
   transform: translateX(4px);
-  color: var(--sky);
 }
 
 .related-arrow { transition: transform 0.25s ease, color 0.25s ease; }
@@ -318,7 +317,7 @@ h1 .amp, h2 .amp, h3 .amp {
     rbcPulse 1.4s ease-out 0.3s infinite;
 }
 
-.step:hover .step-text strong { color: var(--royal); }
+.step:hover .step-text strong { color: var(--accent); }
 [data-theme="dark"] .step:hover .step-text strong { color: #D9C2FB; }
 .step:hover .step-text p { animation: rbcRise 0.45s ease both; }
 
@@ -341,7 +340,7 @@ h1 .amp, h2 .amp, h3 .amp {
 
 .faq-question:hover,
 .module-header:hover .module-title {
-  color: var(--royal);
+  color: var(--accent);
 }
 
 [data-theme="dark"] .faq-question:hover,

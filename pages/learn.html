@@ -138,7 +138,7 @@
     }
 
     .learn-module-title:hover {
-      color: var(--royal);
+      color: var(--accent);
     }
 
     .learn-module-toggle {
@@ -180,7 +180,7 @@
 
     .learn-lesson-item.active {
       background: var(--light-bg);
-      color: var(--royal);
+      color: var(--accent);
       font-weight: 600;
     }
 
@@ -230,7 +230,7 @@
       font-weight: 700;
       letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: var(--royal);
+      color: var(--accent);
       background: var(--light-bg);
       padding: 0.3rem 0.7rem;
       border-radius: 20px;
@@ -296,7 +296,7 @@
     }
 
     .quiz-option.selected {
-      border-color: var(--royal);
+      border-color: var(--accent);
       background: var(--light-bg);
     }
 
@@ -324,8 +324,8 @@
 
     .quiz-check-btn {
       background: var(--surface);
-      color: var(--royal);
-      border: 1.5px solid var(--royal);
+      color: var(--accent);
+      border: 1.5px solid var(--accent);
       border-radius: 8px;
       padding: 0.5rem 1.1rem;
       font-family: 'Inter', sans-serif;
@@ -890,7 +890,7 @@
           } else if (material.type === 'text' && material.contentBody) {
             html += `<div class="learn-document-body">${material.contentBody}</div>`;
           } else if (material.type === 'document' && material.contentUrl) {
-            html += `<p style="margin-bottom:1.5rem;"><a href="${material.contentUrl}" target="_blank" class="btn-outline" style="border-color:var(--royal); color:var(--royal);">Open Document →</a></p>`;
+            html += `<p style="margin-bottom:1.5rem;"><a href="${material.contentUrl}" target="_blank" class="btn-outline" style="border-color:var(--accent); color:var(--accent);">Open Document →</a></p>`;
           }
         });
 
@@ -1111,7 +1111,7 @@
           if (result.passed) {
             resultHtml += `<p style="color:var(--muted); font-size:0.85rem; margin-top:1rem;">The next module is now unlocked.</p>`;
           } else if (result.attemptsRemaining > 0) {
-            resultHtml += `<button type="button" class="btn-outline" id="retakeQuizBtn" style="border-color:var(--royal); color:var(--royal); margin-top:1rem;">Retake (${result.attemptsRemaining} attempt${result.attemptsRemaining === 1 ? '' : 's'} left) →</button>`;
+            resultHtml += `<button type="button" class="btn-outline" id="retakeQuizBtn" style="border-color:var(--accent); color:var(--accent); margin-top:1rem;">Retake (${result.attemptsRemaining} attempt${result.attemptsRemaining === 1 ? '' : 's'} left) →</button>`;
           } else {
             resultHtml += `<p style="color:var(--muted); font-size:0.85rem; margin-top:1rem;">You've used all ${MAX_QUIZ_ATTEMPTS} attempts for this quiz. Please contact us to ask for more attempts.</p>`;
           }
