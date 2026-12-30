@@ -1672,8 +1672,6 @@ a.auth-welcome:hover {
   background: rgba(164, 53, 240, 0.1);
 }
 
-#hero .btn-outline[hidden] { display: none; }
-
 #hero .btn-primary {
   box-shadow: 0 10px 24px -10px rgba(164, 53, 240, 0.8);
 }
@@ -1846,10 +1844,16 @@ a.auth-welcome:hover {
   margin-bottom: 3.5rem;
 }
 
+.hero-buttons > [class^="btn-"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 /* Room for all three buttons on one line, reaching past the text column. */
 @media (min-width: 1200px) {
   .hero-buttons { width: max-content; }
-  .hero-buttons a { padding-inline: 1.5rem; }
+  .hero-buttons > [class^="btn-"] { padding-inline: 1.5rem; }
 }
 
 /* ── HERO STATS ── */

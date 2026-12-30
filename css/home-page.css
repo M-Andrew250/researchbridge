@@ -437,3 +437,111 @@
 
 .training-popup-close:hover,
 .training-popup-later:hover { color: var(--heading); }
+
+/* ── HERO APPLY BUTTON ──
+   A small "ticket" for the next in-person training. */
+.hero-apply {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.35rem 1.1rem 0.35rem 0.4rem;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(110deg, var(--royal), var(--sky), #F0A3E8) border-box;
+  color: var(--heading);
+  line-height: 1.25;
+  overflow: hidden;
+  box-shadow: 0 10px 26px -12px rgba(164, 53, 240, 0.75);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.hero-apply[hidden] { display: none; }
+
+.hero-apply:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 32px -12px rgba(164, 53, 240, 0.95);
+}
+
+.hero-apply-date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  background: linear-gradient(145deg, var(--royal), #9A2BE6);
+  color: #FFFFFF;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.hero-apply-date strong {
+  font-size: 1.1rem;
+  letter-spacing: 0;
+}
+
+.hero-apply-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.hero-apply-text strong {
+  font-size: 0.95rem;
+  color: var(--heading);
+  white-space: nowrap;
+}
+
+.hero-apply-text span {
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hero-apply-go {
+  margin-left: auto;
+  padding-left: 0.8rem;
+  border-left: 1.5px dashed var(--border);
+  color: var(--accent);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 2.2;
+  white-space: nowrap;
+}
+
+.hero-apply-go span {
+  display: inline-block;
+  transition: transform 0.2s;
+}
+
+.hero-apply:hover .hero-apply-go span { transform: translateX(4px); }
+
+/* A light sweeps across every few seconds. */
+.hero-apply::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 40%, rgba(192, 132, 245, 0.35) 50%, transparent 60%);
+  transform: translateX(-100%);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-apply::after { animation: rbcApplyShine 5s ease-in-out 1.5s infinite; }
+}
+
+@keyframes rbcApplyShine {
+  0% { transform: translateX(-100%); }
+  25%, 100% { transform: translateX(100%); }
+}

@@ -172,7 +172,11 @@
                 <a href="pages/services/" class="btn-primary">Explore Services</a>
                 <a href="pages/courses/" class="btn-outline">Explore Courses →</a>
                 <!-- Filled in below when a training is scheduled -->
-                <a class="btn-outline" id="heroApply" hidden></a>
+                <a class="hero-apply" id="heroApply" hidden>
+                    <span class="hero-apply-date"><span id="heroApplyMonth"></span><strong id="heroApplyDay"></strong></span>
+                    <span class="hero-apply-text"><strong id="heroApplyCourse"></strong><span id="heroApplyVenue"></span></span>
+                    <span class="hero-apply-go">Apply <span aria-hidden="true">→</span></span>
+                </a>
             </div>
 
             <div class="hero-stats">
@@ -772,10 +776,12 @@
             `;
 
             const heroApply = document.getElementById('heroApply');
-            const shortDate = new Date(workshop.start_date).toLocaleDateString('en-GB', {
-              month: 'short', day: 'numeric', timeZone: 'UTC',
-            });
-            heroApply.textContent = `Apply: ${course.short || course.name} Training, ${shortDate} →`;
+            const startDate = new Date(workshop.start_date);
+            const datePart = (options) => startDate.toLocaleDateString('en-GB', { ...options, timeZone: 'UTC' });
+            document.getElementById('heroApplyMonth').textContent = datePart({ month: 'short' });
+            document.getElementById('heroApplyDay').textContent = datePart({ day: 'numeric' });
+            document.getElementById('heroApplyCourse').textContent = `${course.short || course.name} Training`;
+            document.getElementById('heroApplyVenue').textContent = `In person · ${workshop.venue}`;
             heroApply.href = applyUrl;
             heroApply.hidden = false;
 
