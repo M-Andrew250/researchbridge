@@ -197,6 +197,30 @@
       <img src="../images/logo-200.png" alt="ResearchBridge Consulting" class="logo-img" />
       <span class="logo-text">Research<span>Bridge</span></span>
     </a>
+    <button class="nav-hamburger" id="navHamburger" aria-label="Toggle menu">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+
+
+    <ul class="nav-links" id="navLinks">
+      <li><a href="about">About</a></li>
+      <li><a href="services/">Services</a></li>
+      <li><a href="courses/">Courses</a></li>
+      <li><a href="contact">Contact Us</a></li>
+      <li class="nav-mobile-auth">
+        <div class="nav-mobile-auth-loggedout">
+          <a href="login">Log In</a>
+          <a href="signup" class="nav-mobile-signup">Sign Up</a>
+        </div>
+        <div class="nav-mobile-auth-loggedin" style="display:none;">
+          <a href="dashboard"><span class="icon-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="19" y1="20" x2="19" y2="15"/></svg></span> Dashboard</a>
+          <a href="profile"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#user"/></svg></span> Profile</a>
+          <a href="#" class="nav-mobile-logout"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#logout"/></svg></span> Log Out</a>
+        </div>
+      </li>
+    </ul>
     <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode">
       <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
       <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
@@ -213,8 +237,8 @@
         </button>
         <div class="nav-dropdown" id="accountMenu">
           <a href="dashboard"><span class="icon-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="19" y1="20" x2="19" y2="15"/></svg></span> Dashboard</a>
-          <a href="profile"><span>👤</span> Profile</a>
-          <a href="#" id="authLogout"><span>🚪</span> Log Out</a>
+          <a href="profile"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#user"/></svg></span> Profile</a>
+          <a href="#" id="authLogout"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#logout"/></svg></span> Log Out</a>
         </div>
       </div>
     </div>
@@ -222,7 +246,7 @@
 
   <!-- NOT LOGGED IN -->
   <div class="detail-locked" id="detailLocked">
-    <div style="font-size:4rem; margin-bottom:1rem;">🔒</div>
+    <div style="font-size:4rem; margin-bottom:1rem; color:var(--accent);"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#lock"/></svg></div>
     <h2>Please Log In</h2>
     <p style="color:var(--muted); margin-bottom:2rem;">You need to be logged in to view this enrolment.</p>
     <a href="login" class="btn-primary">Log In</a>
@@ -308,7 +332,7 @@
         <!-- PAYMENT DETAILS (stub) -->
         <div class="detail-tab-panel" id="panel-payment">
           <div class="detail-stub">
-            <div class="detail-stub-icon">💳</div>
+            <div class="detail-stub-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#card"/></svg></div>
             <h3>Payment Details Coming Soon</h3>
             <p>Online payment options for this workshop will appear here shortly. In the meantime, our team will contact you with payment instructions.</p>
           </div>
@@ -317,7 +341,7 @@
         <!-- PARTICIPATION CONFIRMATION (stub) -->
         <div class="detail-tab-panel" id="panel-participation">
           <div class="detail-stub">
-            <div class="detail-stub-icon">✅</div>
+            <div class="detail-stub-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#check"/></svg></div>
             <h3>Participation Confirmation Coming Soon</h3>
             <p>Once your payment is received, your confirmed seat details will appear here.</p>
           </div>
@@ -358,7 +382,16 @@
           <li><a href="about">About</a></li>
           <li><a href="services/">Services</a></li>
           <li><a href="courses/">Courses</a></li>
-          <li><a href="contact">Contact</a></li>
+          <li><a href="contact">Contact Us</a></li>
+        </ul>
+      </div>
+      <div class="footer-links">
+        <p class="footer-heading">Services</p>
+        <ul>
+          <li><a href="thesis-editing">Thesis Editing</a></li>
+          <li><a href="data-analysis">Data Analysis</a></li>
+          <li><a href="research-design">Research Design</a></li>
+          <li><a href="capacity-building">Capacity Building</a></li>
         </ul>
       </div>
       <div class="footer-links">
@@ -404,8 +437,8 @@
       kobo:    { emoji: '<img src="../images/kobo-logo.png" alt="" class="icon-img" />', name: 'KoBoToolbox for Data Collection' },
     };
     const statusLabel = {
-      pending: '⏳ Pending Confirmation',
-      confirmed: '✅ Confirmed',
+      pending: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#clock"/></svg> Pending Confirmation',
+      confirmed: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#check"/></svg> Confirmed',
       cancelled: '✕ Cancelled',
     };
 
@@ -439,14 +472,14 @@
       }
 
       const e = await res.json();
-      const course = courseCatalog[e.course_slug] || { emoji: '📚', name: e.course_slug };
+      const course = courseCatalog[e.course_slug] || { emoji: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#book"/></svg>', name: e.course_slug };
 
       document.getElementById('detailCourseName').innerHTML = `${course.emoji} ${course.name}`;
       document.getElementById('detailName').textContent = `${e.first_name} ${e.last_name}`;
       document.getElementById('detailEmail').textContent = e.email;
       document.getElementById('detailPhone').textContent = e.phone;
       document.getElementById('detailCourse').textContent = course.name;
-      document.getElementById('detailStatus').textContent = statusLabel[e.status] || statusLabel.pending;
+      document.getElementById('detailStatus').innerHTML = statusLabel[e.status] || statusLabel.pending;
 
       if (e.workshop) {
         document.getElementById('detailVenue').textContent = e.workshop.venue;

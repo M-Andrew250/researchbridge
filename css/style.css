@@ -64,6 +64,10 @@
   /* Purple text, links and outlines. --royal is too dark to read on a
      dark background, so this one lightens in dark mode. */
   --accent:   var(--royal);
+
+  /* Form error and success messages. */
+  --danger:   #C0392B;
+  --success:  #1A7A4C;
 }
 
 :root[data-theme="dark"] {
@@ -81,6 +85,8 @@
   --surface:  #232427;
   --on-dark:  #FFFFFF;
   --accent:   #C0A3F7;
+  --danger:   #FF8080;
+  --success:  #5FD39A;
 }
 
 
@@ -122,28 +128,16 @@ body {
 }
 
 h1, h2, h3 {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--heading);
   line-height: 1.25;
 }
 
-h1 { font-size: clamp(2rem, 5vw, 3.5rem); }
-h2 { font-size: clamp(1.6rem, 3.5vw, 2.4rem); }
-h3 { font-size: 1.2rem; }
-
-/* Playfair Display's "&" — in both its roman and italic cuts — is a
-   large, ornate calligraphic swash that reads as a mismatched font
-   next to the rest of a bold heading. Georgia's is a plain, ordinary
-   ampersand with no flourish; swapping it in for just that one
-   character (still a serif face, so it doesn't clash) reads as
-   normal punctuation instead of a decoration. Used wherever a heading
-   needs an "&" (e.g. "Thesis Editing & Proofreading"). Small side
-   margins keep it from crowding the surrounding letters. */
-h1 .amp, h2 .amp, h3 .amp {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-style: normal;
-  margin: 0 0.1em;
-}
+h1 { font-size: clamp(2rem, 4.2vw, 3rem); }
+h2 { font-size: clamp(1.5rem, 2.8vw, 2rem); }
+h3 { font-size: 1.2rem; letter-spacing: -0.01em; }
 
 p {
   color: var(--muted);
@@ -308,13 +302,11 @@ section {
   transform: scale(1.08);
 }
 
-.nav-cta {
-  background: var(--sky);
-  color: var(--on-dark) !important;
-  padding: 0.45rem 1.2rem;
-  border-radius: 6px;
-  font-weight: 600 !important;
-  transition: background 0.2s, transform 0.2s !important;
+/* Marks the current page ("page") or section ("true", used on the
+   individual course and service pages) in the navbar. */
+.nav-links a[aria-current] {
+  color: var(--on-dark);
+  box-shadow: inset 0 -2px 0 var(--sky);
 }
 
 /* ── DARK MODE TOGGLE ── */
@@ -350,20 +342,9 @@ section {
 [data-theme="dark"] .theme-icon-sun { display: block; }
 [data-theme="dark"] .theme-icon-moon { display: none; }
 
-.nav-cta:hover {
-  background: var(--royal) !important;
-}
-
 @media (max-width: 768px) {
   .nav-links {
     gap: 1rem;
-  }
-}
-
-@media (max-width: 520px) {
-  /* Hide the CTA on very small screens to save space in the navbar */
-  .nav-cta {
-    display: none;
   }
 }
 
@@ -479,6 +460,39 @@ section {
    with inline SVG line icons. Each hosting element still sets its own
    font-size as before; the icon just reads that via `1em` instead of
    rendering as an emoji glyph. */
+/* Icons from images/icons.svg. Sized by the text around them. */
+.ico {
+  width: 1em;
+  height: 1em;
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: -0.15em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Large standalone icons: purple, with a finer line. */
+.success-icon,
+.auth-success-icon,
+.locked-icon,
+.detail-stub-icon,
+.enrolled-empty-icon,
+.contact-icon,
+.instructor-avatar {
+  color: var(--accent);
+}
+
+.success-icon .ico,
+.auth-success-icon .ico,
+.locked-icon .ico,
+.detail-stub-icon .ico,
+.instructor-avatar .ico {
+  stroke-width: 1.3;
+}
+
 .icon-inline svg,
 .service-icon svg,
 .service-hero-icon svg,
@@ -839,13 +853,6 @@ section {
     padding: 0.85rem 1.5rem;
     font-size: 0.95rem;
     border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-  }
-
-  .nav-links .nav-cta {
-    margin: 0.8rem 1.5rem 0;
-    text-align: center;
-    border-radius: 6px;
-    border-bottom: none;
   }
 
 }
@@ -1815,7 +1822,7 @@ a.auth-welcome:hover {
 }
 
 .stat-num {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Inter', sans-serif;
   font-size: 2rem;
   font-weight: 700;
   color: var(--accent);
@@ -2478,25 +2485,18 @@ a.service-card {
    ─────────────────────────────────────────────────────────────────────── */
 
 #contact {
-  background: var(--navy);
-}
-
-#contact .section-label {
-  color: #C0A3F7;
-}
-
-#contact h2 {
-  color: var(--on-dark);
-}
-
-#contact .section-intro {
-  color: rgba(255, 255, 255, 0.6);
+  background: var(--light-bg);
 }
 
 .contact-grid {
   display: grid;
   grid-template-columns: 1fr 1.4fr;
   gap: 4rem;
+}
+
+.contact-grid > *,
+.contact-form .form-group {
+  min-width: 0;
 }
 
 /* ── CONTACT INFO ── */
@@ -2514,13 +2514,13 @@ a.service-card {
 
 .contact-item-text strong {
   display: block;
-  color: var(--on-dark);
+  color: var(--heading);
   font-size: 0.9rem;
   margin-bottom: 0.2rem;
 }
 
 .contact-item-text span {
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--muted);
   font-size: 0.88rem;
 }
 
@@ -2529,6 +2529,10 @@ a.service-card {
   display: flex;
   flex-direction: column;
   gap: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 2rem;
 }
 
 .form-row {
@@ -2546,18 +2550,18 @@ a.service-card {
 .form-group label {
   font-size: 0.82rem;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--heading);
   letter-spacing: 0.03em;
 }
 
 .form-group input,
 .form-group select,
 .form-group textarea {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1.5px solid rgba(255, 255, 255, 0.15);
+  background: var(--light-bg);
+  border: 1.5px solid var(--border);
   border-radius: 8px;
   padding: 0.75rem 1rem;
-  color: var(--on-dark);
+  color: var(--heading);
   font-family: 'Inter', sans-serif;
   font-size: 0.9rem;
   outline: none;
@@ -2565,19 +2569,19 @@ a.service-card {
 }
 
 .form-group select option {
-  background: var(--navy);
-  color: var(--on-dark);
+  background: var(--surface);
+  color: var(--heading);
 }
 
 .form-group input:focus,
 .form-group select:focus,
 .form-group textarea:focus {
-  border-color: var(--sky);
+  border-color: var(--accent);
 }
 
 .form-group input::placeholder,
 .form-group textarea::placeholder {
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--muted);
 }
 
 .form-group textarea {
@@ -2907,6 +2911,7 @@ footer {
 }
 
 .cookie-icon {
+  color: #C0A3F7;
   font-size: 1.8rem;
   flex-shrink: 0;
   margin-top: 0.1rem;

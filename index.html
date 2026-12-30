@@ -77,8 +77,8 @@
         </div>
         <div class="nav-mobile-auth-loggedin" style="display:none;">
           <a href="pages/dashboard"><span class="icon-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="19" y1="20" x2="19" y2="15"/></svg></span> Dashboard</a>
-          <a href="pages/profile"><span>👤</span> Profile</a>
-          <a href="#" class="nav-mobile-logout"><span>🚪</span> Log Out</a>
+          <a href="pages/profile"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="images/icons.svg#user"/></svg></span> Profile</a>
+          <a href="#" class="nav-mobile-logout"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="images/icons.svg#logout"/></svg></span> Log Out</a>
         </div>
       </li>
 
@@ -105,8 +105,8 @@
                 </button>
                 <div class="nav-dropdown" id="accountMenu">
                     <a href="pages/dashboard"><span class="icon-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="19" y1="20" x2="19" y2="15"/></svg></span> Dashboard</a>
-                    <a href="pages/profile"><span>👤</span> Profile</a>
-                    <a href="#" id="authLogout"><span>🚪</span> Log Out</a>
+                    <a href="pages/profile"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="images/icons.svg#user"/></svg></span> Profile</a>
+                    <a href="#" id="authLogout"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="images/icons.svg#logout"/></svg></span> Log Out</a>
                 </div>
             </div>
             
@@ -290,7 +290,7 @@
          scheduled, rather than advertising an empty schedule. -->
     <div class="announcement-bar hidden" id="announcementBar">
         <div class="announcement-content">
-            <span class="announcement-badge">🏛️ In-Person</span>
+            <span class="announcement-badge"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="images/icons.svg#landmark"/></svg> In-Person</span>
             <div class="announcement-marquee">
                 <div class="announcement-track" id="announcementTrack">
                     <p id="announcementText">Loading upcoming training dates…</p>
@@ -476,7 +476,7 @@
                     <li><a href="pages/about">About</a></li>
                     <li><a href="pages/services/">Services</a></li>
                     <li><a href="pages/courses/">Courses</a></li>
-                    <li><a href="pages/contact">Contact</a></li>
+                    <li><a href="pages/contact">Contact Us</a></li>
                 </ul>
             </div>
 
@@ -486,7 +486,7 @@
                     <li><a href="pages/thesis-editing">Thesis Editing</a></li>
                     <li><a href="pages/data-analysis">Data Analysis</a></li>
                     <li><a href="pages/research-design">Research Design</a></li>
-                    <li><a href="pages/courses/">Short Courses</a></li>
+                    <li><a href="pages/capacity-building">Capacity Building</a></li>
                 </ul>
             </div>
 
@@ -684,7 +684,7 @@
           if (!workshop) {
             inPersonBody.innerHTML = NO_TRAINING_HTML;
           } else {
-            const course = courseCatalog[workshop.course_slug] || { emoji: '📚', name: workshop.course_slug };
+            const course = courseCatalog[workshop.course_slug] || { emoji: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="images/icons.svg#book"/></svg>', name: workshop.course_slug };
             const dateLabel = new Date(workshop.start_date).toLocaleDateString(undefined, {
               year: 'numeric', month: 'long', day: 'numeric',
             });
@@ -737,7 +737,7 @@
 <!-- COOKIE CONSENT BANNER -->
     <div class="cookie-banner" id="cookieBanner">
         <div class="cookie-content">
-            <div class="cookie-icon">🍪</div>
+            <div class="cookie-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="images/icons.svg#cookie"/></svg></div>
             <div class="cookie-text">
             <strong>We use cookies</strong>
             <p>We use cookies to improve your experience on our

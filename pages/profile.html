@@ -334,14 +334,14 @@
            class="logo-img" />
       <span class="logo-text">Research<span>Bridge</span></span>
     </a>
-    <button class="nav-hamburger" id="navHamburger">
+    <button class="nav-hamburger" id="navHamburger" aria-label="Toggle menu">
       <span></span><span></span><span></span>
     </button>
     <ul class="nav-links" id="navLinks">
       <li><a href="about">About</a></li>
       <li><a href="services/">Services</a></li>
       <li><a href="courses/">Courses</a></li>
-      <li><a href="contact">Contact</a></li>
+      <li><a href="contact">Contact Us</a></li>
       <li class="nav-mobile-auth">
         <div class="nav-mobile-auth-loggedout">
           <a href="login">Log In</a>
@@ -349,8 +349,8 @@
         </div>
         <div class="nav-mobile-auth-loggedin" style="display:none;">
           <a href="dashboard"><span class="icon-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="19" y1="20" x2="19" y2="15"/></svg></span> Dashboard</a>
-          <a href="profile"><span>👤</span> Profile</a>
-          <a href="#" class="nav-mobile-logout"><span>🚪</span> Log Out</a>
+          <a href="profile"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#user"/></svg></span> Profile</a>
+          <a href="#" class="nav-mobile-logout"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#logout"/></svg></span> Log Out</a>
         </div>
       </li>
 
@@ -371,8 +371,8 @@
         </button>
         <div class="nav-dropdown" id="accountMenu">
           <a href="dashboard"><span class="icon-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="19" y1="20" x2="19" y2="15"/></svg></span> Dashboard</a>
-          <a href="profile"><span>👤</span> Profile</a>
-          <a href="#" id="authLogout"><span>🚪</span> Log Out</a>
+          <a href="profile"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#user"/></svg></span> Profile</a>
+          <a href="#" id="authLogout"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#logout"/></svg></span> Log Out</a>
         </div>
       </div>
     </div>
@@ -380,7 +380,7 @@
 
   <!-- NOT LOGGED IN STATE -->
   <div class="profile-locked" id="profileLocked">
-    <div style="font-size:4rem; margin-bottom:1rem;">🔒</div>
+    <div style="font-size:4rem; margin-bottom:1rem; color:var(--accent);"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#lock"/></svg></div>
     <h2 style="color: var(--heading); margin-bottom:0.8rem;">Please Log In</h2>
     <p style="color:var(--muted); margin-bottom:2rem; max-width:400px; margin-left:auto; margin-right:auto;">
       You need to be logged in to view your profile.
@@ -400,8 +400,8 @@
     <div class="profile-hero">
       <div class="profile-hero-inner">
         <div class="profile-avatar-wrap">
-          <div class="profile-avatar" id="profileAvatar">👤</div>
-          <div class="profile-avatar-edit" id="avatarEditBtn" title="Change photo">📷</div>
+          <div class="profile-avatar" id="profileAvatar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#user"/></svg></div>
+          <div class="profile-avatar-edit" id="avatarEditBtn" title="Change photo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#camera"/></svg></div>
           <input type="file" id="avatarInput" accept="image/*" style="display:none;" />
         </div>
         <div class="profile-hero-text">
@@ -467,12 +467,12 @@
         <div class="profile-main">
 
           <div>
-            <div class="profile-section-title">📚 Your Online Courses</div>
+            <div class="profile-section-title"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#book"/></svg> Your Online Courses</div>
             <div id="onlineCoursesWrap"></div>
           </div>
 
           <div>
-            <div class="profile-section-title">🏫 Your In-Person Applications</div>
+            <div class="profile-section-title"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#landmark"/></svg> Your In-Person Applications</div>
             <div id="inPersonWrap"></div>
           </div>
 
@@ -515,7 +515,16 @@
           <li><a href="about">About</a></li>
           <li><a href="services/">Services</a></li>
           <li><a href="courses/">Courses</a></li>
-          <li><a href="contact">Contact</a></li>
+          <li><a href="contact">Contact Us</a></li>
+        </ul>
+      </div>
+      <div class="footer-links">
+        <p class="footer-heading">Services</p>
+        <ul>
+          <li><a href="thesis-editing">Thesis Editing</a></li>
+          <li><a href="data-analysis">Data Analysis</a></li>
+          <li><a href="research-design">Research Design</a></li>
+          <li><a href="capacity-building">Capacity Building</a></li>
         </ul>
       </div>
       <div class="footer-links">
@@ -551,7 +560,7 @@
       kobo:    { emoji: '<img src="../images/kobo-logo.png" alt="" class="icon-img" />', name: 'KoBoToolbox for Data Collection' },
     };
     const courseLabel = (slug) => courseCatalog[slug]?.name || slug;
-    const courseIcon = (slug) => courseCatalog[slug]?.emoji || '📚';
+    const courseIcon = (slug) => courseCatalog[slug]?.emoji || '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#book"/></svg>';
 
     function showMessage(el, text, isError) {
       el.textContent = text;
@@ -581,7 +590,7 @@
         } else {
           const initials = (name || session.user.email).trim().split(/\s+/)
             .map(n => n[0]).join('').toUpperCase().slice(0, 2);
-          avatarEl.textContent = initials || '👤';
+          avatarEl.textContent = initials || '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#user"/></svg>';
         }
       }
 
@@ -764,7 +773,7 @@
       } else {
         onlineWrap.innerHTML = onlineCourses.map(e => {
           const percent = e.progressPercent ?? 0;
-          const statusLabel = e.status === 'confirmed' ? '✅ Confirmed' : '⏳ Pending Confirmation';
+          const statusLabel = e.status === 'confirmed' ? '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#check"/></svg> Confirmed' : '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#clock"/></svg> Pending Confirmation';
           const progressBar = e.status === 'confirmed' ? `
             <div class="summary-progress-bar">
               <div class="summary-progress-fill" style="width:${percent}%; background:${percent >= 100 ? '#22c55e' : 'var(--sky)'};"></div>
@@ -778,7 +787,7 @@
           if (e.status !== 'confirmed') {
             link = `<p class="summary-next-steps">Your enrolment is awaiting admin confirmation. The learning platform unlocks once it's confirmed.</p>`;
           } else if (percent >= 100) {
-            link = `<span class="summary-link summary-link-done">🎉 Congratulations!</span>`;
+            link = `<span class="summary-link summary-link-done"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#award"/></svg> Congratulations!</span>`;
           } else {
             const linkLabel = percent > 0 ? 'Continue Learning →' : 'Start the Course →';
             link = `<a href="learn?enrolment=${e.id}" class="summary-link">${linkLabel}</a>`;
@@ -807,7 +816,7 @@
         inPersonWrap.innerHTML = `<div class="profile-empty">You haven't applied for any in-person trainings yet.</div>`;
       } else {
         inPersonWrap.innerHTML = inPersonApps.map(e => {
-          const statusLabel = e.status === 'confirmed' ? '✅ Confirmed' : '⏳ Pending Confirmation';
+          const statusLabel = e.status === 'confirmed' ? '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#check"/></svg> Confirmed' : '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#clock"/></svg> Pending Confirmation';
           const details = e.status === 'confirmed' && e.workshop ? `
             <div class="summary-detail-row"><span>Venue</span><span>${e.workshop.venue}</span></div>
             <div class="summary-detail-row"><span>Date</span><span>${new Date(e.workshop.start_date).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}</span></div>

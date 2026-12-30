@@ -93,7 +93,8 @@
       max-width: 1200px;
       margin: 0 auto 1.5rem;
       display: flex;
-      gap: 0.5rem;
+      flex-wrap: wrap; /* phones: the tabs don't fit on one row */
+      gap: 0 0.5rem;
       border-bottom: 1.5px solid var(--border);
     }
 
@@ -514,14 +515,14 @@
            class="logo-img" />
       <span class="logo-text">Research<span>Bridge</span></span>
     </a>
-    <button class="nav-hamburger" id="navHamburger">
+    <button class="nav-hamburger" id="navHamburger" aria-label="Toggle menu">
       <span></span><span></span><span></span>
     </button>
     <ul class="nav-links" id="navLinks">
       <li><a href="about">About</a></li>
       <li><a href="services/">Services</a></li>
       <li><a href="courses/">Courses</a></li>
-      <li><a href="contact">Contact</a></li>
+      <li><a href="contact">Contact Us</a></li>
       <li class="nav-mobile-auth">
         <div class="nav-mobile-auth-loggedout">
           <a href="login">Log In</a>
@@ -529,8 +530,8 @@
         </div>
         <div class="nav-mobile-auth-loggedin" style="display:none;">
           <a href="dashboard"><span class="icon-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="19" y1="20" x2="19" y2="15"/></svg></span> Dashboard</a>
-          <a href="profile"><span>👤</span> Profile</a>
-          <a href="#" class="nav-mobile-logout"><span>🚪</span> Log Out</a>
+          <a href="profile"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#user"/></svg></span> Profile</a>
+          <a href="#" class="nav-mobile-logout"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#logout"/></svg></span> Log Out</a>
         </div>
       </li>
 
@@ -551,8 +552,8 @@
         </button>
         <div class="nav-dropdown" id="accountMenu">
           <a href="dashboard"><span class="icon-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="19" y1="20" x2="19" y2="15"/></svg></span> Dashboard</a>
-          <a href="profile"><span>👤</span> Profile</a>
-          <a href="#" id="authLogout"><span>🚪</span> Log Out</a>
+          <a href="profile"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#user"/></svg></span> Profile</a>
+          <a href="#" id="authLogout"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#logout"/></svg></span> Log Out</a>
         </div>
       </div>
     </div>
@@ -560,7 +561,7 @@
 
   <!-- ACCESS LOCKED (not logged in, or logged in but not an admin) -->
   <div class="admin-locked" id="adminLocked">
-    <div style="font-size:4rem; margin-bottom:1rem;">🔒</div>
+    <div style="font-size:4rem; margin-bottom:1rem; color:var(--accent);"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#lock"/></svg></div>
     <h2 style="color: var(--heading); margin-bottom:0.8rem;">Admin Access Required</h2>
     <p id="adminLockedMessage" style="color:var(--muted); margin-bottom:2rem; max-width:420px; margin-left:auto; margin-right:auto;">
       You need to be logged in as an administrator to view this page.

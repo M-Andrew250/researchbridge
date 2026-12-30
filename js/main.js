@@ -186,7 +186,7 @@ const tocLinks = document.querySelectorAll('.toc-link');
 
 const sectionIds = [
   'overview', 'instructor', 'outcomes', 'applications',
-  'outline', 'video', 'faq', 'pricing', 'enrol'
+  'outline', 'faq', 'pricing', 'enrol'
 ];
 
 const sectionNames = {
@@ -195,7 +195,6 @@ const sectionNames = {
   outcomes:      'Learning Outcomes',
   applications:  'Real Life Applications',
   outline:       'Course Outline',
-  video:         'Video Tutorial',
   faq:           'FAQ',
   pricing:       'Pricing',
   enrol:         'Enrol Now'

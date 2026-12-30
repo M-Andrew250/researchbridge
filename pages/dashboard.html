@@ -227,7 +227,7 @@
     }
 
     .dashboard-stat-num {
-      font-family: 'Playfair Display', serif;
+      font-family: 'Inter', sans-serif;
       font-size: 2rem;
       font-weight: 700;
       color: var(--accent);
@@ -460,11 +460,9 @@
       overflow: hidden;
     }
 
-    .cert-locked-preview::before {
-      content: '🎓';
+    .cert-locked-preview > .ico {
       font-size: 2.6rem;
       opacity: 0.35;
-      filter: grayscale(1);
     }
 
     .cert-locked-badge {
@@ -753,14 +751,14 @@
            class="logo-img" />
       <span class="logo-text">Research<span>Bridge</span></span>
     </a>
-    <button class="nav-hamburger" id="navHamburger">
+    <button class="nav-hamburger" id="navHamburger" aria-label="Toggle menu">
       <span></span><span></span><span></span>
     </button>
     <ul class="nav-links" id="navLinks">
       <li><a href="about">About</a></li>
       <li><a href="services/">Services</a></li>
       <li><a href="courses/">Courses</a></li>
-      <li><a href="contact">Contact</a></li>
+      <li><a href="contact">Contact Us</a></li>
       <li class="nav-mobile-auth">
         <div class="nav-mobile-auth-loggedout">
           <a href="login">Log In</a>
@@ -768,8 +766,8 @@
         </div>
         <div class="nav-mobile-auth-loggedin" style="display:none;">
           <a href="dashboard"><span class="icon-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="19" y1="20" x2="19" y2="15"/></svg></span> Dashboard</a>
-          <a href="profile"><span>👤</span> Profile</a>
-          <a href="#" class="nav-mobile-logout"><span>🚪</span> Log Out</a>
+          <a href="profile"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#user"/></svg></span> Profile</a>
+          <a href="#" class="nav-mobile-logout"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#logout"/></svg></span> Log Out</a>
         </div>
       </li>
 
@@ -790,8 +788,8 @@
         </button>
         <div class="nav-dropdown" id="accountMenu">
           <a href="dashboard"><span class="icon-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="19" y1="20" x2="19" y2="15"/></svg></span> Dashboard</a>
-          <a href="profile"><span>👤</span> Profile</a>
-          <a href="#" id="authLogout"><span>🚪</span> Log Out</a>
+          <a href="profile"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#user"/></svg></span> Profile</a>
+          <a href="#" id="authLogout"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#logout"/></svg></span> Log Out</a>
         </div>
       </div>
     </div>
@@ -799,7 +797,7 @@
 
   <!-- NOT LOGGED IN STATE -->
   <div class="dashboard-locked" id="dashboardLocked">
-    <div class="locked-icon">🔒</div>
+    <div class="locked-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#lock"/></svg></div>
     <h2>Please Log In</h2>
     <p>You need to be logged in to access your dashboard.</p>
     <div class="dashboard-locked-buttons">
@@ -816,7 +814,7 @@
 
     <div class="dashboard-hero">
       <div class="dashboard-hero-inner">
-        <div class="dashboard-avatar" id="dashboardAvatar">👤</div>
+        <div class="dashboard-avatar" id="dashboardAvatar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#user"/></svg></div>
         <div class="dashboard-hero-text">
           <h1 id="dashboardName">Welcome back!</h1>
           <p id="dashboardEmail">Loading your profile...</p>
@@ -853,7 +851,7 @@
             <h3>Quick Links</h3>
             <a href="courses/"
                class="dashboard-nav-link active">
-              <span>📚</span> Browse Courses
+              <span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#book"/></svg></span> Browse Courses
             </a>
             <a href="services/"
                class="dashboard-nav-link">
@@ -861,11 +859,11 @@
             </a>
             <a href="contact"
                class="dashboard-nav-link">
-              <span>📧</span> Contact Us
+              <span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#mail"/></svg></span> Contact Us
             </a>
             <a href="enrol"
                class="dashboard-nav-link">
-              <span>✍️</span> Enrol in a Course
+              <span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#pencil"/></svg></span> Enrol in a Course
             </a>
           </div>
 
@@ -915,7 +913,7 @@
           <!-- ENROLLED COURSES -->
           <div>
             <div class="dashboard-section-title">
-              📋 My Enrolments
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#clipboard"/></svg> My Enrolments
             </div>
             <div id="enrolledCoursesWrap"></div>
           </div>
@@ -923,7 +921,7 @@
           <!-- THESIS REQUESTS (shown only if there are any) -->
           <div id="thesisRequestsSection" style="display:none;">
             <div class="dashboard-section-title">
-              📄 My Thesis Requests
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#file"/></svg> My Thesis Requests
             </div>
             <div class="thesis-request-list" id="thesisRequestsList"></div>
           </div>
@@ -931,7 +929,7 @@
           <!-- RECENT ACTIVITY -->
           <div>
             <div class="dashboard-section-title">
-              🕐 Recent Activity
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#clock"/></svg> Recent Activity
             </div>
             <div class="activity-list" id="activityList"></div>
           </div>
@@ -988,7 +986,16 @@
           <li><a href="about">About</a></li>
           <li><a href="services/">Services</a></li>
           <li><a href="courses/">Courses</a></li>
-          <li><a href="contact">Contact</a></li>
+          <li><a href="contact">Contact Us</a></li>
+        </ul>
+      </div>
+      <div class="footer-links">
+        <p class="footer-heading">Services</p>
+        <ul>
+          <li><a href="thesis-editing">Thesis Editing</a></li>
+          <li><a href="data-analysis">Data Analysis</a></li>
+          <li><a href="research-design">Research Design</a></li>
+          <li><a href="capacity-building">Capacity Building</a></li>
         </ul>
       </div>
       <div class="footer-links">
@@ -1319,7 +1326,7 @@
         kobo:    { emoji: '<img src="../images/kobo-logo.png" alt="" class="icon-img" />', name: 'KoBoToolbox for Data Collection' },
       };
       const courseLabel = (slug) => courseCatalog[slug]?.name || slug;
-      const courseIcon = (slug) => courseCatalog[slug]?.emoji || '📚';
+      const courseIcon = (slug) => courseCatalog[slug]?.emoji || '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#book"/></svg>';
 
       // Circular learning-progress indicator used on enrolled-course
       // cards — replaces a plain percentage + linear bar with a ring,
@@ -1347,8 +1354,8 @@
         `;
       }
       const statusLabel = {
-        pending: '⏳ Pending Confirmation',
-        confirmed: '✅ Confirmed',
+        pending: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#clock"/></svg> Pending Confirmation',
+        confirmed: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#check"/></svg> Confirmed',
         cancelled: '✕ Cancelled',
       };
 
@@ -1386,14 +1393,14 @@
           ...completedEnrolments.map(e => `
             <div class="cert-unlocked-card" data-enrolment-id="${e.id}">
               <div class="cert-congrats">
-                <h4>🎉 Congratulations, ${firstName}!</h4>
+                <h4><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#award"/></svg> Congratulations, ${firstName}!</h4>
                 <p>You've completed <strong>${courseLabel(e.course_slug)}</strong> — your hard work paid off, and you're now equipped with real, practical skills. Download your certificate below and share the achievement!</p>
               </div>
               <div class="cert-canvas-wrap">
                 <canvas class="cert-canvas"></canvas>
               </div>
               <div class="cert-actions">
-                <button type="button" class="cert-download-btn" data-course="${courseLabel(e.course_slug)}">⬇ Download Certificate</button>
+                <button type="button" class="cert-download-btn" data-course="${courseLabel(e.course_slug)}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#download"/></svg> Download Certificate</button>
                 <a href="#" target="_blank" rel="noopener" class="cert-linkedin-btn" data-enrolment-id="${e.id}">
                   <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
                   Add to LinkedIn Profile
@@ -1406,8 +1413,9 @@
           ...inProgressEnrolments.map(e => `
             <div class="cert-locked-card">
               <div class="cert-locked-preview">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#cap"/></svg>
                 <div class="cert-locked-badge">
-                  <span class="lock-icon">🔒</span>
+                  <span class="lock-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#lock"/></svg></span>
                   <span>${e.progressPercent}% complete</span>
                 </div>
               </div>
@@ -1531,7 +1539,7 @@
               const nativeBtn = document.createElement('button');
               nativeBtn.type = 'button';
               nativeBtn.className = 'cert-share-btn';
-              nativeBtn.innerHTML = '📤 Share';
+              nativeBtn.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#share"/></svg> Share';
               nativeBtn.addEventListener('click', () => {
                 navigator.share({ files: [file], title: 'My ResearchBridge Certificate', text: shareMessage, url: certUrl }).catch(() => {});
               });
@@ -1548,7 +1556,7 @@
       if (myEnrolments.length === 0) {
         enrolledWrap.innerHTML = `
           <div class="enrolled-empty">
-            <div class="enrolled-empty-icon">📭</div>
+            <div class="enrolled-empty-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#inbox"/></svg></div>
             <h3>No enrolments yet</h3>
             <p>You haven't enrolled in any courses yet.
             Browse our courses and get started!</p>
@@ -1663,7 +1671,7 @@
 
       const activities = [
         {
-          icon: '👤',
+          icon: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#user"/></svg>',
           text: 'Account created',
           time: new Date(session.user.created_at).toLocaleDateString()
         },

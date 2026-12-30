@@ -12,22 +12,6 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 /* ── TYPOGRAPHY ── */
-h1, h2, h3 {
-  font-family: 'Inter', sans-serif;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-h1 { font-size: clamp(2rem, 4.2vw, 3rem); }
-h2 { font-size: clamp(1.5rem, 2.8vw, 2rem); }
-h3 { letter-spacing: -0.01em; }
-
-/* Inter has a normal ampersand, so the Georgia swap isn't needed. */
-h1 .amp, h2 .amp, h3 .amp {
-  font-family: inherit;
-  margin: 0;
-}
-
 .section-label {
   font-size: 0.75rem;
   font-weight: 700;

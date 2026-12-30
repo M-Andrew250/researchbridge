@@ -86,7 +86,7 @@
       margin-bottom: 0.5rem;
     }
 
-    .enrol-card > p {
+    .enrol-form-wrap > p {
       color: var(--muted);
       font-size: 0.9rem;
       margin-bottom: 2rem;
@@ -97,6 +97,39 @@
       display: flex;
       flex-direction: column;
       gap: 1rem;
+    }
+
+    .enrol-form fieldset {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      min-width: 0;
+      border: none;
+    }
+
+    .enrol-form fieldset + fieldset {
+      border-top: 1px solid var(--border);
+      margin-top: 0.8rem;
+      padding-top: 1.6rem;
+    }
+
+    /* Floated so the legend sits inside the box, under the divider. */
+    .enrol-form legend {
+      float: left;
+      width: 100%;
+      color: var(--heading);
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .enrol-form .optional {
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .enrol-form .field-hint {
+      font-size: 0.8rem;
+      line-height: 1.5;
     }
 
     .enrol-form .form-row {
@@ -153,6 +186,11 @@
     .phone-group {
       display: flex;
       gap: 0.5rem;
+    }
+
+    .phone-group input {
+      flex: 1;
+      min-width: 0;
     }
 
     .phone-dial-code {
@@ -286,14 +324,14 @@
            class="logo-img" />
       <span class="logo-text">Research<span>Bridge</span></span>
     </a>
-    <button class="nav-hamburger" id="navHamburger">
+    <button class="nav-hamburger" id="navHamburger" aria-label="Toggle menu">
       <span></span><span></span><span></span>
     </button>
     <ul class="nav-links" id="navLinks">
       <li><a href="about">About</a></li>
       <li><a href="services/">Services</a></li>
       <li><a href="courses/">Courses</a></li>
-      <li><a href="contact" class="nav-cta">Contact Us</a></li>
+      <li><a href="contact">Contact Us</a></li>
       <li class="nav-mobile-auth">
         <div class="nav-mobile-auth-loggedout">
           <a href="login">Log In</a>
@@ -301,8 +339,8 @@
         </div>
         <div class="nav-mobile-auth-loggedin" style="display:none;">
           <a href="dashboard"><span class="icon-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="19" y1="20" x2="19" y2="15"/></svg></span> Dashboard</a>
-          <a href="profile"><span>👤</span> Profile</a>
-          <a href="#" class="nav-mobile-logout"><span>🚪</span> Log Out</a>
+          <a href="profile"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#user"/></svg></span> Profile</a>
+          <a href="#" class="nav-mobile-logout"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#logout"/></svg></span> Log Out</a>
         </div>
       </li>
     </ul>
@@ -323,8 +361,8 @@
         </button>
         <div class="nav-dropdown" id="accountMenu">
           <a href="dashboard"><span class="icon-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="19" y1="20" x2="19" y2="15"/></svg></span> Dashboard</a>
-          <a href="profile"><span>👤</span> Profile</a>
-          <a href="#" id="authLogout"><span>🚪</span> Log Out</a>
+          <a href="profile"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#user"/></svg></span> Profile</a>
+          <a href="#" id="authLogout"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#logout"/></svg></span> Log Out</a>
         </div>
       </div>
     </div>
@@ -349,68 +387,68 @@
       <!-- FORM STATE -->
       <div class="enrol-form-wrap" id="enrolFormWrap">
         <div class="enrol-course-badge" id="enrolCourseBadge">
-          📚 General Enrolment
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#book"/></svg> General Enrolment
         </div>
         <h2 id="enrolFormTitle">Complete Your Enrolment</h2>
-        <p id="enrolFormIntro">Please fill in all fields below. We will send you
-        a confirmation email and get back to you with details
+        <p id="enrolFormIntro">Please fill in every field that is not marked optional.
+        We will send you a confirmation email and get back to you with details
         on the applied course.</p>
 
         <div class="enrol-form" id="enrolForm">
 
+          <fieldset>
+          <legend>About you</legend>
+
           <div class="form-row">
             <div class="form-group">
-              <label for="firstName">First Name *</label>
+              <label for="firstName">First Name</label>
               <input type="text" id="firstName"
                      placeholder="e.g. Jean" required />
             </div>
             <div class="form-group">
-              <label for="lastName">Last Name *</label>
+              <label for="lastName">Last Name</label>
               <input type="text" id="lastName"
                      placeholder="e.g. Uwimana" required />
             </div>
           </div>
 
           <div class="form-group">
-            <label for="email">Email Address *</label>
+            <label for="email">Email Address</label>
             <input type="email" id="email"
                    placeholder="e.g. jean.uwimana@gmail.com" required />
           </div>
 
           <div class="form-group enrol-only">
-            <label for="country">Country *</label>
+            <label for="country">Country</label>
             <select id="country" required>
               <option value="">Select your country…</option>
             </select>
           </div>
 
           <div class="form-group enrol-only">
-            <label for="phone">Phone / WhatsApp * — enter your number without the country code</label>
+            <label for="phone">Phone / WhatsApp</label>
             <div class="phone-group">
               <div class="phone-dial-code" id="phoneDialCode">+—</div>
               <input type="tel" id="phone"
-                     placeholder="e.g. 788123456" required />
+                     placeholder="e.g. 788123456"
+                     aria-describedby="phoneHint" required />
             </div>
+            <p class="field-hint" id="phoneHint">Leave out the country code. It is added from your country above.</p>
           </div>
 
           <div class="form-group enrol-only">
-            <label for="organisation">Organisation / Institution</label>
+            <label for="organisation">Organisation / Institution <span class="optional">(optional)</span></label>
             <input type="text" id="organisation"
                    placeholder="e.g. University of Rwanda" />
           </div>
 
-          <div class="form-group enrol-only">
-            <label for="category">I am enrolling as *</label>
-            <select id="category" required>
-              <option value="">Select category</option>
-              <option>Individual</option>
-              <option>Group (5–10 people)</option>
-              <option>Group (10+ people)</option>
-            </select>
-          </div>
+          </fieldset>
+
+          <fieldset>
+          <legend>Your course</legend>
 
           <div class="form-group">
-            <label for="courseOfInterest">Course of Interest *</label>
+            <label for="courseOfInterest">Course of Interest</label>
             <select id="courseOfInterest" required>
               <option value="">Select a course…</option>
               <option value="excel">Excel for Professionals</option>
@@ -427,13 +465,13 @@
           </div>
 
           <div class="form-group" id="otherCourseGroup" style="display:none;">
-            <label for="otherCourseDescription">Tell us what you're interested in *</label>
+            <label for="otherCourseDescription">Tell us what you're interested in</label>
             <textarea id="otherCourseDescription"
               placeholder="e.g. I need help analysing survey data for my thesis but I'm not sure which tool is right for it."></textarea>
           </div>
 
           <div class="form-group">
-            <label for="mode">Preferred Mode *</label>
+            <label for="mode">Preferred Mode</label>
             <select id="mode" required>
               <option value="">Select mode</option>
               <option>Online</option>
@@ -463,7 +501,17 @@
           </div>
 
           <div class="form-group enrol-only">
-            <label for="level">Your Current Level *</label>
+            <label for="category">I am enrolling as</label>
+            <select id="category" required>
+              <option value="">Select category</option>
+              <option>Individual</option>
+              <option>Group (5–10 people)</option>
+              <option>Group (10+ people)</option>
+            </select>
+          </div>
+
+          <div class="form-group enrol-only">
+            <label for="level">Your Current Level</label>
             <select id="level" required>
               <option value="">Select your level</option>
               <option>Complete Beginner</option>
@@ -473,14 +521,16 @@
           </div>
 
           <div class="form-group enrol-only">
-            <label for="comments">Additional Comments</label>
+            <label for="comments">Additional Comments <span class="optional">(optional)</span></label>
             <textarea id="comments"
               placeholder="Any questions or special requirements?"></textarea>
           </div>
 
+          </fieldset>
+
           <div class="auth-checkbox-row enrol-only">
             <input type="checkbox" id="enrolConsent" />
-            <label for="enrolConsent">I agree to ResearchBridge's <a href="terms" target="_blank" rel="noopener">Terms &amp; Privacy</a> policy. *</label>
+            <label for="enrolConsent">I agree to ResearchBridge's <a href="terms" target="_blank" rel="noopener">Terms &amp; Privacy</a> policy.</label>
           </div>
 
           <div class="auth-checkbox-row enrol-only">
@@ -488,7 +538,7 @@
             <label for="enrolMarketing">Keep me updated with ResearchBridge news, courses, and announcements.</label>
           </div>
 
-          <p id="enrolError" style="color:red; font-size:0.85rem;
+          <p id="enrolError" style="color:var(--danger); font-size:0.85rem;
              display:none;">
             Please fill in all required fields.
           </p>
@@ -502,7 +552,7 @@
 
       <!-- SUCCESS STATE -->
       <div class="enrol-success" id="enrolSuccess">
-        <div class="success-icon">🎉</div>
+        <div class="success-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#award"/></svg></div>
         <h2 id="successTitle">Enrolment Submitted!</h2>
         <p id="successText">Thank you <strong id="successName"></strong>!
         Your enrolment for <strong id="successCourseName">your selected course</strong>
@@ -557,7 +607,16 @@
           <li><a href="about">About</a></li>
           <li><a href="services/">Services</a></li>
           <li><a href="courses/">Courses</a></li>
-          <li><a href="contact">Contact</a></li>
+          <li><a href="contact">Contact Us</a></li>
+        </ul>
+      </div>
+      <div class="footer-links">
+        <p class="footer-heading">Services</p>
+        <ul>
+          <li><a href="thesis-editing">Thesis Editing</a></li>
+          <li><a href="data-analysis">Data Analysis</a></li>
+          <li><a href="research-design">Research Design</a></li>
+          <li><a href="capacity-building">Capacity Building</a></li>
         </ul>
       </div>
       <div class="footer-links">
@@ -599,8 +658,8 @@
       nvivo:   { emoji: '<img src="../images/nvivo-logo.jpg" alt="" class="icon-img" />', name: 'NVivo for Qualitative Research' },
       powerbi: { emoji: '<img src="../images/powerbi-logo.svg" alt="" class="icon-img" />', name: 'Power BI for Data Visualization' },
       kobo:    { emoji: '<img src="../images/kobo-logo.png" alt="" class="icon-img" />', name: 'KoBoToolbox for Data Collection' },
-      'data-analysis-general': { emoji: '📊', name: 'Any Course Related to Data Analysis' },
-      other:   { emoji: '💬', name: 'Other' },
+      'data-analysis-general': { emoji: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#chart"/></svg>', name: 'Any Course Related to Data Analysis' },
+      other:   { emoji: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#message"/></svg>', name: 'Other' },
     };
 
     // Course of Interest — pre-selected (but still changeable) when a
@@ -622,7 +681,7 @@
       const course = courseCatalog[courseSelect.value] || null;
       document.getElementById('enrolCourseBadge').innerHTML = course
         ? `${course.emoji} ${course.name}`
-        : '📚 General Enrolment';
+        : '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#book"/></svg> General Enrolment';
       document.title = course
         ? `Enrol — ${course.name} | ResearchBridge Consulting`
         : 'Enrol | ResearchBridge Consulting';

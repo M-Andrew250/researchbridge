@@ -95,7 +95,7 @@
       color: var(--on-dark);
       font-weight: 700;
       font-size: 1.05rem;
-      font-family: 'Playfair Display', serif;
+      font-family: 'Inter', sans-serif;
     }
 
     .learn-body {
@@ -405,14 +405,14 @@
       <img src="../images/logo-200.png" alt="ResearchBridge Consulting" class="logo-img" />
       <span class="logo-text">Research<span>Bridge</span></span>
     </a>
-    <button class="nav-hamburger" id="navHamburger">
+    <button class="nav-hamburger" id="navHamburger" aria-label="Toggle menu">
       <span></span><span></span><span></span>
     </button>
     <ul class="nav-links" id="navLinks">
-      <li><a href="../">Home</a></li>
+      <li><a href="about">About</a></li>
       <li><a href="services/">Services</a></li>
       <li><a href="courses/">Courses</a></li>
-      <li><a href="contact">Contact</a></li>
+      <li><a href="contact">Contact Us</a></li>
       <li class="nav-mobile-auth">
         <div class="nav-mobile-auth-loggedout">
           <a href="login">Log In</a>
@@ -420,8 +420,8 @@
         </div>
         <div class="nav-mobile-auth-loggedin" style="display:none;">
           <a href="dashboard"><span class="icon-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="19" y1="20" x2="19" y2="15"/></svg></span> Dashboard</a>
-          <a href="profile"><span>👤</span> Profile</a>
-          <a href="#" class="nav-mobile-logout"><span>🚪</span> Log Out</a>
+          <a href="profile"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#user"/></svg></span> Profile</a>
+          <a href="#" class="nav-mobile-logout"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#logout"/></svg></span> Log Out</a>
         </div>
       </li>
 
@@ -442,8 +442,8 @@
         </button>
         <div class="nav-dropdown" id="accountMenu">
           <a href="dashboard"><span class="icon-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="19" y1="20" x2="19" y2="15"/></svg></span> Dashboard</a>
-          <a href="profile"><span>👤</span> Profile</a>
-          <a href="#" id="authLogout"><span>🚪</span> Log Out</a>
+          <a href="profile"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#user"/></svg></span> Profile</a>
+          <a href="#" id="authLogout"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#logout"/></svg></span> Log Out</a>
         </div>
       </div>
     </div>
@@ -451,7 +451,7 @@
 
   <!-- NOT LOGGED IN / NOT FOUND -->
   <div class="learn-locked" id="learnLocked">
-    <div style="font-size:4rem; margin-bottom:1rem;">🔒</div>
+    <div style="font-size:4rem; margin-bottom:1rem; color:var(--accent);"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#lock"/></svg></div>
     <h2 id="learnLockedTitle">Please Log In</h2>
     <p style="color:var(--muted); margin-bottom:2rem;" id="learnLockedText">
       You need to be logged in to access your course.
@@ -490,7 +490,7 @@
         <!-- MAIN LESSON VIEWER -->
         <div class="learn-main" id="learnMain">
           <div class="learn-main-placeholder">
-            <div style="font-size:3rem; margin-bottom:1rem;">👈</div>
+            <div style="font-size:3rem; margin-bottom:1rem; color:var(--accent);"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#arrow-left"/></svg></div>
             <p>Select a lesson from the left to get started.</p>
           </div>
         </div>
@@ -530,7 +530,16 @@
           <li><a href="about">About</a></li>
           <li><a href="services/">Services</a></li>
           <li><a href="courses/">Courses</a></li>
-          <li><a href="contact">Contact</a></li>
+          <li><a href="contact">Contact Us</a></li>
+        </ul>
+      </div>
+      <div class="footer-links">
+        <p class="footer-heading">Services</p>
+        <ul>
+          <li><a href="thesis-editing">Thesis Editing</a></li>
+          <li><a href="data-analysis">Data Analysis</a></li>
+          <li><a href="research-design">Research Design</a></li>
+          <li><a href="capacity-building">Capacity Building</a></li>
         </ul>
       </div>
       <div class="footer-links">
@@ -561,7 +570,7 @@
       kobo:    { emoji: '<img src="../images/kobo-logo.png" alt="" class="icon-img" />', name: 'KoBoToolbox for Data Collection' },
     };
 
-    const lessonTypeIcon = { document: '📄', video: '🎥', exercise: '📝', exam: '🎓' };
+    const lessonTypeIcon = { document: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#file"/></svg>', video: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#video"/></svg>', exercise: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#pencil"/></svg>', exam: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#cap"/></svg>' };
 
     function formatSeconds(total) {
       const m = Math.floor(total / 60);
@@ -745,7 +754,7 @@
       }
 
       const curriculum = await curriculumRes.json();
-      const course = courseCatalog[curriculum.courseSlug] || { emoji: '📚', name: curriculum.courseSlug };
+      const course = courseCatalog[curriculum.courseSlug] || { emoji: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#book"/></svg>', name: curriculum.courseSlug };
 
       document.getElementById('learnCourseName').innerHTML = `${course.emoji} ${course.name}`;
       document.getElementById('learnCourseMeta').textContent =
@@ -775,15 +784,15 @@
           return `
             <div class="learn-module-title ${isOpen ? 'open' : ''}" data-module-index="${i}">
               <span>${m.title}</span>
-              ${!m.unlocked ? '<span class="learn-module-lock" title="Complete the previous module to unlock">🔒</span>' : ''}
+              ${!m.unlocked ? '<span class="learn-module-lock" title="Complete the previous module to unlock"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#lock"/></svg></span>' : ''}
               <span class="learn-module-toggle">▾</span>
             </div>
             <div class="learn-module-lessons ${isOpen ? 'open' : ''}">
               ${m.lessons.map(l => `
                 <div class="learn-lesson-item ${l.locked ? 'locked' : ''} ${l.id === currentLessonId ? 'active' : ''}" data-lesson-id="${l.id}" data-locked="${!!l.locked}">
-                  <span class="learn-lesson-icon">${lessonTypeIcon[l.type] || '📄'}</span>
+                  <span class="learn-lesson-icon">${lessonTypeIcon[l.type] || '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#file"/></svg>'}</span>
                   <span>${l.title}</span>
-                  ${l.locked ? '<span class="learn-lesson-check">🔒</span>' : (l.completed ? '<span class="learn-lesson-check">✓</span>' : '')}
+                  ${l.locked ? '<span class="learn-lesson-check"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#lock"/></svg></span>' : (l.completed ? '<span class="learn-lesson-check">✓</span>' : '')}
                 </div>
               `).join('')}
             </div>
@@ -820,7 +829,7 @@
       if (curriculum.lastLesson) {
         document.getElementById('learnMain').innerHTML = `
           <div class="learn-main-placeholder">
-            <div style="font-size:3rem; margin-bottom:1rem;">📍</div>
+            <div style="font-size:3rem; margin-bottom:1rem; color:var(--accent);"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#pin"/></svg></div>
             <p style="margin-bottom:1.2rem;">Pick up where you left off — <strong>${curriculum.lastLesson.title}</strong>
               <span style="color:var(--muted);">(${curriculum.lastLesson.moduleTitle})</span></p>
             <button class="btn-primary" id="resumeLessonBtn" style="border:none; cursor:pointer;">Resume →</button>

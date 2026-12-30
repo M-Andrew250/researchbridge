@@ -455,7 +455,7 @@
 
       <li><a href="courses/">Courses</a></li>
 
-      <li><a href="contact" class="nav-cta">Contact Us</a></li>
+      <li><a href="contact">Contact Us</a></li>
       <li class="nav-mobile-auth">
         <div class="nav-mobile-auth-loggedout">
           <a href="../pages/login">Log In</a>
@@ -463,8 +463,8 @@
         </div>
         <div class="nav-mobile-auth-loggedin" style="display:none;">
           <a href="dashboard"><span class="icon-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="19" y1="20" x2="19" y2="15"/></svg></span> Dashboard</a>
-          <a href="profile"><span>👤</span> Profile</a>
-          <a href="#" class="nav-mobile-logout"><span>🚪</span> Log Out</a>
+          <a href="profile"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#user"/></svg></span> Profile</a>
+          <a href="#" class="nav-mobile-logout"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#logout"/></svg></span> Log Out</a>
         </div>
       </li>
 
@@ -486,8 +486,8 @@
           </button>
           <div class="nav-dropdown" id="accountMenu">
               <a href="dashboard"><span class="icon-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="19" y1="20" x2="19" y2="15"/></svg></span> Dashboard</a>
-              <a href="profile"><span>👤</span> Profile</a>
-              <a href="#" id="authLogout"><span>🚪</span> Log Out</a>
+              <a href="profile"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#user"/></svg></span> Profile</a>
+              <a href="#" id="authLogout"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#logout"/></svg></span> Log Out</a>
           </div>
       </div>
     </div>
@@ -668,7 +668,7 @@
                 </label>
               </div>
 
-              <p class="payment-note">💬 Have a preferred payment provider not listed here? Let us know in the Important Info tab or over WhatsApp — we're flexible.</p>
+              <p class="payment-note"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#message"/></svg> Have a preferred payment provider not listed here? Let us know in the Important Info tab or over WhatsApp — we're flexible.</p>
 
               <div class="request-nav">
                 <button type="button" class="request-btn request-btn-back" data-back="3">← Back</button>
@@ -682,7 +682,7 @@
 
       <!-- SUCCESS STATE -->
       <div class="request-success" id="requestSuccess">
-        <div class="success-icon">✅</div>
+        <div class="success-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#check"/></svg></div>
         <h2>Request Received!</h2>
         <p>Thanks, <span id="successName"></span> — we've received
         your document and sent a confirmation to
@@ -725,7 +725,16 @@
           <li><a href="about">About</a></li>
           <li><a href="services/">Services</a></li>
           <li><a href="courses/">Courses</a></li>
-          <li><a href="contact">Contact</a></li>
+          <li><a href="contact">Contact Us</a></li>
+        </ul>
+      </div>
+      <div class="footer-links">
+        <p class="footer-heading">Services</p>
+        <ul>
+          <li><a href="thesis-editing">Thesis Editing</a></li>
+          <li><a href="data-analysis">Data Analysis</a></li>
+          <li><a href="research-design">Research Design</a></li>
+          <li><a href="capacity-building">Capacity Building</a></li>
         </ul>
       </div>
       <div class="footer-links">

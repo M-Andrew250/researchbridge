@@ -70,7 +70,7 @@ researchbridge/
 │   ├── certificate-render.js    Draws the certificate (canvas + vector PDF + QR);
 │   │                             shared by dashboard.html and verify-certificate.html
 │   └── countries.js             Country list for signup and enrolment forms
-├── images/, videos/              Static assets
+├── images/, videos/              Static assets; images/icons.svg holds the line icons
 ├── pages/
 │   ├── about, contact, terms     Info pages
 │   ├── login, signup, forgot-password, reset-password   Auth pages
@@ -137,7 +137,7 @@ file via a 200 rewrite. Live Server resolves them locally.
 
 ### Course pages
 All 8 course pages share one structure: hero ("Enrol Now"), sticky
-section nav, overview, instructor, outcomes, applications, video,
+section nav, overview, instructor, outcomes, applications,
 outline, FAQ, related courses. There's no pricing
 section yet. They were built from a shared template, not a shared
 component — **a structural edit to one almost always needs mirroring

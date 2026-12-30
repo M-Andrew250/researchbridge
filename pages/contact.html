@@ -61,7 +61,7 @@
 
       <li><a href="courses/">Courses</a></li>
 
-      <li><a href="contact" class="nav-cta active">Contact Us</a></li>
+      <li><a href="contact" aria-current="page">Contact Us</a></li>
       <li class="nav-mobile-auth">
         <div class="nav-mobile-auth-loggedout">
           <a href="login">Log In</a>
@@ -69,8 +69,8 @@
         </div>
         <div class="nav-mobile-auth-loggedin" style="display:none;">
           <a href="dashboard"><span class="icon-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="19" y1="20" x2="19" y2="15"/></svg></span> Dashboard</a>
-          <a href="profile"><span>👤</span> Profile</a>
-          <a href="#" class="nav-mobile-logout"><span>🚪</span> Log Out</a>
+          <a href="profile"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#user"/></svg></span> Profile</a>
+          <a href="#" class="nav-mobile-logout"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#logout"/></svg></span> Log Out</a>
         </div>
       </li>
     </ul>
@@ -91,8 +91,8 @@
         </button>
         <div class="nav-dropdown" id="accountMenu">
           <a href="dashboard"><span class="icon-inline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="19" y1="20" x2="19" y2="15"/></svg></span> Dashboard</a>
-          <a href="profile"><span>👤</span> Profile</a>
-          <a href="#" id="authLogout"><span>🚪</span> Log Out</a>
+          <a href="profile"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#user"/></svg></span> Profile</a>
+          <a href="#" id="authLogout"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#logout"/></svg></span> Log Out</a>
         </div>
       </div>
     </div>
@@ -102,7 +102,7 @@
   <section class="service-hero">
     <div class="service-hero-content">
       <a href="../" class="back-link">← Back to Home</a>
-      <div class="service-hero-icon">✉️</div>
+      <div class="service-hero-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#mail"/></svg></div>
       <h1>Contact Us</h1>
       <p>Whether you need help with a thesis, want to enrol in a
       course, or are looking for a research partner — we'd love to
@@ -123,7 +123,7 @@
         details below.</p>
 
         <div class="contact-item">
-          <div class="contact-icon">📧</div>
+          <div class="contact-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#mail"/></svg></div>
           <div class="contact-item-text">
             <strong>Email Us</strong>
             <span>info@researchbridgeconsulting.com</span>
@@ -131,7 +131,7 @@
         </div>
 
         <div class="contact-item">
-          <div class="contact-icon">📞</div>
+          <div class="contact-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#phone"/></svg></div>
           <div class="contact-item-text">
             <strong>Call or WhatsApp</strong>
             <span>+250781878576</span>
@@ -139,7 +139,7 @@
         </div>
 
         <div class="contact-item">
-          <div class="contact-icon">📍</div>
+          <div class="contact-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#pin"/></svg></div>
           <div class="contact-item-text">
             <strong>Location</strong>
             <span>Kigali, Rwanda</span>
@@ -237,7 +237,16 @@
           <li><a href="about">About</a></li>
           <li><a href="services/">Services</a></li>
           <li><a href="courses/">Courses</a></li>
-          <li><a href="contact">Contact</a></li>
+          <li><a href="contact">Contact Us</a></li>
+        </ul>
+      </div>
+      <div class="footer-links">
+        <p class="footer-heading">Services</p>
+        <ul>
+          <li><a href="thesis-editing">Thesis Editing</a></li>
+          <li><a href="data-analysis">Data Analysis</a></li>
+          <li><a href="research-design">Research Design</a></li>
+          <li><a href="capacity-building">Capacity Building</a></li>
         </ul>
       </div>
       <div class="footer-links">
@@ -282,7 +291,7 @@
       };
 
       if (!firstName || !lastName || !email || !message) {
-        showStatus('Please fill in your name, email, and message.', '#ff8080');
+        showStatus('Please fill in your name, email, and message.', 'var(--danger)');
         return;
       }
 
@@ -301,7 +310,7 @@
           throw new Error(error || 'Something went wrong.');
         }
 
-        showStatus('Message sent — we will get back to you within 24 hours.', '#1a7a4c');
+        showStatus('Message sent — we will get back to you within 24 hours.', 'var(--success)');
         document.getElementById('contactFirstName').value = '';
         document.getElementById('contactLastName').value = '';
         document.getElementById('contactEmail').value = '';
@@ -309,7 +318,7 @@
         document.getElementById('contactService').value = '';
         document.getElementById('contactMessage').value = '';
       } catch (err) {
-        showStatus(err.message || 'Could not reach the server. Please try again.', '#ff8080');
+        showStatus(err.message || 'Could not reach the server. Please try again.', 'var(--danger)');
       } finally {
         contactSubmit.disabled = false;
         contactSubmit.textContent = 'Send Message →';
