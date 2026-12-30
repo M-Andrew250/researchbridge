@@ -630,6 +630,40 @@ describe('learning platform', () => {
     assert.equal(mine.completed_at, null, 'no certificate date');
   });
 
+  test('an admin can reset attempts for a student who has run out', async () => {
+    const admin = await createTestUser();
+    await serverSupabase.from('profiles').update({ is_admin: true }).eq('id', admin.userId);
+    const submitWrong = () => fetch(`${API}/api/enrolments/${enrolmentId}/lessons/${quizLesson.id}/submit-quiz`, {
+      method: 'POST', headers: { ...user.authHeader, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ answers: [] }),
+    });
+    const reset = (headers) => fetch(
+      `${API}/api/admin/enrolments/${enrolmentId}/lessons/${quizLesson.id}/reset-attempts`,
+      { method: 'POST', headers },
+    );
+    const stuckQuizzes = async () => {
+      const list = await (await fetch(`${API}/api/admin/enrolments`, { headers: admin.authHeader })).json();
+      return list.find((e) => e.id === enrolmentId).stuckQuizzes;
+    };
+
+    try {
+      // The failed-quiz test above used the first of the 3 attempts.
+      assert.equal((await reset(admin.authHeader)).status, 404, 'nothing to reset yet');
+      assert.equal((await submitWrong()).status, 200);
+      assert.equal((await submitWrong()).status, 200);
+      assert.equal((await submitWrong()).status, 403, 'out of attempts');
+      assert.deepEqual((await stuckQuizzes()).map((q) => q.lessonId), [quizLesson.id]);
+
+      assert.equal((await reset(user.authHeader)).status, 403, 'students cannot reset their own');
+      assert.equal((await reset(admin.authHeader)).status, 200);
+      assert.deepEqual(await stuckQuizzes(), []);
+      const again = await (await submitWrong()).json();
+      assert.equal(again.attemptsRemaining, 2, 'a fresh set of 3');
+    } finally {
+      await deleteTestUser(admin.userId);
+    }
+  });
+
   test('quiz grading is correct and happens server-side', async () => {
     const res = await fetch(`${API}/api/enrolments/${enrolmentId}/lessons/${quizLesson.id}/submit-quiz`, {
       method: 'POST', headers: { ...user.authHeader, 'Content-Type': 'application/json' },

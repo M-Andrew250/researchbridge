@@ -6,6 +6,7 @@ import { requireAdmin } from '../middleware/requireAdmin.js';
 import { sendServerError } from '../lib/errors.js';
 import { sendEnrolmentApprovedEmail, sendEnrolmentCancelledEmail, sendThesisStatusEmail } from '../lib/email.js';
 import { courseNames } from '../lib/courseNames.js';
+import { MAX_QUIZ_ATTEMPTS } from '../lib/enrolmentProgress.js';
 
 export const adminRouter = Router();
 
@@ -14,7 +15,8 @@ adminRouter.use(requireAuth, requireAdmin);
 const STATUSES = ['pending', 'confirmed', 'cancelled'];
 
 // GET /api/admin/enrolments — every enrolment (guest or logged-in),
-// with its workshop attached, for the admin enrolment-management
+// with its workshop attached, plus any quizzes the student has run out
+// of attempts on (stuckQuizzes), for the admin enrolment-management
 // page. Optional ?status=/&mode= filters; unfiltered = everything,
 // newest first.
 adminRouter.get('/enrolments', async (req, res) => {
@@ -34,7 +36,45 @@ adminRouter.get('/enrolments', async (req, res) => {
     return sendServerError(res, error, 'admin.enrolments.list');
   }
 
-  res.json(data);
+  const { data: stuck, error: stuckError } = await supabase
+    .from('lesson_progress')
+    .select('enrolment_id, lesson_id, quiz_score, lesson:lessons(title)')
+    .eq('quiz_passed', false)
+    .gte('quiz_attempts', MAX_QUIZ_ATTEMPTS);
+
+  if (stuckError) {
+    return sendServerError(res, stuckError, 'admin.enrolments.stuckQuizzes');
+  }
+
+  res.json(data.map((enrolment) => ({
+    ...enrolment,
+    stuckQuizzes: stuck
+      .filter((row) => row.enrolment_id === enrolment.id)
+      .map((row) => ({ lessonId: row.lesson_id, title: row.lesson.title, bestScore: row.quiz_score })),
+  })));
+});
+
+// POST /api/admin/enrolments/:id/lessons/:lessonId/reset-attempts —
+// gives a student who has run out of attempts a fresh set. Only touches
+// a quiz they're actually stuck on; their best score is kept.
+adminRouter.post('/enrolments/:id/lessons/:lessonId/reset-attempts', async (req, res) => {
+  const { data, error } = await supabase
+    .from('lesson_progress')
+    .update({ quiz_attempts: 0 })
+    .eq('enrolment_id', req.params.id)
+    .eq('lesson_id', req.params.lessonId)
+    .eq('quiz_passed', false)
+    .gte('quiz_attempts', MAX_QUIZ_ATTEMPTS)
+    .select('id');
+
+  if (error) {
+    return sendServerError(res, error, 'admin.enrolments.resetAttempts');
+  }
+  if (data.length === 0) {
+    return res.status(404).json({ error: 'This student is not out of attempts on this quiz.' });
+  }
+
+  res.json({ attemptsAllowed: MAX_QUIZ_ATTEMPTS });
 });
 
 // PATCH /api/admin/enrolments/:id/status — confirm/cancel/reset a

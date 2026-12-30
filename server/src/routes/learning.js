@@ -3,7 +3,7 @@ import { supabase } from '../config/supabaseClient.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { verifyOnlineEnrolment } from '../middleware/verifyOnlineEnrolment.js';
 import { sendServerError } from '../lib/errors.js';
-import { isLessonDone, toPercent } from '../lib/enrolmentProgress.js';
+import { isLessonDone, MAX_QUIZ_ATTEMPTS, toPercent } from '../lib/enrolmentProgress.js';
 
 export const learningRouter = Router();
 
@@ -342,8 +342,6 @@ learningRouter.post('/:enrolmentId/lessons/:lessonId/questions/:questionId/check
 
   res.json({ correct: isCorrect, correctOptionIds: correctIds });
 });
-
-const MAX_QUIZ_ATTEMPTS = 3;
 
 // POST /api/enrolments/:enrolmentId/lessons/:lessonId/submit-quiz
 // body: { answers: [{ questionId, optionIds: [...] }, ...] }

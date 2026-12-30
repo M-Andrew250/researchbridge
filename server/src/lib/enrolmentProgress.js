@@ -1,5 +1,9 @@
 import { supabase } from '../config/supabaseClient.js';
 
+// How many tries a student gets at a quiz or exam before an admin has
+// to reset them.
+export const MAX_QUIZ_ATTEMPTS = 3;
+
 // The one definition of a finished lesson: quizzes and exams must be
 // passed, everything else just marked complete. A 100% course earns a
 // publicly verifiable certificate, so a failed quiz can't count.

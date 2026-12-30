@@ -242,7 +242,7 @@ unless `profiles.is_admin`). 🔒 = strict rate limit (10 per 15 min per IP).
 | `POST /enrolments/:id/lessons/:lessonId/video-position` | online* | Save playback position |
 | `POST /enrolments/:id/lessons/:lessonId/complete` | online* | Mark a non-quiz lesson done |
 | `POST /enrolments/:id/lessons/:lessonId/questions/:questionId/check` | online* | Check one answer (practice feedback) |
-| `POST /enrolments/:id/lessons/:lessonId/submit-quiz` | online* | Grade a quiz server-side; max 3 attempts, best result kept |
+| `POST /enrolments/:id/lessons/:lessonId/submit-quiz` | online* | Grade a quiz server-side; max 3 attempts (admins can reset them from the Enrolments tab), best result kept |
 | `POST /contact` 🔒 | public | Contact form |
 | `GET /workshops?course=` | public | Upcoming workshops for one course |
 | `GET /workshops/next` | public | Soonest upcoming workshop (homepage widget) |
@@ -298,8 +298,8 @@ with a dev server on 4000) and sends real HTTP requests to the
 Supabase project in `server/.env`. Each test creates throwaway
 users/enrolments/content and deletes them afterward.
 
-Covered (27 tests): team alert and thesis status emails, thesis
-request privacy, failed quizzes not counting towards completion, phone-duplicate check, profile update, enrolment
+Covered (28 tests): team alert and thesis status emails, thesis
+request privacy, failed quizzes not counting towards completion, resetting quiz attempts, phone-duplicate check, profile update, enrolment
 validation, the one-online-course rule (including that catch-alls
 don't block it), cancelling, duplicate in-person blocking, guest
 claim exact-email matching, cross-user isolation, the confirmed-status
@@ -455,9 +455,6 @@ plus a new course page, `_redirects`, and `sitemap.xml`.
 - **Payments.** `enrolment-detail`'s "Payment Details" and
   "Participation" tabs are placeholders. Thesis requests record a
   preferred payment method only; the team follows up by hand.
-- **Resetting quiz attempts.** A student who fails a quiz 3 times
-  can't finish the course until someone clears `quiz_attempts` in
-  Supabase.
 - **Real course pricing** on the course pages.
 - **Server-side enforcement that Online enrolment needs an account**
   — currently only the enrolment form blocks guests.

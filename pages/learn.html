@@ -934,7 +934,7 @@
         if (attemptsUsed >= MAX_QUIZ_ATTEMPTS) {
           return `<div class="quiz-result fail">
             Maximum attempts (${MAX_QUIZ_ATTEMPTS}) reached. Best score: ${lesson.quizScore}% — ${lesson.passThreshold}% needed to pass.
-            Please contact us if you'd like guidance on this course.
+            Please contact us to ask for more attempts.
           </div>`;
         }
 
@@ -1113,7 +1113,7 @@
           } else if (result.attemptsRemaining > 0) {
             resultHtml += `<button type="button" class="btn-outline" id="retakeQuizBtn" style="border-color:var(--royal); color:var(--royal); margin-top:1rem;">Retake (${result.attemptsRemaining} attempt${result.attemptsRemaining === 1 ? '' : 's'} left) →</button>`;
           } else {
-            resultHtml += `<p style="color:var(--muted); font-size:0.85rem; margin-top:1rem;">You've used all ${MAX_QUIZ_ATTEMPTS} attempts for this quiz. Please contact us if you'd like guidance on this course.</p>`;
+            resultHtml += `<p style="color:var(--muted); font-size:0.85rem; margin-top:1rem;">You've used all ${MAX_QUIZ_ATTEMPTS} attempts for this quiz. Please contact us to ask for more attempts.</p>`;
           }
 
           document.getElementById('quizResult').innerHTML = resultHtml;
