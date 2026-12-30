@@ -504,18 +504,19 @@ updateAuthState();
 
 
 
-// ── COOKIE CONSENT ──
+// ── COOKIE NOTICE ──
+// Information only: nothing optional is stored, so there is nothing to
+// decline. Adding analytics would need a real accept/decline choice.
 function initCookieBanner() {
   const cookieBanner = document.getElementById('cookieBanner');
   const cookieAccept = document.getElementById('cookieAccept');
-  const cookieDecline = document.getElementById('cookieDecline');
 
   if (!cookieBanner) return;
 
   const cookieChoice = localStorage.getItem('rbcCookieConsent');
 
   if (cookieChoice) {
-    // Already made a choice — hide immediately
+    // Already dismissed — hide immediately
     cookieBanner.style.display = 'none';
     return;
   }
@@ -538,12 +539,6 @@ function initCookieBanner() {
   if (cookieAccept) {
     cookieAccept.addEventListener('click', () => {
       dismissBanner('accepted');
-    });
-  }
-
-  if (cookieDecline) {
-    cookieDecline.addEventListener('click', () => {
-      dismissBanner('declined');
     });
   }
 }

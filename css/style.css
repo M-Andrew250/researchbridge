@@ -2872,7 +2872,7 @@ footer {
 }
 
 
-/* ── COOKIE CONSENT BANNER ──
+/* ── COOKIE NOTICE ──
    Fixed to the bottom of the viewport; slides up into view once JS
    determines no consent choice has been stored yet. */
 .cookie-banner {
@@ -2937,25 +2937,6 @@ footer {
   gap: 0.8rem;
   flex-shrink: 0;
   align-items: center;
-}
-
-.cookie-btn-decline {
-  background: none;
-  border: 1.5px solid rgba(255, 255, 255, 0.25);
-  color: rgba(255, 255, 255, 0.7);
-  padding: 0.6rem 1.2rem;
-  border-radius: 8px;
-  font-family: 'Inter', sans-serif;
-  font-size: 0.85rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: border-color 0.2s, color 0.2s;
-  white-space: nowrap;
-}
-
-.cookie-btn-decline:hover {
-  border-color: rgba(255, 255, 255, 0.5);
-  color: var(--on-dark);
 }
 
 .cookie-btn-accept {
