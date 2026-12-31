@@ -93,9 +93,17 @@
       max-width: 1200px;
       margin: 0 auto 1.5rem;
       display: flex;
-      flex-wrap: wrap; /* phones: the tabs don't fit on one row */
-      gap: 0 0.5rem;
-      border-bottom: 1.5px solid var(--border);
+      gap: 0.5rem;
+      /* Phones: one row that slides sideways. A shadow shows on a side
+         with more tabs; the first two layers cover it at either end. */
+      overflow-x: auto;
+      scrollbar-width: thin;
+      background:
+        linear-gradient(to right, var(--light-bg) 40%, transparent) left / 40px 100% no-repeat local,
+        linear-gradient(to left, var(--light-bg) 40%, transparent) right / 40px 100% no-repeat local,
+        linear-gradient(to right, rgba(0, 0, 0, 0.14), transparent) left / 14px 100% no-repeat scroll,
+        linear-gradient(to left, rgba(0, 0, 0, 0.14), transparent) right / 14px 100% no-repeat scroll;
+      box-shadow: inset 0 -1.5px var(--border);
     }
 
     .admin-tab {
@@ -103,7 +111,8 @@
       border: none;
       border-bottom: 2.5px solid transparent;
       padding: 0.8rem 0.4rem;
-      margin-bottom: -1.5px;
+      flex-shrink: 0;
+      white-space: nowrap;
       font-family: 'Inter', sans-serif;
       font-size: 0.95rem;
       font-weight: 600;
@@ -3608,6 +3617,10 @@
           otherTab.classList.toggle('active', active);
           otherSection.style.display = active ? 'block' : 'none';
         });
+        // Phones: bring the chosen tab to the middle of the row.
+        const row = tab.parentElement;
+        row.scrollLeft += tab.getBoundingClientRect().left - row.getBoundingClientRect().left
+          - (row.clientWidth - tab.offsetWidth) / 2;
         if (onShow) onShow();
       });
     });
