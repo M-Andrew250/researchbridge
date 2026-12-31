@@ -696,7 +696,8 @@
 
           document.getElementById('trainingPopupTitle').textContent = courseName;
           document.getElementById('trainingPopupDate').textContent = dateLabel;
-          document.getElementById('trainingPopupVenue').textContent = workshop.venue;
+          document.getElementById('trainingPopupVenue').textContent =
+            [workshop.venue, window.rbcSeatsLeft(workshop)].filter(Boolean).join(' · ');
           popup.addEventListener('click', (e) => {
             // Clicks on the backdrop also count as clicks on the dialog.
             const box = popup.getBoundingClientRect();
@@ -740,6 +741,11 @@
               <span class="promo-workshop-detail-label">Venue</span>
               <span class="promo-workshop-detail-value">${workshop.venue}</span>
             </div>
+            ${window.rbcSeatsLeft(workshop) ? `
+            <div class="promo-workshop-detail">
+              <span class="promo-workshop-detail-label">Seats</span>
+              <span class="promo-workshop-detail-value">${window.rbcSeatsLeft(workshop)}</span>
+            </div>` : ''}
             <a href="${applyUrl}" class="btn-primary">Apply for Training →</a>
           `;
 

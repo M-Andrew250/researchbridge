@@ -1,0 +1,42 @@
+import { supabase } from '../config/supabaseClient.js';
+import { todayInKigali } from './dates.js';
+
+// Workshops along with how many applications hold a seat in each (every
+// one that isn't cancelled). Pass the rows through countSeats.
+export const selectWithSeats = () => supabase
+  .from('workshops')
+  .select('*, enrolments(count)')
+  .neq('enrolments.status', 'cancelled');
+
+export function countSeats({ enrolments, ...workshop }) {
+  const taken = enrolments[0]?.count ?? 0;
+  return {
+    ...workshop,
+    seats_taken: taken,
+    // null = no limit
+    seats_left: workshop.seats ? Math.max(workshop.seats - taken, 0) : null,
+  };
+}
+
+export const isFull = (workshop) => workshop.seats_left === 0;
+
+// Upcoming trainings, soonest first, including full ones.
+export async function getUpcomingWorkshops({ courseSlug } = {}) {
+  let query = selectWithSeats()
+    .eq('status', 'upcoming')
+    .gte('start_date', todayInKigali())
+    .order('start_date', { ascending: true });
+  if (courseSlug) query = query.eq('course_slug', courseSlug);
+
+  const { data, error } = await query;
+  if (error) throw error;
+  // How many have applied is the team's business; seats_left is enough.
+  return data.map((row) => {
+    const { seats_taken: _taken, ...workshop } = countSeats(row);
+    return workshop;
+  });
+}
+
+// The database refuses an application that would go over the limit (see
+// check_workshop_seats in the migrations).
+export const isFullError = (error) => error.message.includes('workshop_full');

@@ -484,7 +484,7 @@
       if (!workshopCache[slug]) {
         workshopCache[slug] = fetch(`${window.rbcApiBaseUrl}/api/workshops?course=${encodeURIComponent(slug)}`)
           .then(res => (res.ok ? res.json() : []))
-          .then(list => (Array.isArray(list) ? list[0] || null : null))
+          .then(list => (Array.isArray(list) ? list.find(w => w.seats_left !== 0) || null : null))
           .catch(() => null);
       }
       return workshopCache[slug];

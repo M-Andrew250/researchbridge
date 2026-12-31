@@ -201,6 +201,12 @@ window.rbcNextWorkshop = () => {
   return nextWorkshopRequest;
 };
 
+// "5 seats left", "full", or '' when the training has no limit.
+window.rbcSeatsLeft = ({ seats_left: left }) => {
+  if (left == null) return '';
+  return left === 0 ? 'full' : `${left} seat${left === 1 ? '' : 's'} left`;
+};
+
 // Fills the sliding bar under the navbar. Closing it hides it until a
 // different training is next.
 (async () => {
@@ -227,7 +233,7 @@ window.rbcNextWorkshop = () => {
   month.textContent = datePart({ month: 'short' });
   day.textContent = datePart({ day: 'numeric' });
   course.textContent = `${courseNames[workshop.course_slug] || workshop.course_slug} Training`;
-  venue.textContent = `In person · ${workshop.venue}`;
+  venue.textContent = ['In person', workshop.venue, window.rbcSeatsLeft(workshop)].filter(Boolean).join(' · ');
 
   // Enough copies to fill a wide screen twice, so the loop has no gap.
   // Only the first is announced or reached with the keyboard.

@@ -1,0 +1,28 @@
+# Asks the API to remind confirmed students of a training that is a week
+# or a day away. Needs CRON_SECRET, like weekly-reminder.yml.
+name: Daily training reminders
+
+on:
+  schedule:
+    - cron: '23 6 * * *' # every day, 08:23 in Kigali
+  workflow_dispatch: # adds a "Run workflow" button; nobody is emailed twice
+
+permissions: {}
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # The API may be asleep, hence the long timeout and retries.
+      - name: Send the reminders
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::Add the CRON_SECRET repository secret first."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error --max-time 240 --retry 2 --retry-delay 15 \
+            -X POST -H "Authorization: Bearer $CRON_SECRET" \
+            https://api.researchbridgeconsulting.com/api/reminders/trainings

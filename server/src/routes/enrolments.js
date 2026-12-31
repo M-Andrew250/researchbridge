@@ -6,6 +6,7 @@ import { getEnrolmentProgress } from '../lib/enrolmentProgress.js';
 import { courseNames, NON_COURSE_SLUGS } from '../lib/courseNames.js';
 import { getOpenOnlineCourses } from '../lib/onlineCourses.js';
 import { sendEnrolmentConfirmationEmail, sendEnrolmentCancelledEmail, sendNewEnrolmentAdminNotification } from '../lib/email.js';
+import { getUpcomingWorkshops, isFull, isFullError } from '../lib/workshops.js';
 import { todayInKigali } from '../lib/dates.js';
 import { sendServerError } from '../lib/errors.js';
 import { strictLimiter } from '../middleware/rateLimiters.js';
@@ -173,6 +174,12 @@ enrolmentsRouter.post('/', strictLimiter, optionalAuth, async (req, res) => {
     .select()
     .single();
 
+  if (error && isFullError(error)) {
+    return res.status(409).json({
+      error: 'Sorry, this training is now full. Please choose another date.',
+      trainingFull: true,
+    });
+  }
   if (error) {
     return sendServerError(res, error, 'enrolments.create.insert');
   }
@@ -181,15 +188,10 @@ enrolmentsRouter.post('/', strictLimiter, optionalAuth, async (req, res) => {
   // itself already succeeded by this point. Cross-sells the soonest
   // upcoming in-person workshop, skipping the one just booked (if
   // any) so we're never recommending the session they already have.
-  supabase
-    .from('workshops')
-    .select('*')
-    .eq('status', 'upcoming')
-    .gte('start_date', todayInKigali())
-    .order('start_date', { ascending: true })
-    .limit(3)
-    .then(({ data: upcoming }) => {
-      const candidate = (upcoming || []).find((w) => w.id !== validatedWorkshopId);
+  getUpcomingWorkshops()
+    .catch(() => [])
+    .then((upcoming) => {
+      const candidate = upcoming.find((w) => w.id !== validatedWorkshopId && !isFull(w));
       const nextWorkshop = candidate ? {
         id: candidate.id,
         courseSlug: candidate.course_slug,

@@ -9,6 +9,7 @@ import {
   sendGroupEmail, sendThesisStatusEmail,
 } from '../lib/email.js';
 import { courseNames, NON_COURSE_SLUGS } from '../lib/courseNames.js';
+import { countSeats, isFullError, selectWithSeats } from '../lib/workshops.js';
 import { saveCoursePrices, toPriceRows } from '../lib/coursePrices.js';
 import { getOpenOnlineCourses } from '../lib/onlineCourses.js';
 import { countWaiting, emailWaitlist } from '../lib/waitlist.js';
@@ -179,6 +180,9 @@ adminRouter.patch('/enrolments/:id/status', async (req, res) => {
     .select('*, workshop:workshops(*)')
     .single();
 
+  if (error && isFullError(error)) {
+    return res.status(409).json({ error: 'That training is full. Raise its seat limit in the Workshops tab first.' });
+  }
   if (error) {
     return res.status(404).json({ error: 'Enrolment not found.' });
   }
@@ -562,6 +566,10 @@ function validateWorkshopBody(body) {
   if (body.status !== undefined && !WORKSHOP_STATUSES.includes(body.status)) {
     return `Status must be one of: ${WORKSHOP_STATUSES.join(', ')}`;
   }
+  // Empty (null) = no limit.
+  if (body.seats != null && !(Number.isInteger(body.seats) && body.seats > 0 && body.seats <= 10_000)) {
+    return 'Seats must be a whole number above 0, or left empty.';
+  }
   return null;
 }
 
@@ -571,9 +579,7 @@ function validateWorkshopBody(body) {
 adminRouter.get('/workshops', async (req, res) => {
   const { course, status } = req.query;
 
-  let query = supabase
-    .from('workshops')
-    .select('*')
+  let query = selectWithSeats()
     .order('start_date', { ascending: true });
 
   if (course) query = query.eq('course_slug', course);
@@ -585,22 +591,22 @@ adminRouter.get('/workshops', async (req, res) => {
     return sendServerError(res, error, 'admin.workshops.list');
   }
 
-  res.json(data);
+  res.json(data.map(countSeats));
 });
 
 // POST /api/admin/workshops — create a new workshop session.
-// body: { course_slug, venue, start_date, trainer_name, fee, status? }
+// body: { course_slug, venue, start_date, trainer_name, fee, seats?, status? }
 adminRouter.post('/workshops', async (req, res) => {
   const validationError = validateWorkshopBody(req.body);
   if (validationError) {
     return res.status(400).json({ error: validationError });
   }
 
-  const { course_slug, venue, start_date, trainer_name, fee, status } = req.body;
+  const { course_slug, venue, start_date, trainer_name, fee, seats, status } = req.body;
 
   const { data, error } = await supabase
     .from('workshops')
-    .insert({ course_slug, venue, start_date, trainer_name, fee, status: status || 'upcoming' })
+    .insert({ course_slug, venue, start_date, trainer_name, fee, seats, status: status || 'upcoming' })
     .select()
     .single();
 
@@ -619,11 +625,11 @@ adminRouter.patch('/workshops/:id', async (req, res) => {
     return res.status(400).json({ error: validationError });
   }
 
-  const { course_slug, venue, start_date, trainer_name, fee, status } = req.body;
+  const { course_slug, venue, start_date, trainer_name, fee, seats, status } = req.body;
 
   const { data, error } = await supabase
     .from('workshops')
-    .update({ course_slug, venue, start_date, trainer_name, fee, status: status || 'upcoming' })
+    .update({ course_slug, venue, start_date, trainer_name, fee, seats, status: status || 'upcoming' })
     .eq('id', req.params.id)
     .select()
     .single();

@@ -1,51 +1,32 @@
 import { Router } from 'express';
-import { supabase } from '../config/supabaseClient.js';
-import { todayInKigali } from '../lib/dates.js';
 import { sendServerError } from '../lib/errors.js';
+import { getUpcomingWorkshops, isFull } from '../lib/workshops.js';
 
 export const workshopsRouter = Router();
 
-// GET /api/workshops/next — the single soonest upcoming workshop
-// across all courses, shown in the homepage's guest promo widget.
-// Registered before the parameterised "/" route below so it isn't
-// shadowed by it.
+// GET /api/workshops/next — the soonest upcoming training that still has
+// a seat, across all courses, or null. Shown in the sliding bar and on
+// the homepage.
 workshopsRouter.get('/next', async (req, res) => {
-  const { data, error } = await supabase
-    .from('workshops')
-    .select('*')
-    .eq('status', 'upcoming')
-    .gte('start_date', todayInKigali())
-    .order('start_date', { ascending: true })
-    .limit(1)
-    .maybeSingle();
-
-  if (error) {
-    return sendServerError(res, error, 'workshops.next');
+  try {
+    const workshops = await getUpcomingWorkshops();
+    res.json(workshops.find((w) => !isFull(w)) ?? null);
+  } catch (err) {
+    sendServerError(res, err, 'workshops.next');
   }
-
-  res.json(data);
 });
 
-// GET /api/workshops?course=<slug> — upcoming in-person workshops
-// for a course, shown in enrol.html's date picker when a visitor
-// chooses "In-Person".
+// GET /api/workshops?course=<slug> — a course's upcoming trainings,
+// including full ones (seats_left: 0), which the enrolment form shows
+// but doesn't let anyone pick.
 workshopsRouter.get('/', async (req, res) => {
   const { course } = req.query;
   if (!course) {
     return res.status(400).json({ error: 'Missing course query parameter.' });
   }
-
-  const { data, error } = await supabase
-    .from('workshops')
-    .select('*')
-    .eq('course_slug', course)
-    .eq('status', 'upcoming')
-    .gte('start_date', todayInKigali())
-    .order('start_date', { ascending: true });
-
-  if (error) {
-    return sendServerError(res, error, 'workshops.list');
+  try {
+    res.json(await getUpcomingWorkshops({ courseSlug: String(course) }));
+  } catch (err) {
+    sendServerError(res, err, 'workshops.list');
   }
-
-  res.json(data);
 });

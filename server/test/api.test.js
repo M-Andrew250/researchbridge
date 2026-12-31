@@ -462,6 +462,8 @@ describe('team alerts', () => {
     const remind = (headers) => fetch(`${API}/api/reminders/pending-enrolments`, { method: 'POST', headers });
     assert.equal((await remind()).status, 401);
     assert.equal((await remind({ Authorization: 'Bearer wrong' })).status, 401);
+    // Only refused here: a real run could reach real students.
+    assert.equal((await fetch(`${API}/api/reminders/trainings`, { method: 'POST' })).status, 401);
 
     const { data: enrolment } = await serverSupabase.from('enrolments').insert({
       course_slug: 'stata', first_name: 'A', last_name: 'B', email: 'pending@example.org',
@@ -506,6 +508,53 @@ describe('team alerts', () => {
       assert.equal((await verify()).valid, false);
     } finally {
       await serverSupabase.from('enrolments').delete().eq('id', enrolment.id);
+      await deleteTestUser(admin.userId);
+    }
+  });
+
+  test('a full training takes no more applications until a seat is freed', async () => {
+    const admin = await createTestUser();
+    await serverSupabase.from('profiles').update({ is_admin: true }).eq('id', admin.userId);
+    const headers = { ...admin.authHeader, 'Content-Type': 'application/json' };
+    const create = (seats) => fetch(`${API}/api/admin/workshops`, {
+      method: 'POST', headers,
+      body: JSON.stringify({ course_slug: 'nvivo', venue: 'Test Venue', start_date: '2099-01-02', trainer_name: 'T', fee: '0', seats }),
+    });
+    assert.equal((await create(0)).status, 400);
+    const workshop = await (await create(1)).json();
+    const seatsLeft = async () => (await (await fetch(`${API}/api/workshops?course=nvivo`)).json())
+      .find((w) => w.id === workshop.id).seats_left;
+    const apply = (name) => fetch(`${API}/api/enrolments`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        courseSlug: 'nvivo', firstName: name, lastName: 'B', email: `${name}@example.org`, phone: '+250700000000', country: 'Rwanda',
+        consentAccepted: true, category: 'Individual', mode: 'In-Person', level: 'Complete Beginner', workshopId: workshop.id,
+      }),
+    });
+    const setStatus = async (id, status) => (await fetch(`${API}/api/admin/enrolments/${id}/status`, {
+      method: 'PATCH', headers, body: JSON.stringify({ status }),
+    })).status;
+    try {
+      assert.equal(await seatsLeft(), 1);
+      // Two people after the last seat at the same moment.
+      const both = await Promise.all([apply('seat-one'), apply('seat-two')]);
+      assert.deepEqual(both.map((r) => r.status).sort(), [201, 409]);
+      assert.equal(await seatsLeft(), 0);
+      const first = await both.find((r) => r.status === 201).json();
+      assert.equal((await both.find((r) => r.status === 409).json()).trainingFull, true);
+
+      assert.equal(await setStatus(first.id, 'confirmed'), 200, 'keeps the seat it has');
+      assert.equal(await setStatus(first.id, 'cancelled'), 200);
+      assert.equal(await seatsLeft(), 1);
+      assert.equal((await apply('seat-three')).status, 201);
+      assert.equal(await setStatus(first.id, 'pending'), 409, 'its seat has gone');
+
+      const listed = (await (await fetch(`${API}/api/admin/workshops?course=nvivo`, { headers })).json())
+        .find((w) => w.id === workshop.id);
+      assert.deepEqual([listed.seats, listed.seats_taken], [1, 1]);
+    } finally {
+      await serverSupabase.from('enrolments').delete().eq('workshop_id', workshop.id);
+      await serverSupabase.from('workshops').delete().eq('id', workshop.id);
       await deleteTestUser(admin.userId);
     }
   });

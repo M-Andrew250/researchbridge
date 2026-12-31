@@ -745,6 +745,10 @@
               <input type="text" id="workshopFee" placeholder="e.g. US$ 40" required />
             </div>
             <div class="admin-form-field">
+              <label for="workshopSeats">Seats (empty = no limit)</label>
+              <input type="number" id="workshopSeats" min="1" max="10000" step="1" inputmode="numeric" placeholder="e.g. 20" />
+            </div>
+            <div class="admin-form-field">
               <label for="workshopStatus">Status</label>
               <select id="workshopStatus">
                 <option value="upcoming">Upcoming</option>
@@ -767,6 +771,7 @@
                 <th>Start Date</th>
                 <th>Trainer</th>
                 <th>Fee</th>
+                <th>Seats Taken</th>
                 <th>Status</th>
                 <th>Action</th>
               </tr>
@@ -1176,6 +1181,7 @@
     const workshopStartDate = document.getElementById('workshopStartDate');
     const workshopTrainerName = document.getElementById('workshopTrainerName');
     const workshopFee = document.getElementById('workshopFee');
+    const workshopSeats = document.getElementById('workshopSeats');
     const workshopStatus = document.getElementById('workshopStatus');
     const exportEnrolmentsBtn = document.getElementById('exportEnrolmentsBtn');
     const exportMessagesBtn = document.getElementById('exportMessagesBtn');
@@ -2114,6 +2120,7 @@
           <td>${formatDate(w.start_date)}</td>
           <td>${escapeHtml(w.trainer_name)}</td>
           <td>${escapeHtml(w.fee)}</td>
+          <td>${w.seats ? `${w.seats_taken} of ${w.seats}` : `${w.seats_taken} (no limit)`}</td>
           <td><span class="admin-status admin-status-${w.status === 'upcoming' ? 'confirmed' : 'cancelled'}">${w.status}</span></td>
           <td>
             <div class="admin-row-actions">
@@ -2192,6 +2199,7 @@
       workshopStartDate.value = workshop ? workshop.start_date : '';
       workshopTrainerName.value = workshop ? workshop.trainer_name : '';
       workshopFee.value = workshop ? workshop.fee : '';
+      workshopSeats.value = workshop?.seats ?? '';
       workshopStatus.value = workshop ? workshop.status : 'upcoming';
       workshopFormSubmit.textContent = workshop ? 'Update Workshop' : 'Save Workshop';
       workshopForm.classList.add('visible');
@@ -2216,6 +2224,7 @@
         start_date: workshopStartDate.value,
         trainer_name: workshopTrainerName.value.trim(),
         fee: workshopFee.value.trim(),
+        seats: workshopSeats.value ? Number(workshopSeats.value) : null,
         status: workshopStatus.value,
       };
 
@@ -2313,6 +2322,8 @@
         { header: 'Start Date', value: w => w.start_date },
         { header: 'Trainer', value: w => w.trainer_name },
         { header: 'Fee', value: w => w.fee },
+        { header: 'Seats', value: w => w.seats },
+        { header: 'Seats Taken', value: w => w.seats_taken },
         { header: 'Status', value: w => w.status },
       ], latestWorkshops);
     });

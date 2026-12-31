@@ -513,6 +513,34 @@ export async function sendCourseCompletedEmail({ to, firstName, courseName }) {
   });
 }
 
+// Sent to a confirmed student a week before their training and again the
+// day before (see trainingReminders.js).
+export async function sendTrainingReminderEmail({ to, firstName, courseName, workshop, isTomorrow }) {
+  const date = new Date(workshop.start_date).toLocaleDateString('en-GB', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+  });
+  return sendEmail({
+    to,
+    subject: isTomorrow
+      ? `Tomorrow: your ${courseName} training`
+      : `Your ${courseName} training is on ${date}`,
+    html: wrap(`
+      <h2 style="color:#0A1F44;">${isTomorrow ? 'See you tomorrow' : 'Your training is coming up'}, ${esc(firstName)}!</h2>
+      <p>This is a reminder of your in-person training:</p>
+      <table style="width:100%; border-collapse:collapse; margin:16px 0;">${detailRows([
+        ['Course', courseName],
+        ['Date', date],
+        ['Venue', workshop.venue],
+        ['Trainer', workshop.trainer_name],
+      ])}
+      </table>
+      <p>Any questions, or can't make it? Please email
+      <a href="mailto:info@researchbridgeconsulting.com" style="color:#1E5EBC;">info@researchbridgeconsulting.com</a>
+      as soon as you can.</p>
+    `),
+  });
+}
+
 // One message to several students, written by an admin. Everyone gets
 // their own email, and the team gets a copy listing who it went to.
 // It goes to Resend as a single request: repeating it with the same

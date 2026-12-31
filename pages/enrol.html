@@ -879,10 +879,15 @@
       trainings = found;
       trainingSelect.replaceChildren(
         new Option('Select a date…', ''),
-        ...trainings.map((t) => new Option(trainingLabel(t), t.id)),
+        ...trainings.map((t) => {
+          const seats = window.rbcSeatsLeft(t);
+          const option = new Option(trainingLabel(t) + (seats && ` (${seats})`), t.id);
+          option.disabled = t.seats_left === 0;
+          return option;
+        }),
         new Option('Another date (we’ll contact you to arrange it)', ANOTHER_DATE),
       );
-      if (trainings.some((t) => t.id === linkedTraining)) trainingSelect.value = linkedTraining;
+      if (trainings.some((t) => t.id === linkedTraining && t.seats_left !== 0)) trainingSelect.value = linkedTraining;
       trainingGroup.hidden = trainings.length === 0;
       updatePrice();
     }
@@ -1058,7 +1063,7 @@
       }
 
       if (!response.ok) {
-        const { error, existingEnrolmentId, waitlist } = await response.json().catch(() => ({}));
+        const { error, existingEnrolmentId, waitlist, trainingFull } = await response.json().catch(() => ({}));
         if (waitlist) {
           openOnlineCourses = (openOnlineCourses || Object.keys(courseCatalog)).filter((slug) => slug !== courseSlug);
           updateOnlineGate();
@@ -1071,8 +1076,8 @@
         enrolError.style.display = 'block';
         enrolSubmit.disabled = false;
         enrolSubmit.textContent = submitLabel();
-        // The training may have closed since the page was opened.
-        if (response.status === 400 && training) refreshTrainings();
+        // The training may have closed or filled up since the page was opened.
+        if (training && (response.status === 400 || trainingFull)) refreshTrainings();
         return;
       }
 

@@ -4,16 +4,16 @@ import { supabase } from '../config/supabaseClient.js';
 import { courseNames } from '../lib/courseNames.js';
 import { sendPendingEnrolmentsReminder } from '../lib/email.js';
 import { sendServerError } from '../lib/errors.js';
+import { sendTrainingReminders } from '../lib/trainingReminders.js';
 
 export const remindersRouter = Router();
 
 const hash = (value) => createHash('sha256').update(value).digest();
 
-// POST /api/reminders/pending-enrolments — called once a week by
-// .github/workflows/weekly-reminder.yml, which proves itself with
-// CRON_SECRET. The response holds no figures or names, because it ends
-// up in the workflow's log.
-remindersRouter.post('/pending-enrolments', async (req, res) => {
+// These are called on a schedule by .github/workflows, which prove
+// themselves with CRON_SECRET. The responses hold no figures or names,
+// because they end up in the workflows' logs.
+remindersRouter.use((req, res, next) => {
   const secret = process.env.CRON_SECRET;
   if (!secret) {
     return res.status(503).json({ error: 'CRON_SECRET is not set on the server.' });
@@ -21,7 +21,26 @@ remindersRouter.post('/pending-enrolments', async (req, res) => {
   if (!timingSafeEqual(hash(req.headers.authorization || ''), hash(`Bearer ${secret}`))) {
     return res.status(401).json({ error: 'Not authorised.' });
   }
+  next();
+});
 
+// POST /api/reminders/trainings — daily: reminds confirmed students of a
+// training that is a week or a day away.
+remindersRouter.post('/trainings', async (req, res) => {
+  try {
+    const { failed } = await sendTrainingReminders();
+    if (failed) {
+      return res.status(502).json({ error: 'Some reminders could not be sent. Check the server log.' });
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    sendServerError(res, err, 'reminders.trainings');
+  }
+});
+
+// POST /api/reminders/pending-enrolments — weekly: emails the team every
+// enrolment still pending.
+remindersRouter.post('/pending-enrolments', async (req, res) => {
   const { data, error } = await supabase
     .from('enrolments')
     .select('first_name, last_name, course_slug, mode, created_at')

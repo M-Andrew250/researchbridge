@@ -99,7 +99,7 @@ researchbridge/
 │   ├── test/                     api, waitlist and email tests (see §5.5)
 │   ├── .env.example              Template for required environment variables
 │   └── .env                      Real secrets — gitignored, never commit
-├── .github/workflows/            weekly-reminder.yml (see §9)
+├── .github/workflows/            weekly-reminder.yml, training-reminders.yml (see §9)
 └── supabase/
     └── migrations/                Every schema change, in order (see §6)
 ```
@@ -203,7 +203,7 @@ Tabs, all backed by `/api/admin/*`:
 |---|---|
 | Enrolments | List/filter; confirm or cancel, reset quiz attempts, mark an in-person student as completed (each emails the student) |
 | Messages | Contact-form messages; mark read/responded |
-| Workshops | Create/edit/delete in-person workshop dates |
+| Workshops | Create/edit/delete in-person workshop dates, each with an optional seat limit; shows seats taken |
 | Course Content | Modules → lessons → materials (upload to `course-materials`) → quiz questions/options; email the waitlist once a course is open |
 | Thesis Requests | View submissions, download files (signed URLs), update status |
 | Course Prices | Set each course's in-person and online price (US$ per person); empty = not shown |
@@ -254,14 +254,15 @@ unless `profiles.is_admin`). 🔒 = strict rate limit (10 per 15 min per IP).
 | `POST /contact` 🔒 | public | Contact form |
 | `GET /online-courses` | public | Slugs of courses open for online enrolment (those with at least one lesson) |
 | `POST /online-courses/waitlist` 🔒 | public | Join a course's online waitlist; saved in `contact_messages` with category "Online course waitlist" |
-| `GET /workshops?course=` | public | Upcoming workshops for one course (past dates are left out) |
-| `GET /workshops/next` | public | Soonest upcoming workshop (sliding training bar on public pages; homepage pop-up and card) |
+| `GET /workshops?course=` | public | Upcoming workshops for one course, with `seats_left` (null = no limit, 0 = full) |
+| `GET /workshops/next` | public | Soonest upcoming workshop that isn't full (sliding training bar on public pages; homepage pop-up and card) |
 | `POST /thesis-requests` 🔒 | optional | Thesis request with up to 5 files (PDF/Word, 20 MB each) |
 | `GET /thesis-requests/me` | required | Caller's thesis requests, for the dashboard (never includes `admin_notes`) |
 | `GET /course-prices` | public | Prices set by the admin; filled into every `data-course-price` element by `main.js` |
 | `GET /thesis-pricing` | public | Quote calculator rates |
 | `GET /certificates/settings` | public | Certificate signer/logo/wording |
 | `GET /certificates/verify/:id` | public | Is this a genuine completed certificate? Returns only name, course, mode, date |
+| `POST /reminders/trainings` | `CRON_SECRET` | Remind confirmed students of a training a week or a day away; called daily by GitHub Actions |
 | `POST /reminders/pending-enrolments` | `CRON_SECRET` | Email the team every pending enrolment; called weekly by GitHub Actions |
 | `/admin/*` | admin | Everything behind the admin panel tabs (see `routes/admin.js`) |
 
@@ -303,6 +304,8 @@ logged-in user can't apply twice In-Person for the same course
   are emailed their message's category becomes "Online course waitlist
   (emailed)", so nobody is emailed twice; a failed email leaves them on
   the list. Marking a message responded doesn't take anyone off it. At most 50 per click.
+- **`workshops.js`** — upcoming trainings with their seats left.
+- **`trainingReminders.js`** — who is due a training reminder, and sending it once.
 - **`coursePrices.js`** — reads, checks and saves course prices.
 - **`courseNames.js`** — slug → display name (see duplication note in §9).
 - **`errors.js`** — `sendServerError()`: logs the real error, alerts
@@ -323,7 +326,7 @@ with a dev server on 4000) and sends real HTTP requests to the
 Supabase project in `server/.env`. Each test creates throwaway
 users/enrolments/content and deletes them afterward.
 
-Covered (46 tests): course prices, group emails, error alerts, in-person completion and certificates, past training dates, the weekly limit on progress reminders, emailing the waitlist, the weekly reminder, the online waitlist and account requirement, team alert and thesis status emails, thesis
+Covered (48 tests): seat limits, training reminders, course prices, group emails, error alerts, in-person completion and certificates, past training dates, the weekly limit on progress reminders, emailing the waitlist, the weekly reminder, the online waitlist and account requirement, team alert and thesis status emails, thesis
 request privacy, failed quizzes not counting towards completion, resetting quiz attempts, phone-duplicate check, profile update, enrolment
 validation, the one-online-course rule (including that catch-alls
 don't block it), cancelling, duplicate in-person blocking, guest
@@ -368,6 +371,7 @@ migration** — write a new one.
 | `20260715120000_add_certificate_settings` | `certificate_settings` (singleton); public `site-assets` bucket |
 | `20261230120000_add_course_prices` | `course_prices`, one row per course |
 | `20261230160000_course_prices_in_usd` | Prices in US dollars; the RWF columns are no longer used |
+| `20261231120000_add_workshop_seats_and_reminders` | `workshops.seats`, enforced by a trigger on `enrolments` (every application that isn't cancelled holds a seat); `enrolments.week_reminder_at` and `day_reminder_at` |
 
 ### Key tables
 - **`profiles`** — one per auth user. `full_name`, `phone`, `country`,
@@ -444,7 +448,7 @@ by Storage policies.
 | `EMAIL_FROM` | Sender. The sandbox default only delivers to the Resend account's own address — see §9 |
 | `SITE_URL` | Base URL for links in emails. Defaults to the production site; set it to your local URL when testing emails |
 | `ADMIN_EMAIL` | Where new enrolment, contact, thesis request and error alerts go, and replies to group emails. Unset = alerts skipped |
-| `CRON_SECRET` | Any long random value; the same one goes in the GitHub repository secrets. Unset = no weekly reminder |
+| `CRON_SECRET` | Any long random value; the same one goes in the GitHub repository secrets. Unset = no weekly or training reminders |
 
 ---
 
@@ -465,6 +469,7 @@ All templates live in `server/src/lib/email.js`:
 | Thesis status update | Admin changes a request to in progress, completed or cancelled |
 | Course now open | Admin clicks "Email the waitlist" in Course Content |
 | Quiz attempts reset | Admin resets a student's attempts (confirmed enrolments only) |
+| Training reminder | Daily, by `.github/workflows/training-reminders.yml`: confirmed students, a week before and the day before an upcoming (not closed) training |
 | Pending enrolments (to team) | Mondays, by `.github/workflows/weekly-reminder.yml`; nothing is sent if none are pending |
 | Message to chosen students | Admin ticks rows in the Enrolments tab and writes it (50 enrolments at most); replies go to `ADMIN_EMAIL`, which gets a copy. Sent as one batch with a request id, so a retry within 24 hours can't email anyone twice |
 | Error alert (to team) | An unexpected server error (see `errorAlerts.js` in §5.4) |
