@@ -25,10 +25,13 @@ const STATUSES = ['pending', 'confirmed', 'cancelled'];
 // GET /api/admin/enrolments — every enrolment (guest or logged-in),
 // with its workshop attached, plus any quizzes the student has run out
 // of attempts on (stuckQuizzes) and whether its payment ID is also on
-// another enrolment, for the admin enrolment-management page. Optional ?status=/&mode= filters; unfiltered = everything,
-// newest first.
+// another enrolment, for the admin enrolment-management page. Optional
+// ?status=/&mode=/&workshop= filters; unfiltered = everything, newest first.
 adminRouter.get('/enrolments', async (req, res) => {
-  const { status, mode } = req.query;
+  const { status, mode, workshop } = req.query;
+  if (workshop && !UUID.test(workshop)) {
+    return res.status(400).json({ error: 'That is not a valid workshop.' });
+  }
 
   let query = supabase
     .from('enrolments')
@@ -37,6 +40,7 @@ adminRouter.get('/enrolments', async (req, res) => {
 
   if (status) query = query.eq('status', status);
   if (mode) query = query.eq('mode', mode);
+  if (workshop) query = query.eq('workshop_id', workshop);
 
   const { data, error } = await query;
 
@@ -170,8 +174,8 @@ adminRouter.patch('/enrolments/:id/status', async (req, res) => {
   }
 
   // Needed to tell a genuine transition apart from an admin re-saving
-  // a row that's already in that status, so the emails below only
-  // ever fire once per enrolment.
+  // a row that's already in that status, so confirmed_at doesn't move
+  // and the emails below only ever fire once per enrolment.
   const { data: existing } = await supabase
     .from('enrolments')
     .select('status')
@@ -182,6 +186,8 @@ adminRouter.patch('/enrolments/:id/status', async (req, res) => {
     .from('enrolments')
     .update({
       status,
+      // Payment reminders count from here.
+      ...(status === 'confirmed' && existing?.status !== 'confirmed' && { confirmed_at: new Date().toISOString() }),
       cancelled_at: status === 'cancelled' ? new Date().toISOString() : null,
       cancellation_reason: status === 'cancelled' ? req.body.reason || null : null,
     })

@@ -587,6 +587,43 @@ export async function sendTrainingReminderEmail({ to, firstName, courseName, wor
   });
 }
 
+// Sent to a confirmed student who hasn't paid for their training (see
+// paymentReminders.js). How to pay stays on the site, where they must be
+// logged in, so a fake copy of this email can't pass off another number
+// as ours.
+export async function sendPaymentReminderEmail({
+  to, firstName, courseName, workshop, amountRwf, isGroup, enrolmentId, isLast,
+}) {
+  const date = new Date(workshop.start_date).toLocaleDateString('en-GB', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+  });
+  return sendEmail({
+    to,
+    subject: isLast
+      ? `Please pay before your ${courseName} training`
+      : `Payment reminder — ${courseName}`,
+    html: wrap(`
+      <h2 style="color:#0A1F44;">${isLast ? 'Your training is almost here' : 'A reminder about your payment'}, ${esc(firstName)}</h2>
+      <p>Your place is confirmed, but we haven't received your payment yet.</p>
+      <table style="width:100%; border-collapse:collapse; margin:16px 0;">${detailRows([
+        ['Course', courseName],
+        ['Date', date],
+        [isGroup ? 'Fee per person' : 'Fee', `RWF ${amountRwf.toLocaleString('en-US')}`],
+      ])}
+      </table>
+      <p style="margin-top:24px;">
+        <a href="${SITE_URL}/pages/enrolment-detail?id=${enrolmentId}" style="background:#3B9EE8; color:#ffffff; padding:12px 24px; border-radius:8px; text-decoration:none; font-weight:600; display:inline-block;">
+          See How to Pay
+        </a>
+      </p>
+      <p style="margin-top:20px; color:#5A6A85; font-size:14px;">Open the <strong>Payment Details</strong> tab there, logged in as <strong>${esc(to)}</strong>. If you don't have an account yet, sign up with this email address.</p>
+      <p>Already paid by MoMo, or did someone pay for you? Enter the transaction ID on that same tab.
+      If you paid another way, or can no longer come, please email
+      <a href="mailto:info@researchbridgeconsulting.com" style="color:#1E5EBC;">info@researchbridgeconsulting.com</a>.</p>
+    `),
+  });
+}
+
 // One message to several students, written by an admin. Everyone gets
 // their own email, and the team gets a copy listing who it went to.
 // It goes to Resend as a single request: repeating it with the same

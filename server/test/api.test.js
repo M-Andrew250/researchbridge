@@ -464,6 +464,7 @@ describe('team alerts', () => {
     assert.equal((await remind({ Authorization: 'Bearer wrong' })).status, 401);
     // Only refused here: a real run could reach real students.
     assert.equal((await fetch(`${API}/api/reminders/trainings`, { method: 'POST' })).status, 401);
+    assert.equal((await fetch(`${API}/api/reminders/payments`, { method: 'POST' })).status, 401);
 
     const { data: enrolment } = await serverSupabase.from('enrolments').insert({
       course_slug: 'stata', first_name: 'A', last_name: 'B', email: 'pending@example.org',
@@ -544,6 +545,14 @@ describe('team alerts', () => {
       assert.equal((await both.find((r) => r.status === 409).json()).trainingFull, true);
 
       assert.equal(await setStatus(first.id, 'confirmed'), 200, 'keeps the seat it has');
+      const attendees = async (id) => (await fetch(`${API}/api/admin/enrolments?workshop=${id}`, { headers })).json();
+      const [attendee, ...others] = await attendees(workshop.id);
+      assert.equal(attendee.id, first.id);
+      assert.equal(others.length, 0, 'only this training');
+      assert.ok(attendee.confirmed_at);
+      assert.equal(await setStatus(first.id, 'confirmed'), 200);
+      assert.equal((await attendees(workshop.id))[0].confirmed_at, attendee.confirmed_at, 'saved once');
+      assert.ok((await attendees('x')).error);
       assert.equal(await setStatus(first.id, 'cancelled'), 200);
       assert.equal(await seatsLeft(), 1);
       assert.equal((await apply('seat-three')).status, 201);

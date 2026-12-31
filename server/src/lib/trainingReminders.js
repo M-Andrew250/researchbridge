@@ -2,11 +2,11 @@ import { supabase } from '../config/supabaseClient.js';
 import { courseNames } from './courseNames.js';
 import { dateInKigali } from './dates.js';
 import { sendTrainingReminderEmail } from './email.js';
+import { remindOnce } from './remindOnce.js';
 
-// One run emails at most this many people, a little apart, to stay
-// within Resend's sending limits.
+// One run emails at most this many people, to stay within Resend's
+// daily limit.
 const MAX_PER_RUN = 100;
-const PAUSE_MS = 600;
 const DAY_MS = 86_400_000;
 
 // The first goes out the day before. The second goes out seven days
@@ -18,9 +18,8 @@ const REMINDERS = [
 ];
 
 // Reminds confirmed students of their upcoming training. Each person is
-// marked before their email goes out, so a repeated run can't email
-// anyone twice, and unmarked again if the email fails. courseSlug limits
-// it to one course (used by the tests).
+// emailed once, however often this runs (see remindOnce). courseSlug
+// limits it to one course (used by the tests).
 export async function sendTrainingReminders({ courseSlug } = {}) {
   let sent = 0;
   let failed = 0;
@@ -42,31 +41,15 @@ export async function sendTrainingReminders({ courseSlug } = {}) {
     if (error) throw error;
 
     for (const student of students) {
-      const { data: claimed, error: claimError } = await supabase
-        .from('enrolments')
-        .update({ [column]: new Date().toISOString() })
-        .eq('id', student.id)
-        .is(column, null)
-        .select('id');
-      if (claimError) throw claimError;
-      if (claimed.length === 0) continue;
-
-      const ok = await sendTrainingReminderEmail({
+      const result = await remindOnce(student.id, column, () => sendTrainingReminderEmail({
         to: student.email,
         firstName: student.first_name,
         courseName: courseNames[student.course_slug] || student.course_slug,
         workshop: student.workshop,
         isTomorrow: student.workshop.start_date === dateInKigali(1),
-      });
-      if (ok) {
-        sent += 1;
-      } else {
-        failed += 1;
-        const { error: undoError } = await supabase
-          .from('enrolments').update({ [column]: null }).eq('id', student.id);
-        if (undoError) throw undoError;
-      }
-      await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
+      }));
+      if (result === 'sent') sent += 1;
+      if (result === 'failed') failed += 1;
     }
     if (sent + failed >= MAX_PER_RUN) {
       console.warn(`[reminders] stopped at ${MAX_PER_RUN} training reminders; run it again to send the rest.`);

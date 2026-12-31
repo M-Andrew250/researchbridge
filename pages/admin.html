@@ -286,6 +286,42 @@
 
     .admin-waitlist-note[hidden] { display: none; }
 
+    .attendees-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: .75rem;
+      margin: 1rem 0;
+      font-size: .85rem;
+    }
+
+    #attendeesTitle:focus { outline: none; }
+
+    #signInSheet { display: none; }
+
+    /* Printing the sign-in sheet: only the sheet, black on white. */
+    @media print {
+      body.printing-sheet { background: #fff; padding: 0; }
+      body.printing-sheet > :not(#signInSheet) { display: none !important; }
+      body.printing-sheet #signInSheet {
+        display: block;
+        color: #000;
+        font-size: 11pt;
+      }
+      #signInSheet h1 { font-size: 16pt; margin: 0 0 4pt; color: #000; }
+      #signInSheet p { margin: 0 0 4pt; }
+      #signInSheet table { width: 100%; border-collapse: collapse; margin-top: 10pt; }
+      #signInSheet th, #signInSheet td {
+        border: 1px solid #000;
+        padding: 6pt;
+        text-align: left;
+        color: #000;
+      }
+      #signInSheet tr { break-inside: avoid; }
+      #signInSheet td { height: 26pt; }
+      #signInSheet .sheet-signature { width: 32%; }
+    }
+
     .admin-stuck-quiz .admin-outline-btn {
       margin-top: 0.4rem;
       padding: 0.3rem 0.6rem;
@@ -523,6 +559,7 @@
   </style>
 </head>
 <body>
+  <div id="signInSheet"></div>
 
   <!-- NAVBAR -->
   <nav id="navbar">
@@ -768,6 +805,36 @@
             <button type="button" class="btn-outline" id="workshopFormCancel" style="border-color:var(--accent); color:var(--accent);">Cancel</button>
           </div>
         </form>
+
+        <div class="admin-form" id="attendeesPanel">
+          <h3 id="attendeesTitle" tabindex="-1">Attendees</h3>
+          <p class="admin-form-hint" id="attendeesSummary" role="status"></p>
+          <div class="attendees-actions">
+            <button type="button" class="admin-outline-btn" id="attendeesPrintBtn">Print sign-in sheet</button>
+            <label><input type="checkbox" id="attendeesPrintPrivate" /> Print phone and payment too (for the team only)</label>
+            <button type="button" class="admin-outline-btn" id="attendeesCsvBtn">Download CSV</button>
+            <button type="button" class="admin-outline-btn" id="attendeesCloseBtn">Close</button>
+          </div>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th><input type="checkbox" id="attendeesSelectAll" aria-label="Select everyone not yet completed" /></th>
+                  <th>Name</th>
+                  <th>Phone and Email</th>
+                  <th>Organisation</th>
+                  <th>Payment</th>
+                  <th>Completed</th>
+                </tr>
+              </thead>
+              <tbody id="attendeesTableBody"></tbody>
+            </table>
+          </div>
+          <div class="attendees-actions">
+            <button type="button" class="btn-primary" id="attendeesCompleteBtn" disabled>Mark as completed</button>
+            <span id="attendeesCompleteNote" role="status"></span>
+          </div>
+        </div>
 
         <div class="admin-table-wrap">
           <table class="admin-table">
@@ -2284,12 +2351,19 @@
           <td><span class="admin-status admin-status-${w.status === 'upcoming' ? 'confirmed' : 'cancelled'}">${w.status}</span></td>
           <td>
             <div class="admin-row-actions">
+              <button type="button" class="admin-link-btn" data-attendees-id="${w.id}">Attendees</button>
               <button type="button" class="admin-link-btn" data-edit-id="${w.id}">Edit</button>
               <button type="button" class="admin-link-btn danger" data-delete-id="${w.id}">Delete</button>
             </div>
           </td>
         </tr>
       `).join('');
+
+      workshopsTableBody.querySelectorAll('[data-attendees-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (!markingCompleted) openAttendees(latestWorkshops.find(w => w.id === btn.dataset.attendeesId));
+        });
+      });
 
       workshopsTableBody.querySelectorAll('[data-edit-id]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -2324,6 +2398,167 @@
         });
       });
     }
+
+    // ── ATTENDEES OF ONE TRAINING ──
+    const attendeesPanel = document.getElementById('attendeesPanel');
+    const attendeesTitle = document.getElementById('attendeesTitle');
+    const attendeesSummary = document.getElementById('attendeesSummary');
+    const attendeesTableBody = document.getElementById('attendeesTableBody');
+    const attendeesSelectAll = document.getElementById('attendeesSelectAll');
+    const attendeesPrintBtn = document.getElementById('attendeesPrintBtn');
+    const attendeesPrintPrivate = document.getElementById('attendeesPrintPrivate');
+    const attendeesCsvBtn = document.getElementById('attendeesCsvBtn');
+    const attendeesCompleteBtn = document.getElementById('attendeesCompleteBtn');
+    const attendeesCompleteNote = document.getElementById('attendeesCompleteNote');
+    let attendeesWorkshop = null;
+    let attendees = []; // confirmed students only
+    let markingCompleted = false;
+
+    const PAYMENT_LABELS = { paid: 'Paid', check: 'To check', unpaid: 'Not paid' };
+    const fullName = (e) => `${e.first_name} ${e.last_name}`;
+
+    async function openAttendees(workshop) {
+      attendeesWorkshop = workshop;
+      attendees = [];
+      attendeesTitle.textContent = `${courseNames[workshop.course_slug] || workshop.course_slug} — ${formatDate(workshop.start_date)}, ${workshop.venue}`;
+      attendeesSummary.textContent = 'Loading…';
+      attendeesCompleteNote.textContent = '';
+      renderAttendees();
+      attendeesPanel.classList.add('visible');
+      attendeesTitle.focus();
+
+      let list = null;
+      try {
+        const res = await fetch(`${window.rbcApiBaseUrl}/api/admin/enrolments?workshop=${workshop.id}`, { headers: authHeader });
+        if (res.ok) list = await res.json();
+      } catch (err) { /* reported below */ }
+      if (attendeesWorkshop !== workshop) return; // another one was opened meanwhile
+      if (!list) {
+        attendeesSummary.textContent = 'Could not load the attendees. Please try again.';
+        return;
+      }
+
+      attendees = list.filter(e => e.status === 'confirmed')
+        .sort((a, b) => fullName(a).localeCompare(fullName(b)));
+      const count = (state) => attendees.filter(e => paymentState(e) === state).length;
+      const pending = list.filter(e => e.status === 'pending').length;
+      attendeesSummary.textContent = `${attendees.length} confirmed: ${count('paid')} paid, ${count('check')} to check, ${count('unpaid')} not paid.`
+        + (pending ? ` ${pending} more still pending; confirm them in the Enrolments tab to list them here.` : '');
+      renderAttendees();
+    }
+
+    function renderAttendees() {
+      attendeesTableBody.innerHTML = attendees.map(e => {
+        const state = paymentState(e);
+        const reminded = e.last_payment_reminder_at || e.payment_reminder_at;
+        return `
+          <tr>
+            <td>${e.completed_at ? '' : `<input type="checkbox" class="select-attendee" value="${e.id}" aria-label="Select ${escapeHtml(fullName(e)).replace(/"/g, '&quot;')}" />`}</td>
+            <td>${escapeHtml(fullName(e))}${e.category === 'Individual' ? '' : `<span class="admin-sub">${escapeHtml(e.category)}</span>`}</td>
+            <td>${escapeHtml(e.phone)}<span class="admin-sub">${escapeHtml(e.email)}</span></td>
+            <td>${escapeHtml(e.organisation) || '—'}</td>
+            <td><span class="admin-status admin-status-${{ paid: 'confirmed', check: 'pending', unpaid: 'cancelled' }[state]}">${PAYMENT_LABELS[state]}</span>
+              ${state === 'unpaid' && reminded ? `<span class="admin-sub">Reminded ${formatDate(reminded)}</span>` : ''}</td>
+            <td>${e.completed_at ? formatDate(e.completed_at) : '—'}</td>
+          </tr>`;
+      }).join('') || '<tr><td colspan="6">No confirmed students to show.</td></tr>';
+      attendeesPrintBtn.disabled = attendeesCsvBtn.disabled = attendees.length === 0;
+      attendeesSelectAll.checked = false;
+      updateAttendeeSelection();
+    }
+
+    const tickedAttendees = () => [...attendeesTableBody.querySelectorAll('.select-attendee:checked')].map(box => box.value);
+
+    function updateAttendeeSelection() {
+      const boxes = attendeesTableBody.querySelectorAll('.select-attendee');
+      const count = tickedAttendees().length;
+      // Compared as YYYY-MM-DD.
+      const hasStarted = attendeesWorkshop.start_date <= new Date().toLocaleDateString('en-CA');
+      boxes.forEach(box => { box.disabled = markingCompleted || !hasStarted; });
+      attendeesSelectAll.disabled = markingCompleted || !hasStarted || boxes.length === 0;
+      attendeesSelectAll.checked = count > 0 && count === boxes.length;
+      attendeesSelectAll.indeterminate = count > 0 && count < boxes.length;
+      attendeesCompleteBtn.disabled = markingCompleted || count === 0;
+      attendeesCompleteBtn.textContent = count ? `Mark as completed (${count})` : 'Mark as completed';
+      if (!hasStarted) attendeesCompleteNote.textContent = 'You can mark students as completed once the training has started.';
+    }
+
+    attendeesTableBody.addEventListener('change', updateAttendeeSelection);
+    attendeesSelectAll.addEventListener('change', () => {
+      attendeesTableBody.querySelectorAll('.select-attendee').forEach(box => { box.checked = attendeesSelectAll.checked; });
+      updateAttendeeSelection();
+    });
+
+    document.getElementById('attendeesCloseBtn').addEventListener('click', () => {
+      attendeesPanel.classList.remove('visible');
+    });
+
+    attendeesCompleteBtn.addEventListener('click', async () => {
+      const workshop = attendeesWorkshop;
+      const ids = tickedAttendees();
+      const unpaid = attendees.filter(e => ids.includes(e.id) && !e.paid_at).length;
+      const students = `${ids.length} student${ids.length === 1 ? '' : 's'}`;
+      if (!confirm(`Mark ${students} as completed? Each gets an email saying their certificate is ready.`
+        + (unpaid ? ` ${unpaid} of them ${unpaid === 1 ? 'is' : 'are'} not marked as paid.` : ''))) return;
+
+      markingCompleted = true;
+      updateAttendeeSelection();
+      let failed = 0;
+      for (const [i, id] of ids.entries()) {
+        attendeesCompleteNote.textContent = `Marking ${i + 1} of ${ids.length}… Please keep this page open.`;
+        // One at a time and a little apart: each one sends an email, and
+        // the email service limits how many it takes per second.
+        if (i > 0) await new Promise(resolve => setTimeout(resolve, 600));
+        try {
+          const res = await fetch(`${window.rbcApiBaseUrl}/api/admin/enrolments/${id}/completed`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', ...authHeader },
+            body: JSON.stringify({ completed: true }),
+          });
+          if (!res.ok) failed += 1;
+        } catch (err) {
+          failed += 1;
+        }
+      }
+      markingCompleted = false;
+      await openAttendees(workshop);
+      attendeesCompleteNote.textContent = failed
+        ? `${ids.length - failed} marked as completed. ${failed} could not be marked; please try them again.`
+        : `${students} marked as completed.`;
+      loadEnrolments(); // the Enrolments tab shows this too
+    });
+
+    attendeesCsvBtn.addEventListener('click', () => {
+      downloadCsv(`attendees-${attendeesWorkshop.course_slug}-${attendeesWorkshop.start_date}.csv`, [
+        { header: 'First Name', value: e => e.first_name },
+        { header: 'Last Name', value: e => e.last_name },
+        { header: 'Phone', value: e => e.phone },
+        { header: 'Email', value: e => e.email },
+        { header: 'Organisation', value: e => e.organisation },
+        { header: 'Category', value: e => e.category },
+        { header: 'Level', value: e => e.level },
+        { header: 'Payment', value: e => PAYMENT_LABELS[paymentState(e)] },
+        { header: 'Completed On', value: e => e.completed_at },
+      ], attendees);
+    });
+
+    // The sheet is passed around the room, so phone numbers and who has
+    // paid are left out unless asked for.
+    attendeesPrintBtn.addEventListener('click', () => {
+      const showPrivate = attendeesPrintPrivate.checked;
+      const { course_slug: slug, start_date: startDate, venue, trainer_name: trainer } = attendeesWorkshop;
+      document.getElementById('signInSheet').innerHTML = `
+        <h1>${escapeHtml(courseNames[slug] || slug)}</h1>
+        <p>Starts ${formatDate(startDate)} · ${escapeHtml(venue)} · Trainer: ${escapeHtml(trainer)}</p>
+        <p>Date of this session: ____________________</p>
+        <table>
+          <thead><tr><th>#</th><th>Name</th><th>Organisation</th>${showPrivate ? '<th>Phone</th><th>Payment</th>' : ''}<th class="sheet-signature">Signature</th></tr></thead>
+          <tbody>${attendees.map((e, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(fullName(e))}</td><td>${escapeHtml(e.organisation)}</td>${showPrivate ? `<td>${escapeHtml(e.phone)}</td><td>${PAYMENT_LABELS[paymentState(e)]}</td>` : ''}<td></td></tr>`).join('')}</tbody>
+        </table>`;
+      document.body.classList.add('printing-sheet');
+      window.print();
+    });
+    window.addEventListener('afterprint', () => document.body.classList.remove('printing-sheet'));
 
     async function loadWorkshops() {
       const params = new URLSearchParams();
@@ -3354,7 +3589,11 @@
     const tabs = [
       { tab: tabEnrolments, section: enrolmentsSection, onShow: null },
       { tab: tabMessages, section: messagesSection, onShow: () => { if (!messagesLoaded) { messagesLoaded = true; loadMessages(); } } },
-      { tab: tabWorkshops, section: workshopsSection, onShow: () => { if (!workshopsLoaded) { workshopsLoaded = true; loadWorkshops(); } } },
+      { tab: tabWorkshops, section: workshopsSection, onShow: () => {
+        if (!workshopsLoaded) { workshopsLoaded = true; loadWorkshops(); }
+        // Payments may have changed in the Enrolments tab.
+        if (attendeesPanel.classList.contains('visible') && !markingCompleted) openAttendees(attendeesWorkshop);
+      } },
       { tab: tabContent, section: contentSection, onShow: null },
       { tab: document.getElementById('tabPrices'), section: document.getElementById('pricesSection'), onShow: () => { loadPrices(); loadPaymentSettings(); } },
       { tab: tabThesis, section: thesisSection, onShow: () => { if (!thesisLoaded) { thesisLoaded = true; loadThesisRequests(); } } },
