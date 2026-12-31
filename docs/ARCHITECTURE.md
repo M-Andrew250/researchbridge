@@ -201,12 +201,12 @@ Tabs, all backed by `/api/admin/*`:
 
 | Tab | What it does |
 |---|---|
-| Enrolments | List/filter; confirm or cancel, reset quiz attempts, mark an in-person student as completed (each emails the student) |
+| Enrolments | List/filter; confirm or cancel, reset quiz attempts, mark a student as paid or an in-person student as completed (each emails the student) |
 | Messages | Contact-form messages; mark read/responded |
 | Workshops | Create/edit/delete in-person workshop dates, each with an optional seat limit; shows seats taken |
 | Course Content | Modules → lessons → materials (upload to `course-materials`) → quiz questions/options; email the waitlist once a course is open |
 | Thesis Requests | View submissions, download files (signed URLs), update status |
-| Course Prices | Set each course's in-person and online price (US$ per person); empty = not shown |
+| Course Prices | Set each course's in-person and online price (US$ per person); empty = not shown. Also the MTN MoMo code, account name and francs-per-dollar rate |
 | Thesis Pricing | Edit the quote calculator's rate card |
 | Certificate | Signer name/title/company, logo, signature, wording |
 
@@ -245,6 +245,8 @@ unless `profiles.is_admin`). 🔒 = strict rate limit (10 per 15 min per IP).
 | `GET /enrolments/me` | required | Caller's enrolments + workshop + progress % (catch-alls hidden) |
 | `GET /enrolments/:id` | required | One enrolment (ownership-checked) |
 | `POST /enrolments/:id/cancel` | required | User cancels own enrolment; emails them |
+| `GET /enrolments/:id/payment` | required | What the caller owes in RWF and where to pay, or where the payment stands |
+| `POST /enrolments/:id/payment` 🔒 | required | Save the caller's MoMo transaction ID and alert the team |
 | `GET /enrolments/:id/curriculum` | online* | Modules, lessons, completion, unlocks, last lesson, overall % |
 | `GET /enrolments/:id/lessons/:lessonId` | online* | Lesson + materials (signed URLs); quiz questions **without** answers |
 | `POST /enrolments/:id/lessons/:lessonId/video-position` | online* | Save playback position |
@@ -277,6 +279,15 @@ course while a real one is below 100% (catch-alls excluded); a
 logged-in user can't apply twice In-Person for the same course
 (409) unless the earlier one was cancelled.
 
+**Payments** are by MTN MoMo, checked by hand; the site never moves
+money. Once a place is confirmed, the student's Payment tab shows the
+MoMo code and the fee in francs (the training's fee, else the course
+price, × the admin's rate). A training fee that isn't a plain dollar or
+franc amount is never guessed: the student is told the team will
+contact them. The student sends their transaction ID, the team finds it
+in the MoMo account and clicks "Mark as paid", which sets
+`enrolments.paid_at`. An ID used twice is flagged in the Enrolments tab.
+
 ### 5.3 Middleware (`server/src/middleware/`)
 - **`requireAuth.js`** — verifies `Authorization: Bearer <token>` via
   `supabase.auth.getUser(token)`, sets `req.user`.
@@ -307,6 +318,7 @@ logged-in user can't apply twice In-Person for the same course
 - **`workshops.js`** — upcoming trainings with their seats left.
 - **`trainingReminders.js`** — who is due a training reminder, and sending it once.
 - **`coursePrices.js`** — reads, checks and saves course prices.
+- **`payments.js`** — MoMo settings, what an enrolment owes, and its transaction ID.
 - **`courseNames.js`** — slug → display name (see duplication note in §9).
 - **`errors.js`** — `sendServerError()`: logs the real error, alerts
   the team, and returns a generic 500 so DB internals never reach the
@@ -326,7 +338,7 @@ with a dev server on 4000) and sends real HTTP requests to the
 Supabase project in `server/.env`. Each test creates throwaway
 users/enrolments/content and deletes them afterward.
 
-Covered (48 tests): seat limits, training reminders, course prices, group emails, error alerts, in-person completion and certificates, past training dates, the weekly limit on progress reminders, emailing the waitlist, the weekly reminder, the online waitlist and account requirement, team alert and thesis status emails, thesis
+Covered (55 tests): MoMo payments, seat limits, training reminders, course prices, group emails, error alerts, in-person completion and certificates, past training dates, the weekly limit on progress reminders, emailing the waitlist, the weekly reminder, the online waitlist and account requirement, team alert and thesis status emails, thesis
 request privacy, failed quizzes not counting towards completion, resetting quiz attempts, phone-duplicate check, profile update, enrolment
 validation, the one-online-course rule (including that catch-alls
 don't block it), cancelling, duplicate in-person blocking, guest
@@ -372,6 +384,7 @@ migration** — write a new one.
 | `20261230120000_add_course_prices` | `course_prices`, one row per course |
 | `20261230160000_course_prices_in_usd` | Prices in US dollars; the RWF columns are no longer used |
 | `20261231120000_add_workshop_seats_and_reminders` | `workshops.seats`, enforced by a trigger on `enrolments` (every application that isn't cancelled holds a seat); `enrolments.week_reminder_at` and `day_reminder_at` |
+| `20261231180000_add_momo_payments` | `payment_settings` (singleton, id = 1); `enrolments.payment_reference`, `payment_amount_rwf`, `payment_submitted_at`, `paid_at` |
 
 ### Key tables
 - **`profiles`** — one per auth user. `full_name`, `phone`, `country`,
@@ -493,9 +506,10 @@ engines in a JSON-LD block in `<head>`; keep it matching the page.
 
 ## 10. What's not built yet
 
-- **Payments.** `enrolment-detail`'s "Payment Details" and
-  "Participation" tabs are placeholders. Thesis requests record a
-  preferred payment method only; the team follows up by hand.
+- **Card payments.** Only MTN MoMo, checked by hand (§5.2). Cards need
+  a payment provider's hosted checkout. Paying isn't required to open an
+  online course. Thesis requests record a preferred payment method only;
+  the team follows up by hand.
 - **Real course pricing** on the course pages.
 - **Test coverage** for admin, thesis pricing, certificate and
   workshop routes (§5.5).

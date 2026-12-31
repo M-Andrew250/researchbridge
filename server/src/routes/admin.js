@@ -6,11 +6,12 @@ import { requireAdmin } from '../middleware/requireAdmin.js';
 import { sendServerError } from '../lib/errors.js';
 import {
   sendAttemptsResetEmail, sendCourseCompletedEmail, sendEnrolmentApprovedEmail, sendEnrolmentCancelledEmail,
-  sendGroupEmail, sendThesisStatusEmail,
+  sendGroupEmail, sendPaymentReceivedEmail, sendThesisStatusEmail,
 } from '../lib/email.js';
 import { courseNames, NON_COURSE_SLUGS } from '../lib/courseNames.js';
 import { countSeats, isFullError, selectWithSeats } from '../lib/workshops.js';
 import { saveCoursePrices, toPriceRows } from '../lib/coursePrices.js';
+import { getPaymentSettings, getRepeatedReferences, savePaymentSettings, toSettingsRow } from '../lib/payments.js';
 import { getOpenOnlineCourses } from '../lib/onlineCourses.js';
 import { countWaiting, emailWaitlist } from '../lib/waitlist.js';
 import { MAX_QUIZ_ATTEMPTS } from '../lib/enrolmentProgress.js';
@@ -23,8 +24,8 @@ const STATUSES = ['pending', 'confirmed', 'cancelled'];
 
 // GET /api/admin/enrolments — every enrolment (guest or logged-in),
 // with its workshop attached, plus any quizzes the student has run out
-// of attempts on (stuckQuizzes), for the admin enrolment-management
-// page. Optional ?status=/&mode= filters; unfiltered = everything,
+// of attempts on (stuckQuizzes) and whether its payment ID is also on
+// another enrolment, for the admin enrolment-management page. Optional ?status=/&mode= filters; unfiltered = everything,
 // newest first.
 adminRouter.get('/enrolments', async (req, res) => {
   const { status, mode } = req.query;
@@ -53,8 +54,16 @@ adminRouter.get('/enrolments', async (req, res) => {
     return sendServerError(res, stuckError, 'admin.enrolments.stuckQuizzes');
   }
 
+  let repeated;
+  try {
+    repeated = await getRepeatedReferences();
+  } catch (err) {
+    return sendServerError(res, err, 'admin.enrolments.repeatedReferences');
+  }
+
   res.json(data.map((enrolment) => ({
     ...enrolment,
+    referenceRepeated: repeated.has(enrolment.payment_reference),
     stuckQuizzes: stuck
       .filter((row) => row.enrolment_id === enrolment.id)
       .map((row) => ({ lessonId: row.lesson_id, title: row.lesson.title, bestScore: row.quiz_score })),
@@ -251,6 +260,72 @@ adminRouter.patch('/enrolments/:id/completed', async (req, res) => {
   }
 
   res.json({ completedAt: enrolment.completed_at });
+});
+
+// PATCH /api/admin/enrolments/:id/paid — body: { paid: boolean }. Says
+// the money has arrived (by MoMo or any other way) and emails the
+// student; paid: false takes it back, without an email.
+adminRouter.patch('/enrolments/:id/paid', async (req, res) => {
+  const { paid } = req.body;
+  if (typeof paid !== 'boolean') {
+    return res.status(400).json({ error: 'paid must be true or false.' });
+  }
+
+  let query = supabase
+    .from('enrolments')
+    .update({ paid_at: paid ? new Date().toISOString() : null })
+    .eq('id', req.params.id);
+  // Skips one that's already paid, so the student is emailed once.
+  query = paid
+    ? query.eq('status', 'confirmed').is('paid_at', null)
+    : query.not('paid_at', 'is', null);
+
+  const { data, error } = await query
+    .select('id, email, first_name, course_slug, payment_reference, paid_at');
+  if (error) {
+    return sendServerError(res, error, 'admin.enrolments.paid');
+  }
+  if (data.length === 0) {
+    return res.status(404).json({ error: 'Only a confirmed enrolment that is not already paid can be marked as paid.' });
+  }
+
+  const [enrolment] = data;
+  if (paid) {
+    sendPaymentReceivedEmail({
+      to: enrolment.email,
+      firstName: enrolment.first_name,
+      courseName: courseNames[enrolment.course_slug] || enrolment.course_slug,
+      reference: enrolment.payment_reference,
+    }).catch((err) => console.error('[email] payment received failed:', err.message));
+  }
+  res.json({ paidAt: enrolment.paid_at });
+});
+
+// GET /api/admin/payment-settings — where students pay by MoMo, and the
+// exchange rate, for the Course Prices tab.
+adminRouter.get('/payment-settings', async (req, res) => {
+  try {
+    res.json(await getPaymentSettings());
+  } catch (err) {
+    sendServerError(res, err, 'admin.paymentSettings.get');
+  }
+});
+
+// PATCH /api/admin/payment-settings — body: { momoCode, momoName,
+// rwfPerUsd }, all set, or all empty to stop taking MoMo payments.
+adminRouter.patch('/payment-settings', async (req, res) => {
+  const row = toSettingsRow(req.body);
+  if (!row) {
+    return res.status(400).json({
+      error: 'Fill in all three: a MoMo code or number (digits only), the account name, and a whole number of francs from 100 to 10,000.',
+    });
+  }
+  try {
+    await savePaymentSettings(row);
+    res.json({ ok: true });
+  } catch (err) {
+    sendServerError(res, err, 'admin.paymentSettings.save');
+  }
 });
 
 const MESSAGE_STATUSES = ['new', 'read', 'responded'];

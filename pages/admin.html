@@ -625,6 +625,12 @@
             <option value="Online">Online</option>
             <option value="In-Person">In-Person</option>
           </select>
+          <select id="filterPayment" aria-label="Payment">
+            <option value="">All Payments</option>
+            <option value="check">To check</option>
+            <option value="unpaid">Not paid</option>
+            <option value="paid">Paid</option>
+          </select>
           <span class="admin-result-count" id="resultCount"></span>
           <button type="button" class="admin-outline-btn" id="groupEmailBtn" disabled>Email selected</button>
           <button type="button" class="admin-outline-btn" id="exportEnrolmentsBtn">Download CSV</button>
@@ -660,6 +666,7 @@
                 <th>Level</th>
                 <th>Submitted</th>
                 <th>Status</th>
+                <th>Payment</th>
                 <th>Action</th>
               </tr>
             </thead>
@@ -992,6 +999,30 @@
             <span id="pricesStatus" role="status" style="align-self:center; font-size:0.85rem;"></span>
           </div>
         </form>
+
+        <form class="admin-form visible" id="paymentForm">
+          <h3>MTN MoMo Payments</h3>
+          <p class="admin-form-hint">Confirmed students see these on their Payment tab. Check them carefully: this is where the money goes. Leave all three empty to stop taking MoMo payments.</p>
+          <div class="admin-form-grid">
+            <div class="admin-form-field">
+              <label for="paymentCode">MoMo Pay code (or phone number)</label>
+              <input type="text" id="paymentCode" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="e.g. 123456" />
+            </div>
+            <div class="admin-form-field">
+              <label for="paymentName">Account name, as shown when paying</label>
+              <input type="text" id="paymentName" maxlength="100" autocomplete="off" />
+            </div>
+            <div class="admin-form-field">
+              <label for="paymentRate">Francs for US$ 1</label>
+              <input type="number" id="paymentRate" min="100" max="10000" step="1" inputmode="numeric" />
+            </div>
+          </div>
+          <p class="admin-form-hint" id="paymentExample"></p>
+          <div class="admin-form-actions">
+            <button type="submit" class="btn-primary" id="paymentSaveBtn" disabled>Save Payment Details</button>
+            <span id="paymentStatus" role="status" style="align-self:center; font-size:0.85rem;"></span>
+          </div>
+        </form>
       </div>
 
       <div id="thesisPricingSection" style="display:none;">
@@ -1290,12 +1321,39 @@
     // status/mode changes still re-fetch since those are server-side filters.
     function filterBySearch(enrolments) {
       const term = filterSearch.value.trim().toLowerCase();
-      if (!term) return enrolments;
+      const payment = filterPayment.value;
 
       return enrolments.filter(e => {
+        if (payment && paymentState(e) !== payment) return false;
         const haystack = `${e.first_name} ${e.last_name} ${e.email}`.toLowerCase();
         return haystack.includes(term);
       });
+    }
+
+    const filterPayment = document.getElementById('filterPayment');
+    filterPayment.addEventListener('change', () => renderRows(filterBySearch(latestEnrolments)));
+
+    // '' = nothing to pay yet (or any more).
+    function paymentState(e) {
+      if (e.paid_at) return 'paid';
+      if (e.status !== 'confirmed') return '';
+      return e.payment_reference ? 'check' : 'unpaid';
+    }
+
+    function paymentCell(e) {
+      const state = paymentState(e);
+      const badge = {
+        paid: '<span class="admin-status admin-status-confirmed">paid</span>',
+        check: '<span class="admin-status admin-status-pending">to check</span>',
+        unpaid: 'Not paid',
+        '': '—',
+      }[state];
+      return `${badge}
+        ${e.paid_at ? `<span class="admin-sub">${formatDate(e.paid_at)}</span>` : ''}
+        ${e.payment_reference ? `<span class="admin-sub">ID ${escapeHtml(e.payment_reference)}</span>
+          <span class="admin-sub">RWF ${Number(e.payment_amount_rwf).toLocaleString('en-US')}${e.category === 'Individual' ? '' : ' per person'}</span>` : ''}
+        ${e.referenceRepeated ? '<span class="admin-sub" style="color:var(--danger);">Same ID on another enrolment</span>' : ''}
+        ${state ? `<button type="button" class="admin-outline-btn paid-btn" data-id="${e.id}" data-paid="${!e.paid_at}" style="margin-top:0.4rem;">${e.paid_at ? 'Undo' : 'Mark as paid'}</button>` : ''}`;
     }
 
     function filterMessagesBySearch(messages) {
@@ -1457,6 +1515,7 @@
             <td>${escapeHtml(e.level)}</td>
             <td>${formatDate(e.created_at)}</td>
             <td><span class="admin-status admin-status-${e.status}">${e.status}</span></td>
+            <td>${paymentCell(e)}</td>
             <td>
               <select class="admin-status-select" data-id="${e.id}">
                 <option value="pending" ${e.status === 'pending' ? 'selected' : ''}>Pending</option>
@@ -1481,6 +1540,37 @@
       }).join('');
 
       keepSelected(enrolments);
+
+      tableBody.querySelectorAll('.paid-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const paid = btn.dataset.paid === 'true';
+          if (!confirm(paid
+            ? 'Have you seen this money in your account? We will email the student that their payment was received.'
+            : 'Undo this? The student will be shown as not paid. They are not emailed.')) return;
+          btn.disabled = true;
+
+          try {
+            const res = await fetch(`${window.rbcApiBaseUrl}/api/admin/enrolments/${btn.dataset.id}/paid`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json', ...authHeader },
+              body: JSON.stringify({ paid }),
+            });
+
+            // 404 means it already changed (e.g. in another tab), so
+            // reloading the list is the right outcome for that too.
+            if (!res.ok && res.status !== 404) {
+              alert('Could not save this. Please try again.');
+              btn.disabled = false;
+              return;
+            }
+
+            await loadEnrolments();
+          } catch (err) {
+            alert('Could not reach the server. Please check your connection.');
+            btn.disabled = false;
+          }
+        });
+      });
 
       tableBody.querySelectorAll('.completed-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
@@ -1971,6 +2061,76 @@
       pricesSaveBtn.disabled = false;
     });
 
+    // ── MOMO PAYMENT SETTINGS ──
+    const paymentForm = document.getElementById('paymentForm');
+    const paymentCode = document.getElementById('paymentCode');
+    const paymentName = document.getElementById('paymentName');
+    const paymentRate = document.getElementById('paymentRate');
+    const paymentSaveBtn = document.getElementById('paymentSaveBtn');
+    const paymentStatus = document.getElementById('paymentStatus');
+    let paymentSettingsLoaded = false;
+
+    function showPaymentStatus(text, color) {
+      paymentStatus.textContent = text;
+      paymentStatus.style.color = `var(--${color})`;
+    }
+
+    function showPaymentExample() {
+      const rate = Number(paymentRate.value);
+      document.getElementById('paymentExample').textContent = rate
+        ? `Example: a US$ 35 course costs RWF ${(35 * rate).toLocaleString('en-US')}.`
+        : '';
+    }
+
+    // As with prices, saving stays off until the current details are shown.
+    async function loadPaymentSettings() {
+      if (paymentSettingsLoaded) return;
+      showPaymentStatus('Loading…', 'muted');
+      try {
+        const res = await fetch(`${window.rbcApiBaseUrl}/api/admin/payment-settings`, { headers: authHeader });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const settings = await res.json();
+        paymentCode.value = settings.momoCode ?? '';
+        paymentName.value = settings.momoName ?? '';
+        paymentRate.value = settings.rwfPerUsd ?? '';
+        paymentSettingsLoaded = true;
+        paymentSaveBtn.disabled = false;
+        showPaymentExample();
+        showPaymentStatus('', 'muted');
+      } catch (err) {
+        showPaymentStatus('Could not load the payment details. Open this tab again to retry.', 'danger');
+      }
+    }
+
+    paymentForm.addEventListener('input', () => {
+      showPaymentExample();
+      showPaymentStatus('Not saved yet', 'muted');
+    });
+
+    paymentForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!paymentSettingsLoaded) return;
+      paymentSaveBtn.disabled = true;
+      showPaymentStatus('Saving…', 'muted');
+      try {
+        const res = await fetch(`${window.rbcApiBaseUrl}/api/admin/payment-settings`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', ...authHeader },
+          body: JSON.stringify({
+            momoCode: paymentCode.value,
+            momoName: paymentName.value,
+            rwfPerUsd: paymentRate.value === '' ? null : Number(paymentRate.value),
+          }),
+        });
+        const result = await res.json().catch(() => ({}));
+        if (res.ok) showPaymentStatus('Saved ✓', 'success');
+        else showPaymentStatus(result.error || 'Could not save the payment details.', 'danger');
+      } catch (err) {
+        showPaymentStatus('Could not reach the server.', 'danger');
+      }
+      paymentSaveBtn.disabled = false;
+    });
+
     // ── CERTIFICATE SETTINGS ──
     const certLogoPreview = document.getElementById('certLogoPreview');
     const certLogoInput = document.getElementById('certLogoInput');
@@ -2298,6 +2458,9 @@
         { header: 'Category', value: e => e.category },
         { header: 'Level', value: e => e.level },
         { header: 'Status', value: e => e.status },
+        { header: 'Paid On', value: e => e.paid_at },
+        { header: 'MoMo Transaction ID', value: e => e.payment_reference },
+        { header: 'Fee Per Person (RWF)', value: e => e.payment_amount_rwf },
         { header: 'Submitted', value: e => e.created_at },
       ], filterBySearch(latestEnrolments));
     });
@@ -3193,7 +3356,7 @@
       { tab: tabMessages, section: messagesSection, onShow: () => { if (!messagesLoaded) { messagesLoaded = true; loadMessages(); } } },
       { tab: tabWorkshops, section: workshopsSection, onShow: () => { if (!workshopsLoaded) { workshopsLoaded = true; loadWorkshops(); } } },
       { tab: tabContent, section: contentSection, onShow: null },
-      { tab: document.getElementById('tabPrices'), section: document.getElementById('pricesSection'), onShow: loadPrices },
+      { tab: document.getElementById('tabPrices'), section: document.getElementById('pricesSection'), onShow: () => { loadPrices(); loadPaymentSettings(); } },
       { tab: tabThesis, section: thesisSection, onShow: () => { if (!thesisLoaded) { thesisLoaded = true; loadThesisRequests(); } } },
       { tab: tabThesisPricing, section: thesisPricingSection, onShow: () => { if (!thesisPricingLoaded) { thesisPricingLoaded = true; loadThesisPricing(); } } },
       { tab: tabCertificate, section: certificateSection, onShow: () => { if (!certificateSettingsLoaded) { certificateSettingsLoaded = true; loadCertificateSettings(); } } },

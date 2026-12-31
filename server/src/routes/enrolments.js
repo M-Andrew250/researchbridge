@@ -5,8 +5,12 @@ import { optionalAuth } from '../middleware/optionalAuth.js';
 import { getEnrolmentProgress } from '../lib/enrolmentProgress.js';
 import { courseNames, NON_COURSE_SLUGS } from '../lib/courseNames.js';
 import { getOpenOnlineCourses } from '../lib/onlineCourses.js';
-import { sendEnrolmentConfirmationEmail, sendEnrolmentCancelledEmail, sendNewEnrolmentAdminNotification } from '../lib/email.js';
+import {
+  sendEnrolmentConfirmationEmail, sendEnrolmentCancelledEmail, sendNewEnrolmentAdminNotification,
+  sendPaymentToCheckAdminNotification,
+} from '../lib/email.js';
 import { getUpcomingWorkshops, isFull, isFullError } from '../lib/workshops.js';
+import { getPayment, saveReference, toReference } from '../lib/payments.js';
 import { todayInKigali } from '../lib/dates.js';
 import { sendServerError } from '../lib/errors.js';
 import { strictLimiter } from '../middleware/rateLimiters.js';
@@ -326,6 +330,70 @@ enrolmentsRouter.get('/:id', requireAuth, async (req, res) => {
   }
 
   res.json(data);
+});
+
+// Shared by the two payment routes below: the user's own enrolment, or
+// null (after answering with a 404).
+async function findOwnEnrolment(req, res) {
+  const { data, error } = await supabase
+    .from('enrolments')
+    .select(ENROLMENT_SELECT)
+    .eq('id', req.params.id)
+    .eq('user_id', req.user.id)
+    .single();
+  if (error) {
+    res.status(404).json({ error: 'Enrolment not found.' });
+    return null;
+  }
+  return data;
+}
+
+// GET /api/enrolments/:id/payment — how much to pay and where, or where
+// the payment stands (see describePayment).
+enrolmentsRouter.get('/:id/payment', requireAuth, async (req, res) => {
+  try {
+    const enrolment = await findOwnEnrolment(req, res);
+    if (enrolment) res.json(await getPayment(enrolment));
+  } catch (err) {
+    sendServerError(res, err, 'enrolments.payment.get');
+  }
+});
+
+// POST /api/enrolments/:id/payment — the student has paid by MoMo.
+// body: { reference }. They can correct it until the team confirms the
+// payment. Only the team marks an enrolment as paid.
+enrolmentsRouter.post('/:id/payment', strictLimiter, requireAuth, async (req, res) => {
+  const reference = toReference(req.body.reference);
+  if (!reference) {
+    return res.status(400).json({ error: 'Please enter the transaction ID exactly as it appears in your MoMo message.' });
+  }
+
+  try {
+    const enrolment = await findOwnEnrolment(req, res);
+    if (!enrolment) return;
+
+    const payment = await getPayment(enrolment);
+    const isOpen = ['due', 'submitted'].includes(payment.state);
+    if (!isOpen || !(await saveReference(enrolment.id, reference, payment.amountRwf))) {
+      return res.status(409).json({ error: 'This enrolment is not waiting for a payment. Please refresh the page.' });
+    }
+
+    if (reference !== enrolment.payment_reference) {
+      sendPaymentToCheckAdminNotification({
+        firstName: enrolment.first_name,
+        lastName: enrolment.last_name,
+        email: enrolment.email,
+        phone: enrolment.phone,
+        courseName: courseNames[enrolment.course_slug] || enrolment.course_slug,
+        category: enrolment.category,
+        amountRwf: payment.amountRwf,
+        reference,
+      }).catch((err) => console.error('[email] payment admin notification failed:', err.message));
+    }
+    res.json({ ...payment, state: 'submitted', reference });
+  } catch (err) {
+    sendServerError(res, err, 'enrolments.payment.submit');
+  }
 });
 
 // POST /api/enrolments/:id/cancel — a user voluntarily stopping their

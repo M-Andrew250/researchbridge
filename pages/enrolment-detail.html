@@ -171,6 +171,70 @@
       margin: 0 auto;
     }
 
+    /* PAYMENT */
+    #proceedToPayment[hidden] {
+      display: none;
+    }
+
+    .pay-amount {
+      font-size: 1.7rem;
+      font-weight: 800;
+      color: var(--heading);
+    }
+
+    .pay-note {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .pay-steps {
+      margin: 1.2rem 0 1.6rem 1.2rem;
+      color: var(--text);
+      line-height: 1.7;
+    }
+
+    .pay-steps li {
+      margin-bottom: 0.5rem;
+    }
+
+    .pay-form label {
+      display: block;
+      margin-bottom: 0.4rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--heading);
+    }
+
+    .pay-form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+    }
+
+    .pay-form input {
+      flex: 1 1 220px;
+      min-width: 0;
+      padding: 0.8rem 1rem;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      background: var(--light-bg);
+      color: var(--text);
+      font: inherit;
+      font-size: 16px;
+    }
+
+    .pay-form button {
+      border: none;
+      cursor: pointer;
+    }
+
+    .pay-status {
+      min-height: 1.4em;
+      margin-top: 0.7rem;
+      font-size: 0.88rem;
+      color: var(--danger);
+    }
+
     .detail-locked {
       display: none;
       text-align: center;
@@ -329,21 +393,43 @@
           </div>
         </div>
 
-        <!-- PAYMENT DETAILS (stub) -->
+        <!-- PAYMENT DETAILS (filled by showPayment) -->
         <div class="detail-tab-panel" id="panel-payment">
-          <div class="detail-stub">
+          <div class="detail-stub" id="payMessage" style="margin-bottom:1.2rem;" role="status">
             <div class="detail-stub-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#card"/></svg></div>
-            <h3>Payment Details Coming Soon</h3>
-            <p>Online payment options for this workshop will appear here shortly. In the meantime, our team will contact you with payment instructions.</p>
+            <h3 id="payMessageTitle">Loading…</h3>
+            <p id="payMessageText"></p>
+          </div>
+
+          <div class="detail-card" id="payCard" hidden>
+            <h3 id="payHeading">Pay by MTN MoMo</h3>
+            <div id="payHow">
+            <p class="pay-amount" id="payAmount"></p>
+            <p class="pay-note" id="payGroupNote" hidden>This is the price per person. Please multiply it by the number of people in your group, unless we agreed a different total with you.</p>
+            <ol class="pay-steps">
+              <li>On your MTN phone, dial <strong id="payDial"></strong> or open the MoMo app and pay to <strong id="payCode"></strong>.</li>
+              <li>Enter the amount, and check that the name shown is <strong id="payName"></strong> before you type your PIN.</li>
+              <li>Copy the transaction ID from the MoMo message you receive, and send it to us here.</li>
+            </ol>
+            </div>
+            <form class="pay-form" id="payForm">
+              <label for="payReference">MoMo transaction ID</label>
+              <div class="pay-form-row">
+                <input type="text" id="payReference" maxlength="60" autocomplete="off" autocapitalize="characters" spellcheck="false" required />
+                <button type="submit" class="btn-primary" id="paySubmit">I have paid</button>
+              </div>
+              <p class="pay-status" id="payStatus" role="alert"></p>
+            </form>
+            <p class="pay-note">We will never ask for your MoMo PIN. Trouble paying? Email <a href="mailto:info@researchbridgeconsulting.com" style="color:var(--accent);">info@researchbridgeconsulting.com</a>.</p>
           </div>
         </div>
 
-        <!-- PARTICIPATION CONFIRMATION (stub) -->
+        <!-- PARTICIPATION CONFIRMATION (updated by showPayment) -->
         <div class="detail-tab-panel" id="panel-participation">
           <div class="detail-stub">
             <div class="detail-stub-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#check"/></svg></div>
-            <h3>Participation Confirmation Coming Soon</h3>
-            <p>Once your payment is received, your confirmed seat details will appear here.</p>
+            <h3 id="seatTitle">Not confirmed yet</h3>
+            <p id="seatText">Once we have received your payment, your seat confirmation will appear here.</p>
           </div>
         </div>
 
@@ -425,6 +511,86 @@
       document.querySelector('.detail-tab[data-tab="payment"]').click();
     });
 
+    // ── PAYMENT ──
+    const payForm = document.getElementById('payForm');
+    const payReference = document.getElementById('payReference');
+    const payMessages = {
+      pending: ['Nothing to pay yet', 'We are reviewing your application. Once your place is confirmed we will email you, and you can pay here.'],
+      cancelled: ['This enrolment is cancelled', 'There is nothing to pay.'],
+      unavailable: ['We will contact you about payment', 'Our team will send you the amount and how to pay.'],
+      submitted: ['Thank you! We are checking your payment', ''],
+      paid: ['Payment received', 'Thank you! There is nothing more to pay.'],
+      failed: ['Could not load the payment details', 'Please check your connection and refresh the page.'],
+    };
+
+    function showPayment(payment, seatDetails) {
+      const [title, text] = payMessages[payment.state] || ['', ''];
+      document.getElementById('payMessage').hidden = payment.state === 'due';
+      document.getElementById('payMessageTitle').textContent = title;
+      document.getElementById('payMessageText').textContent = payment.state === 'submitted'
+        ? `You sent us transaction ID ${payment.reference}. We will email you once we have found the payment. If the ID is wrong, you can correct it below.`
+        : text;
+      document.getElementById('proceedToPayment').hidden = payment.state !== 'due';
+
+      const canPay = !!payment.momoCode;
+      document.getElementById('payCard').hidden = !canPay;
+      if (canPay) {
+        const isPhone = /^(250)?07\d{8}$/.test(payment.momoCode);
+        // Once they have paid, the steps go, so that nobody pays twice.
+        document.getElementById('payHow').hidden = !!payment.reference;
+        document.getElementById('payHeading').textContent = payment.reference ? 'Correct your transaction ID' : 'Pay by MTN MoMo';
+        document.getElementById('payAmount').textContent = `RWF ${payment.amountRwf.toLocaleString('en-US')}`;
+        document.getElementById('payGroupNote').hidden = !payment.isGroup;
+        document.getElementById('payDial').textContent = `*182*${isPhone ? '1*1' : '8*1'}*${payment.momoCode}#`;
+        document.getElementById('payCode').textContent = `${isPhone ? 'number' : 'code'} ${payment.momoCode}`;
+        document.getElementById('payName').textContent = payment.momoName;
+        payReference.value = payment.reference || '';
+        document.getElementById('paySubmit').textContent = payment.reference ? 'Save the new ID' : 'I have paid';
+      }
+
+      if (payment.state === 'paid') {
+        document.getElementById('seatTitle').textContent = 'Your seat is confirmed';
+        document.getElementById('seatText').textContent = seatDetails;
+      }
+    }
+
+    async function setUpPayment(enrolmentId, authHeaders, seatDetails) {
+      const url = `${window.rbcApiBaseUrl}/api/enrolments/${enrolmentId}/payment`;
+      try {
+        const res = await fetch(url, { headers: authHeaders });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        showPayment(await res.json(), seatDetails);
+      } catch (err) {
+        showPayment({ state: 'failed' }, seatDetails);
+        return;
+      }
+
+      payForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = document.getElementById('paySubmit');
+        const status = document.getElementById('payStatus');
+        status.textContent = '';
+        button.disabled = true;
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...authHeaders },
+            body: JSON.stringify({ reference: payReference.value }),
+          });
+          const result = await res.json().catch(() => ({}));
+          if (res.ok) {
+            showPayment(result, seatDetails);
+            document.getElementById('payMessage').scrollIntoView({ block: 'center' });
+          } else {
+            status.textContent = result.error || 'Could not send this. Please try again.';
+          }
+        } catch (err) {
+          status.textContent = 'Could not reach the server. Please check your connection and try again.';
+        }
+        button.disabled = false;
+      });
+    }
+
     // ── LOAD ENROLMENT ──
     const courseCatalog = {
       excel:   { emoji: '<img src="../images/excel.png" alt="" class="icon-img" />', name: 'Excel for Professionals' },
@@ -495,6 +661,10 @@
       }
 
       detailContent.style.display = 'block';
+
+      setUpPayment(enrolmentId, { Authorization: `Bearer ${session.access_token}` }, e.workshop
+        ? `${course.name}, ${document.getElementById('detailWhen').textContent}, ${e.workshop.venue}. We look forward to seeing you!`
+        : `${course.name}. We will email you the details.`);
     })();
   </script>
 

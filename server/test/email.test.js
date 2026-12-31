@@ -19,7 +19,8 @@ globalThis.fetch = async (_url, options) => {
 
 const {
   sendAttemptsResetEmail, sendCourseCompletedEmail, sendCourseOpenEmail, sendGroupEmail, sendNewContactAdminNotification,
-  sendNewThesisRequestAdminNotification, sendPendingEnrolmentsReminder, sendThesisStatusEmail,
+  sendNewThesisRequestAdminNotification, sendPaymentReceivedEmail, sendPaymentToCheckAdminNotification,
+  sendPendingEnrolmentsReminder, sendThesisStatusEmail,
 } = await import('../src/lib/email.js');
 const { reportError } = await import('../src/lib/errorAlerts.js');
 
@@ -96,6 +97,22 @@ test('thesis status email goes to the client, and "new" sends nothing', async ()
   sent = null;
   await sendThesisStatusEmail({ ...request, status: 'new' });
   assert.equal(sent, null);
+});
+
+test('payment emails: the team gets the ID to check, the student a receipt', async () => {
+  await sendPaymentToCheckAdminNotification({
+    firstName: '<b>Ann</b>', lastName: 'Lee', email: 'ann@example.org', phone: '+250700000000',
+    courseName: 'Excel for Professionals', category: 'Individual', amountRwf: 50750, reference: '12345678901',
+  });
+  assert.equal(sent.to, 'team@example.org');
+  assert.ok(sent.html.includes('12345678901'));
+  assert.ok(sent.html.includes('RWF 50,750'));
+  assert.ok(!sent.html.includes('<b>Ann</b>'));
+
+  await sendPaymentReceivedEmail({ to: 'ann@example.org', firstName: 'Ann', courseName: 'Excel for Professionals', reference: null });
+  assert.equal(sent.to, 'ann@example.org');
+  assert.equal(sent.subject, 'Payment received — Excel for Professionals');
+  assert.ok(!sent.html.includes('Transaction ID'), 'left out when paid another way');
 });
 
 test('a group email goes to each student separately, with a copy to the team', async () => {

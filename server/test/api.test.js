@@ -643,6 +643,48 @@ describe('team alerts', () => {
     }
   });
 
+  test('only the student sees their payment, and only an admin can mark it as paid', async () => {
+    const [student, admin] = await Promise.all([createTestUser(), createTestUser()]);
+    const { data: enrolment, error } = await serverSupabase.from('enrolments').insert({
+      user_id: student.userId, course_slug: 'nvivo', first_name: 'Test', last_name: 'User', email: student.email,
+      phone: '+250700000000', country: 'Rwanda', category: 'Individual', mode: 'In-Person', level: 'Intermediate',
+    }).select('id').single();
+    assert.ifError(error);
+
+    const url = `${API}/api/enrolments/${enrolment.id}/payment`;
+    const send = (address, method, body, user) => fetch(address, {
+      method, headers: { ...user.authHeader, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+    const state = async () => (await (await fetch(url, { headers: student.authHeader })).json()).state;
+    const markPaid = (paid) => send(`${API}/api/admin/enrolments/${enrolment.id}/paid`, 'PATCH', { paid }, admin);
+
+    try {
+      assert.equal((await fetch(url)).status, 401);
+      assert.equal((await fetch(url, { headers: admin.authHeader })).status, 404, 'not their enrolment');
+      assert.equal(await state(), 'pending');
+      assert.equal((await send(url, 'POST', { reference: 'x' }, student)).status, 400);
+      assert.equal((await send(url, 'POST', { reference: '12345678901' }, student)).status, 409, 'not confirmed yet');
+
+      assert.equal((await markPaid(true)).status, 403);
+      assert.equal((await fetch(`${API}/api/admin/payment-settings`, { headers: admin.authHeader })).status, 403);
+      await serverSupabase.from('profiles').update({ is_admin: true }).eq('id', admin.userId);
+      assert.equal((await fetch(`${API}/api/admin/payment-settings`, { headers: admin.authHeader })).status, 200);
+      // Only invalid settings, so the real ones never change.
+      assert.equal((await send(`${API}/api/admin/payment-settings`, 'PATCH', { momoCode: '1' }, admin)).status, 400);
+
+      assert.equal((await markPaid(true)).status, 404, 'not confirmed yet');
+      await serverSupabase.from('enrolments').update({ status: 'confirmed' }).eq('id', enrolment.id);
+      assert.equal((await markPaid(true)).status, 200);
+      assert.equal(await state(), 'paid');
+      assert.equal((await markPaid(true)).status, 404, 'emailed once');
+      assert.equal((await markPaid(false)).status, 200);
+      assert.notEqual(await state(), 'paid');
+    } finally {
+      await serverSupabase.from('enrolments').delete().eq('id', enrolment.id);
+      await Promise.all([deleteTestUser(student.userId), deleteTestUser(admin.userId)]);
+    }
+  });
+
   test('a malformed request gets a plain 400, without alerting the team', async () => {
     const res = await fetch(`${API}/api/contact`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{broken',

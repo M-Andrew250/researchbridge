@@ -352,6 +352,7 @@ export async function sendEnrolmentApprovedEmail({ to, firstName, courseName, mo
         View Enrolment Details →
       </a>
     </p>
+    <p style="margin-top:20px; color:#5A6A85; font-size:14px;">Open the <strong>Payment Details</strong> tab there for how to pay. You'll need to be logged in as <strong>${esc(to)}</strong>; if you don't have an account yet, sign up with this email address and your enrolment will be there.</p>
   `;
 
   await sendEmail({
@@ -372,6 +373,51 @@ export async function sendEnrolmentApprovedEmail({ to, firstName, courseName, mo
 // admin panel — since the only real difference is who did it and
 // (for the admin path) an optional reason. cancelledByAdmin controls
 // the wording; both still land the same "come back any time" CTA.
+// The team checks the ID against the MoMo account, then marks the
+// enrolment as paid in the admin panel.
+export async function sendPaymentToCheckAdminNotification({
+  firstName, lastName, email, phone, courseName, category, amountRwf, reference,
+}) {
+  if (!ADMIN_EMAIL) {
+    console.warn('[email] ADMIN_EMAIL not set — skipped payment admin notification.');
+    return;
+  }
+  await sendEmail({
+    to: ADMIN_EMAIL,
+    subject: `Payment to check — ${subjectText(`${firstName} ${lastName}`)} (${courseName})`,
+    html: wrap(`
+      <h2 style="color:#0A1F44;">Payment to check</h2>
+      <p>A student says they have paid by MTN MoMo. Find this transaction in the MoMo account before marking them as paid.</p>
+      <table style="width:100%; border-collapse:collapse; margin:16px 0;">${detailRows([
+        ['Transaction ID', reference],
+        ['Fee per person', `RWF ${amountRwf.toLocaleString('en-US')}`],
+        ['Category', category],
+        ['Name', `${firstName} ${lastName}`],
+        ['Course', courseName],
+        ['Email', email],
+        ['Phone', phone],
+      ])}
+      </table>
+      ${adminPanelButton}
+    `),
+  });
+}
+
+export async function sendPaymentReceivedEmail({ to, firstName, courseName, reference }) {
+  await sendEmail({
+    to,
+    subject: `Payment received — ${courseName}`,
+    html: wrap(`
+      <h2 style="color:#0A1F44;">Thank you, ${esc(firstName)}!</h2>
+      <p>We have received your payment for <strong>${esc(courseName)}</strong>, and your place is secured.</p>
+      <table style="width:100%; border-collapse:collapse; margin:16px 0;">${detailRows([['Transaction ID', reference]])}
+      </table>
+      <p>Any questions? Just email
+      <a href="mailto:info@researchbridgeconsulting.com" style="color:#1E5EBC;">info@researchbridgeconsulting.com</a>.</p>
+    `),
+  });
+}
+
 export async function sendEnrolmentCancelledEmail({ to, firstName, courseName, reason, cancelledByAdmin }) {
   const reasonBlock = reason ? `
     <div style="margin-top:16px; padding:16px; background:#F0F6FF; border-radius:10px; border:1px solid #C8D9EF;">
