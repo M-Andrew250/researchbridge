@@ -855,8 +855,13 @@ section {
 
 @media (max-width: 768px) {
 
+  /* A finger-sized target. */
   .nav-hamburger {
     display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
   }
 
   .nav-links {
@@ -1270,7 +1275,7 @@ a.auth-welcome:hover {
   border-radius: 9px;
   background: #FFFFFF;
   color: #5624D0;
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   line-height: 1.05;
@@ -2971,5 +2976,15 @@ footer {
   .cookie-actions {
     width: 100%;
     justify-content: flex-end;
+  }
+}
+
+/* iPhones zoom the page in when a field with text under 16px is tapped.
+   !important because the pages set their own field sizes. */
+@media (max-width: 768px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px !important;
   }
 }
