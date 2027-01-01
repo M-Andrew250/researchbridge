@@ -518,12 +518,15 @@ describe('team alerts', () => {
     const admin = await createTestUser();
     await serverSupabase.from('profiles').update({ is_admin: true }).eq('id', admin.userId);
     const headers = { ...admin.authHeader, 'Content-Type': 'application/json' };
-    const create = (seats) => fetch(`${API}/api/admin/workshops`, {
+    const create = (seats, details) => fetch(`${API}/api/admin/workshops`, {
       method: 'POST', headers,
-      body: JSON.stringify({ course_slug: 'nvivo', venue: 'Test Venue', start_date: '2099-01-02', trainer_name: 'T', fee: '0', seats }),
+      body: JSON.stringify({ course_slug: 'nvivo', venue: 'Test Venue', start_date: '2099-01-02', trainer_name: 'T', fee: '0', seats, ...details }),
     });
     assert.equal((await create(0)).status, 400);
-    const workshop = await (await create(1)).json();
+    for (const bad of [{ end_date: '2099-01-01' }, { end_time: '10:00' }, { start_time: '9am' }, { start_time: '10:00', end_time: '09:00' }]) {
+      assert.equal((await create(1, bad)).status, 400, JSON.stringify(bad));
+    }
+    const workshop = await (await create(1, { start_time: '09:00', end_time: '17:00', address: 'KG 1 Ave' })).json();
     const seatsLeft = async () => (await (await fetch(`${API}/api/workshops?course=nvivo`)).json())
       .find((w) => w.id === workshop.id).seats_left;
     const apply = (name) => fetch(`${API}/api/enrolments`, {
@@ -559,6 +562,18 @@ describe('team alerts', () => {
       assert.deepEqual((await waiting()).map((w) => w.email), ['seat-three@example.org']);
       const [shown] = (await (await fetch(`${API}/api/workshops?course=nvivo`)).json()).filter((w) => w.id === workshop.id);
       assert.ok(!('waiting' in shown) && !('seats_taken' in shown), 'the numbers are for the team');
+
+      // Its own page and calendar entry.
+      const page = async (path) => fetch(`${API}/api/workshops/${path}`, { redirect: 'manual' });
+      const details = await (await page(workshop.id)).json();
+      assert.deepEqual([details.course_name, details.address, details.seats_left], ['NVivo for Qualitative Research', 'KG 1 Ave', 0]);
+      assert.ok(!('waiting' in details) && !('seats_taken' in details));
+      assert.equal((await page('x')).status, 404);
+      const calendar = await page(`${workshop.id}/calendar`);
+      assert.match(calendar.headers.get('content-type'), /^text\/calendar/);
+      assert.match(await calendar.text(), /DTSTART:20990102T070000Z/);
+      assert.match((await page(`${workshop.id}/calendar?to=google`)).headers.get('location'), /^https:\/\/calendar\.google\.com\//);
+      assert.equal((await page('x/calendar')).status, 404);
 
       assert.equal(await setStatus(first.id, 'confirmed'), 200, 'keeps the seat it has');
       const attendees = async (id) => (await fetch(`${API}/api/admin/enrolments?workshop=${id}`, { headers })).json();

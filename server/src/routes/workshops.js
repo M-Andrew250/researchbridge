@@ -1,9 +1,11 @@
 import { Router } from 'express';
+import { supabase } from '../config/supabaseClient.js';
 import { courseNames } from '../lib/courseNames.js';
 import { sendNewContactAdminNotification } from '../lib/email.js';
 import { sendServerError } from '../lib/errors.js';
 import { getOpenTraining, joinTrainingWaitlist, updateTrainingWaitlistLater } from '../lib/trainingWaitlist.js';
-import { getUpcomingWorkshops, isFull } from '../lib/workshops.js';
+import { getUpcomingWorkshops, isFull, publicView } from '../lib/workshops.js';
+import { calendarFile, googleCalendarUrl } from '../lib/trainingInfo.js';
 import { strictLimiter } from '../middleware/rateLimiters.js';
 
 export const workshopsRouter = Router();
@@ -37,6 +39,43 @@ workshopsRouter.get('/', async (req, res) => {
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
+const nameOf = (training) => courseNames[training.course_slug] || training.course_slug;
+
+// GET /api/workshops/:id — one upcoming training, for its own page
+// (pages/training.html) and its link preview (netlify/edge-functions).
+workshopsRouter.get('/:id', async (req, res) => {
+  try {
+    const training = UUID.test(req.params.id) ? await getOpenTraining(req.params.id) : null;
+    if (!training) {
+      return res.status(404).json({ error: 'This training is no longer open for applications.' });
+    }
+    res.json({ ...publicView(training), course_name: nameOf(training) });
+  } catch (err) {
+    sendServerError(res, err, 'workshops.get');
+  }
+});
+
+// GET /api/workshops/:id/calendar — a calendar file, or with ?to=google
+// a redirect to Google Calendar. Works for closed trainings too, since
+// it's linked from the emails of people who already have a seat.
+workshopsRouter.get('/:id/calendar', async (req, res) => {
+  if (!UUID.test(req.params.id)) {
+    return res.status(404).json({ error: 'Training not found.' });
+  }
+  const { data: training, error } = await supabase
+    .from('workshops').select('*').eq('id', req.params.id).maybeSingle();
+  if (error) {
+    return sendServerError(res, error, 'workshops.calendar');
+  }
+  if (!training) {
+    return res.status(404).json({ error: 'Training not found.' });
+  }
+  if (req.query.to === 'google') {
+    return res.redirect(googleCalendarUrl(training, nameOf(training)));
+  }
+  res.attachment('training.ics').type('text/calendar').send(calendarFile(training, nameOf(training)));
+});
+
 // POST /api/workshops/:id/waitlist — wait for a seat in a full training.
 // No account needed. Joining twice is fine and alerts the team once.
 workshopsRouter.post('/:id/waitlist', strictLimiter, async (req, res) => {
@@ -59,7 +98,7 @@ workshopsRouter.post('/:id/waitlist', strictLimiter, async (req, res) => {
     res.status(201).json({ ok: true });
 
     if (isNew) {
-      const courseName = courseNames[training.course_slug] || training.course_slug;
+      const courseName = nameOf(training);
       sendNewContactAdminNotification({
         firstName, lastName, email, category: 'Training waitlist', serviceInterest: courseName,
         message: `Waiting for a seat in the ${courseName} training on ${training.start_date}, ${training.venue}.`,

@@ -1,4 +1,5 @@
 import { Resend } from 'resend';
+import { mapUrl, trainingDates, trainingTime } from './trainingInfo.js';
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 const FROM = process.env.EMAIL_FROM || 'ResearchBridge Consulting <onboarding@resend.dev>';
@@ -8,6 +9,9 @@ const FROM = process.env.EMAIL_FROM || 'ResearchBridge Consulting <onboarding@re
 // does, so this has to be an absolute, configured URL rather than
 // the relative paths used elsewhere on the site.
 const SITE_URL = (process.env.SITE_URL || 'https://researchbridgeconsulting.com').replace(/\/$/, '');
+
+// Only for links a student opens, such as calendar files.
+const API_URL = (process.env.API_URL || 'https://api.researchbridgeconsulting.com').replace(/\/$/, '');
 
 // Where new-enrolment alerts go — separate from RESEND_API_KEY so a
 // site that sends student-facing email just fine can still choose not
@@ -133,19 +137,14 @@ export async function sendEnrolmentConfirmationEmail({ to, firstName, courseSlug
     return;
   }
 
-  const workshopBlock = workshop ? `
-    <tr><td style="padding:6px 0; color:#5A6A85;">Venue</td><td style="padding:6px 0; font-weight:600;">${esc(workshop.venue)}</td></tr>
-    <tr><td style="padding:6px 0; color:#5A6A85;">Date</td><td style="padding:6px 0; font-weight:600;">${new Date(workshop.start_date).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}</td></tr>
-    <tr><td style="padding:6px 0; color:#5A6A85;">Trainer</td><td style="padding:6px 0; font-weight:600;">${esc(workshop.trainer_name)}</td></tr>
-    <tr><td style="padding:6px 0; color:#5A6A85;">Fee</td><td style="padding:6px 0; font-weight:600;">${esc(workshop.fee)}</td></tr>
-  ` : '';
+  const workshopBlock = workshop ? detailRows([...trainingRows(workshop), ['Fee', workshop.fee]]) : '';
 
   const nextWorkshopBlock = nextWorkshop ? `
     <div style="margin-top:28px; padding:20px; background:#F0F6FF; border-radius:10px; border:1px solid #C8D9EF;">
       <p style="margin:0 0 10px; font-weight:700; color:#0A1F44;">📅 Next In-Person Training</p>
       <p style="margin:0 0 4px; font-weight:600;">${esc(nextWorkshop.courseName)}</p>
       <p style="margin:0 0 16px; color:#5A6A85; font-size:14px;">
-        ${new Date(nextWorkshop.start_date).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })} · ${esc(nextWorkshop.venue)}
+        ${trainingDates(nextWorkshop)} · ${esc(nextWorkshop.venue)}
       </p>
       <a href="${SITE_URL}/pages/enrol?course=${nextWorkshop.courseSlug}&mode=In-Person&workshop=${nextWorkshop.id}" style="background:#3B9EE8; color:#ffffff; padding:10px 20px; border-radius:8px; text-decoration:none; font-weight:600; display:inline-block;">
         Reserve Your Seat →
@@ -188,10 +187,7 @@ export async function sendNewEnrolmentAdminNotification({
     return;
   }
 
-  const workshopBlock = workshop ? `
-    <tr><td style="padding:6px 0; color:#5A6A85;">Venue</td><td style="padding:6px 0; font-weight:600;">${esc(workshop.venue)}</td></tr>
-    <tr><td style="padding:6px 0; color:#5A6A85;">Date</td><td style="padding:6px 0; font-weight:600;">${new Date(workshop.start_date).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}</td></tr>
-  ` : '';
+  const workshopBlock = workshop ? detailRows([['Venue', workshop.venue], ['Date', trainingDates(workshop)]]) : '';
 
   // Surfaced separately (not just in the table) since this is where a
   // "Course of Interest: Other" submission's actual free-text
@@ -239,6 +235,27 @@ function subjectText(value) {
 function detailRows(rows) {
   return rows.filter(([, value]) => value).map(([label, value]) => `
         <tr><td style="padding:6px 0; color:#5A6A85;">${label}</td><td style="padding:6px 0; font-weight:600;">${esc(value)}</td></tr>`).join('');
+}
+
+// When and where a training is, for detailRows.
+const trainingRows = (workshop) => [
+  ['Date', trainingDates(workshop)],
+  ['Time', trainingTime(workshop)],
+  ['Venue', workshop.venue],
+  ['Address', workshop.address],
+  ['Trainer', workshop.trainer_name],
+];
+
+// For people who have a seat.
+function trainingLinks(workshop) {
+  const calendar = `${API_URL}/api/workshops/${workshop.id}/calendar`;
+  return [
+    [mapUrl(workshop), 'Open the map'],
+    [`${calendar}?to=google`, 'Add to Google Calendar'],
+    [calendar, 'Add to iPhone or Outlook calendar'],
+  ].filter(([url]) => url)
+    .map(([url, label]) => `<p style="margin:0 0 8px;"><a href="${esc(url)}" style="color:#1E5EBC; font-weight:600;">${label}</a></p>`)
+    .join('');
 }
 
 // A longer free-text answer, keeping the sender's own line breaks.
@@ -342,11 +359,11 @@ export async function sendEnrolmentApprovedEmail({ to, firstName, courseName, mo
     </p>
     <p style="margin-top:20px; color:#5A6A85; font-size:14px;">You can pick up right where you left off any time from your dashboard.</p>
   ` : `
-    <table style="width:100%; border-collapse:collapse; margin:16px 0;">
-      <tr><td style="padding:6px 0; color:#5A6A85;">Venue</td><td style="padding:6px 0; font-weight:600;">${esc(workshop?.venue || 'To be confirmed')}</td></tr>
-      <tr><td style="padding:6px 0; color:#5A6A85;">Date</td><td style="padding:6px 0; font-weight:600;">${workshop?.start_date ? new Date(workshop.start_date).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : 'To be confirmed'}</td></tr>
-      <tr><td style="padding:6px 0; color:#5A6A85;">Trainer</td><td style="padding:6px 0; font-weight:600;">${esc(workshop?.trainer_name || 'To be confirmed')}</td></tr>
+    <table style="width:100%; border-collapse:collapse; margin:16px 0;">${detailRows(workshop
+        ? trainingRows(workshop)
+        : ['Venue', 'Date', 'Trainer'].map((label) => [label, 'To be confirmed']))}
     </table>
+    ${workshop ? trainingLinks(workshop) : ''}
     <p style="margin-top:24px;">
       <a href="${SITE_URL}/pages/enrolment-detail?id=${enrolmentId}" style="background:#3B9EE8; color:#ffffff; padding:14px 28px; border-radius:8px; text-decoration:none; font-weight:700; font-size:16px; display:inline-block;">
         View Enrolment Details →
@@ -562,24 +579,20 @@ export async function sendCourseCompletedEmail({ to, firstName, courseName }) {
 // Sent to a confirmed student a week before their training and again the
 // day before (see trainingReminders.js).
 export async function sendTrainingReminderEmail({ to, firstName, courseName, workshop, isTomorrow }) {
-  const date = new Date(workshop.start_date).toLocaleDateString('en-GB', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
-  });
   return sendEmail({
     to,
     subject: isTomorrow
       ? `Tomorrow: your ${courseName} training`
-      : `Your ${courseName} training is on ${date}`,
+      : `Your ${courseName} training starts on ${trainingDates({ start_date: workshop.start_date })}`,
     html: wrap(`
       <h2 style="color:#0A1F44;">${isTomorrow ? 'See you tomorrow' : 'Your training is coming up'}, ${esc(firstName)}!</h2>
       <p>This is a reminder of your in-person training:</p>
       <table style="width:100%; border-collapse:collapse; margin:16px 0;">${detailRows([
         ['Course', courseName],
-        ['Date', date],
-        ['Venue', workshop.venue],
-        ['Trainer', workshop.trainer_name],
+        ...trainingRows(workshop),
       ])}
       </table>
+      ${trainingLinks(workshop)}
       <p>Any questions, or can't make it? Please email
       <a href="mailto:info@researchbridgeconsulting.com" style="color:#1E5EBC;">info@researchbridgeconsulting.com</a>
       as soon as you can.</p>
@@ -590,9 +603,6 @@ export async function sendTrainingReminderEmail({ to, firstName, courseName, wor
 // Sent to everyone waiting for a full training when a seat opens (see
 // trainingWaitlist.js).
 export async function sendSeatOpenEmail({ to, firstName, courseName, workshop }) {
-  const date = new Date(workshop.start_date).toLocaleDateString('en-GB', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
-  });
   return sendEmail({
     to,
     subject: `A seat has opened — ${courseName}`,
@@ -601,8 +611,7 @@ export async function sendSeatOpenEmail({ to, firstName, courseName, workshop })
       <p>A seat has opened in the training you are waiting for:</p>
       <table style="width:100%; border-collapse:collapse; margin:16px 0;">${detailRows([
         ['Course', courseName],
-        ['Date', date],
-        ['Venue', workshop.venue],
+        ...trainingRows(workshop),
         ['Fee', workshop.fee],
       ])}
       </table>
@@ -625,9 +634,6 @@ export async function sendSeatOpenEmail({ to, firstName, courseName, workshop })
 export async function sendPaymentReminderEmail({
   to, firstName, courseName, workshop, amountRwf, isGroup, enrolmentId, isLast,
 }) {
-  const date = new Date(workshop.start_date).toLocaleDateString('en-GB', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
-  });
   return sendEmail({
     to,
     subject: isLast
@@ -638,7 +644,7 @@ export async function sendPaymentReminderEmail({
       <p>Your place is confirmed, but we haven't received your payment yet.</p>
       <table style="width:100%; border-collapse:collapse; margin:16px 0;">${detailRows([
         ['Course', courseName],
-        ['Date', date],
+        ['Date', trainingDates(workshop)],
         [isGroup ? 'Fee per person' : 'Fee', `RWF ${amountRwf.toLocaleString('en-US')}`],
       ])}
       </table>

@@ -376,6 +376,14 @@
               <span class="detail-row-label">When</span>
               <span class="detail-row-value" id="detailWhen">—</span>
             </div>
+            <div class="detail-row" id="detailLinks" style="display:none;">
+              <span class="detail-row-label">Plan your day</span>
+              <span class="detail-row-value">
+                <a id="detailMap" target="_blank" rel="noopener" style="display:none; color:var(--accent);">Open the map</a>
+                <a id="detailGoogle" target="_blank" rel="noopener" style="display:block; color:var(--accent);">Add to Google Calendar</a>
+                <a id="detailIcs" style="display:block; color:var(--accent);">Add to iPhone or Outlook calendar</a>
+              </span>
+            </div>
             <div class="detail-row">
               <span class="detail-row-label">Trainer</span>
               <span class="detail-row-value" id="detailTrainer">—</span>
@@ -648,9 +656,17 @@
       document.getElementById('detailStatus').innerHTML = statusLabel[e.status] || statusLabel.pending;
 
       if (e.workshop) {
-        document.getElementById('detailVenue').textContent = e.workshop.venue;
-        document.getElementById('detailWhen').textContent = new Date(e.workshop.start_date)
-          .toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+        const t = window.rbcTraining;
+        document.getElementById('detailVenue').textContent = [e.workshop.venue, e.workshop.address].filter(Boolean).join(', ');
+        document.getElementById('detailWhen').textContent = [t.dates(e.workshop), t.time(e.workshop)].filter(Boolean).join(', ');
+        document.getElementById('detailGoogle').href = t.calendarUrl(e.workshop, 'google');
+        document.getElementById('detailIcs').href = t.calendarUrl(e.workshop);
+        const map = t.mapUrl(e.workshop);
+        if (map) {
+          document.getElementById('detailMap').href = map;
+          document.getElementById('detailMap').style.display = 'block';
+        }
+        if (e.status === 'confirmed') document.getElementById('detailLinks').style.display = '';
         document.getElementById('detailTrainer').textContent = e.workshop.trainer_name;
         document.getElementById('detailFee').textContent = e.workshop.fee;
       } else {

@@ -639,6 +639,17 @@ adminRouter.post('/uploads/certificate-asset', (req, res, next) => {
   res.status(201).json(data);
 });
 
+// The columns an admin can set. One left out of an edit keeps its value.
+function toWorkshopRow({
+  course_slug, venue, start_date, trainer_name, fee, seats, status,
+  end_date, start_time, end_time, address, details,
+}) {
+  return {
+    course_slug, venue, start_date, trainer_name, fee, seats, status: status || 'upcoming',
+    end_date, start_time, end_time, address, details,
+  };
+}
+
 const WORKSHOP_STATUSES = ['upcoming', 'closed'];
 const WORKSHOP_REQUIRED_FIELDS = ['course_slug', 'venue', 'start_date', 'trainer_name', 'fee'];
 
@@ -653,6 +664,19 @@ function validateWorkshopBody(body) {
   // Empty (null) = no limit.
   if (body.seats != null && !(Number.isInteger(body.seats) && body.seats > 0 && body.seats <= 10_000)) {
     return 'Seats must be a whole number above 0, or left empty.';
+  }
+  const { start_date: startDate, end_date: endDate, start_time: startTime, end_time: endTime } = body;
+  if (endDate != null && !(/^\d{4}-\d{2}-\d{2}$/.test(endDate) && endDate >= startDate)) {
+    return 'The end date must not be before the start date.';
+  }
+  if ([startTime, endTime].some((time) => time != null && !/^\d{2}:\d{2}(:\d{2})?$/.test(time))) {
+    return 'Times must look like 09:00.';
+  }
+  if (endTime != null && !(startTime != null && endTime > startTime)) {
+    return 'The end time must be after the start time.';
+  }
+  if (String(body.address ?? '').length > 200 || String(body.details ?? '').length > 3000) {
+    return 'The address can be up to 200 characters, and the details up to 3,000.';
   }
   return null;
 }
@@ -679,18 +703,17 @@ adminRouter.get('/workshops', async (req, res) => {
 });
 
 // POST /api/admin/workshops — create a new workshop session.
-// body: { course_slug, venue, start_date, trainer_name, fee, seats?, status? }
+// body: { course_slug, venue, start_date, trainer_name, fee, seats?,
+// end_date?, start_time?, end_time?, address?, details?, status? }
 adminRouter.post('/workshops', async (req, res) => {
   const validationError = validateWorkshopBody(req.body);
   if (validationError) {
     return res.status(400).json({ error: validationError });
   }
 
-  const { course_slug, venue, start_date, trainer_name, fee, seats, status } = req.body;
-
   const { data, error } = await supabase
     .from('workshops')
-    .insert({ course_slug, venue, start_date, trainer_name, fee, seats, status: status || 'upcoming' })
+    .insert(toWorkshopRow(req.body))
     .select()
     .single();
 
@@ -709,11 +732,9 @@ adminRouter.patch('/workshops/:id', async (req, res) => {
     return res.status(400).json({ error: validationError });
   }
 
-  const { course_slug, venue, start_date, trainer_name, fee, seats, status } = req.body;
-
   const { data, error } = await supabase
     .from('workshops')
-    .update({ course_slug, venue, start_date, trainer_name, fee, seats, status: status || 'upcoming' })
+    .update(toWorkshopRow(req.body))
     .eq('id', req.params.id)
     .select()
     .single();

@@ -209,6 +209,7 @@ enrolmentsRouter.post('/', strictLimiter, optionalAuth, async (req, res) => {
         courseName: courseNames[candidate.course_slug] || candidate.course_slug,
         venue: candidate.venue,
         start_date: candidate.start_date,
+        end_date: candidate.end_date,
       } : null;
 
       return sendEnrolmentConfirmationEmail({

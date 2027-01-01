@@ -3,6 +3,7 @@
 /server/*                            /404.html                             404!
 /supabase/*                          /404.html                             404!
 /docs/*                              /404.html                             404!
+/netlify/*                           /404.html                             404!
 /README.md                           /404.html                             404!
 
 # Clean URLs — every page is linked to internally without its .html
@@ -35,6 +36,7 @@
 /pages/terms.html                    /pages/terms                          301
 /pages/thesis-editing.html           /pages/thesis-editing                 301
 /pages/thesis-request.html           /pages/thesis-request                 301
+/pages/training.html                 /pages/training                       301
 /pages/verify-certificate.html       /pages/verify-certificate             301
 # The courses and services overview pages are folder indexes, so they
 # must end in a slash for their relative links to work.

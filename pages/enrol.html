@@ -520,7 +520,11 @@
           <!-- Shown when the course has in-person dates scheduled -->
           <div class="form-group" id="trainingGroup" hidden>
             <label for="training">Training Date</label>
-            <select id="training"></select>
+            <select id="training" aria-describedby="trainingSummary"></select>
+            <p class="field-hint" id="trainingSummary" hidden>
+              <span id="trainingSummaryText"></span>
+              <a id="trainingPageLink" target="_blank" rel="noopener" style="color:var(--accent); font-weight:600;">See the full details</a>
+            </p>
           </div>
 
           <div class="form-group" id="trainingWaitlistNotice" hidden>
@@ -867,12 +871,17 @@
     let trainingsRequest; // the submit handler waits for this
 
     const chosenTraining = () => trainings.find((t) => t.id === trainingSelect.value);
-    const trainingLabel = (t) => `${new Date(t.start_date).toLocaleDateString('en-GB', {
-      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
-    })}, ${t.venue}`;
+    const trainingLabel = (t) => `${window.rbcTraining.dates(t)}, ${t.venue}`;
 
     // A training has its own fee; otherwise it's the course's price.
     async function updatePrice() {
+      const training = chosenTraining();
+      document.getElementById('trainingSummary').hidden = !training;
+      if (training) {
+        document.getElementById('trainingSummaryText').textContent =
+          [window.rbcTraining.time(training), training.address].filter(Boolean).map((text) => `${text}.`).join(' ');
+        document.getElementById('trainingPageLink').href = window.rbcTraining.pageUrl(training);
+      }
       const prices = await window.rbcCoursePrices();
       const { inPerson, online } = prices[courseSelect.value] || {};
       const amount = { 'In-Person': inPerson, Online: online }[modeSelect.value];

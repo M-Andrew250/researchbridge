@@ -207,6 +207,46 @@ window.rbcSeatsLeft = ({ seats_left: left }) => {
   return left === 0 ? 'full' : `${left} seat${left === 1 ? '' : 's'} left`;
 };
 
+// How a training is described and shared. Emails word it the same way:
+// see server/src/lib/trainingInfo.js.
+window.rbcTraining = (() => {
+  const date = (value, options) => new Date(value).toLocaleDateString('en-GB', { ...options, timeZone: 'UTC' });
+  const longDate = (value) => date(value, { day: 'numeric', month: 'long', year: 'numeric' });
+  const clock = (time) => {
+    const [hours, minutes] = time.split(':').map(Number);
+    return `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${hours < 12 ? 'AM' : 'PM'}`;
+  };
+
+  // "Saturday, 6 February 2027" or "6 February 2027 to 27 February 2027"
+  const dates = ({ start_date: start, end_date: end }) => (end && end !== start
+    ? `${longDate(start)} to ${longDate(end)}`
+    : date(start, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
+  // '' while no time is set.
+  const time = ({ start_time: start, end_time: end }) => {
+    if (!start) return '';
+    return end ? `${clock(start)} to ${clock(end)}` : clock(start);
+  };
+  const pageUrl = ({ id }) => `${window.location.origin}/pages/training?id=${id}`;
+
+  return {
+    dates,
+    time,
+    pageUrl,
+    // Only with an address: a bare venue name could point anywhere.
+    mapUrl: ({ venue, address }) => (address
+      ? `https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: `${venue}, ${address}` })}`
+      : null),
+    calendarUrl: ({ id }, app) => `${window.rbcApiBaseUrl}/api/workshops/${id}/calendar${app ? `?to=${app}` : ''}`,
+    whatsappUrl: (training, courseName) => `https://wa.me/?text=${encodeURIComponent([
+      `${courseName}: in-person training`,
+      [dates(training), time(training)].filter(Boolean).join(', '),
+      training.venue,
+      `Fee: ${training.fee} per person`,
+      pageUrl(training),
+    ].join('\n'))}`,
+  };
+})();
+
 // Fills the sliding bar under the navbar. Closing it hides it until a
 // different training is next.
 (async () => {

@@ -22,6 +22,12 @@ export function countSeats({ enrolments, workshop_waitlist: waitlist, ...worksho
 
 export const isFull = (workshop) => workshop.seats_left === 0;
 
+// What anyone may see: how many have applied or are waiting is the
+// team's business, and seats_left is enough.
+export function publicView({ seats_taken: _taken, waiting: _waiting, ...workshop }) {
+  return workshop;
+}
+
 // Upcoming trainings, soonest first, including full ones.
 export async function getUpcomingWorkshops({ courseSlug } = {}) {
   let query = selectWithSeats()
@@ -32,12 +38,7 @@ export async function getUpcomingWorkshops({ courseSlug } = {}) {
 
   const { data, error } = await query;
   if (error) throw error;
-  // How many have applied or are waiting is the team's business;
-  // seats_left is enough.
-  return data.map((row) => {
-    const { seats_taken: _taken, waiting: _waiting, ...workshop } = countSeats(row);
-    return workshop;
-  });
+  return data.map((row) => publicView(countSeats(row)));
 }
 
 // The database refuses an application that would go over the limit (see

@@ -99,6 +99,7 @@ researchbridge/
 │   ├── test/                     api, waitlist and email tests (see §5.5)
 │   ├── .env.example              Template for required environment variables
 │   └── .env                      Real secrets — gitignored, never commit
+├── netlify/edge-functions/       training-preview.js (link previews, see §5.2)
 ├── .github/workflows/            weekly-reminder.yml, training-reminders.yml (see §9)
 └── supabase/
     └── migrations/                Every schema change, in order (see §6)
@@ -257,6 +258,8 @@ unless `profiles.is_admin`). 🔒 = strict rate limit (10 per 15 min per IP).
 | `GET /online-courses` | public | Slugs of courses open for online enrolment (those with at least one lesson) |
 | `POST /online-courses/waitlist` 🔒 | public | Join a course's online waitlist; saved in `contact_messages` with category "Online course waitlist" |
 | `GET /workshops?course=` | public | Upcoming workshops for one course, with `seats_left` (null = no limit, 0 = full) |
+| `GET /workshops/:id` | public | One upcoming training with its `course_name`, for its page and link preview (404 once past or closed) |
+| `GET /workshops/:id/calendar` | public | Calendar file; `?to=google` redirects to Google Calendar. Closed trainings too |
 | `POST /workshops/:id/waitlist` 🔒 | public | Wait for a seat in a full training (409 `seatOpen: true` if there is one) |
 | `GET /workshops/next` | public | Soonest upcoming workshop that isn't full (sliding training bar on public pages; homepage pop-up and card) |
 | `POST /thesis-requests` 🔒 | optional | Thesis request with up to 5 files (PDF/Word, 20 MB each) |
@@ -296,6 +299,13 @@ Unpaid students are reminded twice (§9); nobody loses a seat automatically.
 with their payment, prints a sign-in sheet, and marks several as
 completed, one request each.
 
+**A page per training** (`pages/training.html?id=`) has its dates, time,
+address, details and share buttons. Link previews (WhatsApp, Facebook)
+don't run scripts, so `netlify/edge-functions/training-preview.js` puts
+the course, date and venue in the page's head; if the API is slow or
+fails, the page is sent with its general preview. Its `DEFAULT_*` texts
+must match the page (tested).
+
 **Waitlist for full trainings** (`workshop_waitlist`). When a seat opens
 (a cancellation or a higher limit), everyone waiting is emailed once and
 the first to apply gets it; no seat is held. Applying takes that email
@@ -333,6 +343,7 @@ online waitlist, which is kept in `contact_messages`.
 - **`workshops.js`** — upcoming trainings with their seats left.
 - **`trainingReminders.js`** — who is due a training reminder, and sending it once.
 - **`paymentReminders.js`** — who hasn't paid for a training and is due a reminder.
+- **`trainingInfo.js`** — how a training's date, time and map link are written in emails, and its calendar entry. `rbcTraining` in `js/main.js` words them the same way on the site.
 - **`trainingWaitlist.js`** — waiting for a full training, and telling people when a seat opens. `updateTrainingWaitlist()` runs after anything that may change a training's seats.
 - **`remindOnce.js`** — marks a row before emailing, so repeated or overlapping runs email once.
 - **`coursePrices.js`** — reads, checks and saves course prices.
@@ -356,7 +367,7 @@ with a dev server on 4000) and sends real HTTP requests to the
 Supabase project in `server/.env`. Each test creates throwaway
 users/enrolments/content and deletes them afterward.
 
-Covered (57 tests): MoMo payments, training waitlists, payment reminders, seat limits, training reminders, course prices, group emails, error alerts, in-person completion and certificates, past training dates, the weekly limit on progress reminders, emailing the waitlist, the weekly reminder, the online waitlist and account requirement, team alert and thesis status emails, thesis
+Covered (60 tests): MoMo payments, training details, calendar entries and link previews, training waitlists, payment reminders, seat limits, training reminders, course prices, group emails, error alerts, in-person completion and certificates, past training dates, the weekly limit on progress reminders, emailing the waitlist, the weekly reminder, the online waitlist and account requirement, team alert and thesis status emails, thesis
 request privacy, failed quizzes not counting towards completion, resetting quiz attempts, phone-duplicate check, profile update, enrolment
 validation, the one-online-course rule (including that catch-alls
 don't block it), cancelling, duplicate in-person blocking, guest
@@ -405,6 +416,7 @@ migration** — write a new one.
 | `20261231180000_add_momo_payments` | `payment_settings` (singleton, id = 1); `enrolments.payment_reference`, `payment_amount_rwf`, `payment_submitted_at`, `paid_at` |
 | `20270101120000_add_payment_reminders` | `enrolments.confirmed_at`, `payment_reminder_at`, `last_payment_reminder_at` |
 | `20270102120000_add_training_waitlist` | `workshop_waitlist` (one row per email and training; deleted with the training) |
+| `20270102180000_add_training_details` | `workshops.end_date`, `start_time`, `end_time` (Kigali time), `address`, `details`; all optional |
 
 ### Key tables
 - **`profiles`** — one per auth user. `full_name`, `phone`, `country`,

@@ -724,9 +724,7 @@
         } else {
           const course = courseCatalog[workshop.course_slug] || { emoji: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="images/icons.svg#book"/></svg>', name: workshop.course_slug };
           const applyUrl = `pages/enrol?course=${workshop.course_slug}&mode=In-Person&workshop=${workshop.id}`;
-          const dateLabel = new Date(workshop.start_date).toLocaleDateString(undefined, {
-            year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC',
-          });
+          const dateLabel = [window.rbcTraining.dates(workshop), window.rbcTraining.time(workshop)].filter(Boolean).join(', ');
 
           inPersonBody.innerHTML = `
             <div class="promo-workshop-detail">
@@ -747,6 +745,7 @@
               <span class="promo-workshop-detail-value">${window.rbcSeatsLeft(workshop)}</span>
             </div>` : ''}
             <a href="${applyUrl}" class="btn-primary">Apply for Training →</a>
+            <p style="margin-top:0.9rem;"><a href="pages/training?id=${workshop.id}" style="color:var(--accent); font-weight:600;">See the full details</a></p>
           `;
 
           showTrainingPopup(workshop, course.name, dateLabel, applyUrl);

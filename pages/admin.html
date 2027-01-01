@@ -535,6 +535,10 @@
       cursor: pointer;
     }
 
+    a.admin-link-btn { text-decoration: none; }
+
+    .admin-row-actions { flex-wrap: wrap; }
+
     .admin-link-btn.danger {
       color: #b91c1c;
     }
@@ -894,8 +898,24 @@
               <input type="text" id="workshopVenue" placeholder="e.g. Kigali Office" required />
             </div>
             <div class="admin-form-field">
+              <label for="workshopAddress">Address (used for the map)</label>
+              <input type="text" id="workshopAddress" maxlength="200" placeholder="Street, building and floor, city" />
+            </div>
+            <div class="admin-form-field">
               <label for="workshopStartDate">Start Date</label>
               <input type="date" id="workshopStartDate" required />
+            </div>
+            <div class="admin-form-field">
+              <label for="workshopEndDate">End Date (if more than one day)</label>
+              <input type="date" id="workshopEndDate" />
+            </div>
+            <div class="admin-form-field">
+              <label for="workshopStartTime">Start Time</label>
+              <input type="time" id="workshopStartTime" />
+            </div>
+            <div class="admin-form-field">
+              <label for="workshopEndTime">End Time</label>
+              <input type="time" id="workshopEndTime" />
             </div>
             <div class="admin-form-field">
               <label for="workshopTrainerName">Trainer Name</label>
@@ -916,6 +936,10 @@
                 <option value="closed">Closed</option>
               </select>
             </div>
+          </div>
+          <div class="admin-form-field" style="margin-bottom:1.2rem;">
+            <label for="workshopDetails">Details for the training's page: topics, schedule, what to bring</label>
+            <textarea id="workshopDetails" rows="6" maxlength="3000" placeholder="e.g. Every Saturday for 4 weeks. Bring your own laptop."></textarea>
           </div>
           <div class="admin-form-actions">
             <button type="submit" class="btn-primary" id="workshopFormSubmit">Save Workshop</button>
@@ -1397,6 +1421,14 @@
     const workshopStartDate = document.getElementById('workshopStartDate');
     const workshopTrainerName = document.getElementById('workshopTrainerName');
     const workshopFee = document.getElementById('workshopFee');
+    // Optional fields: column name → input. Left empty, they're saved as null.
+    const workshopExtras = {
+      end_date: document.getElementById('workshopEndDate'),
+      start_time: document.getElementById('workshopStartTime'),
+      end_time: document.getElementById('workshopEndTime'),
+      address: document.getElementById('workshopAddress'),
+      details: document.getElementById('workshopDetails'),
+    };
     const workshopSeats = document.getElementById('workshopSeats');
     const workshopStatus = document.getElementById('workshopStatus');
     const exportEnrolmentsBtn = document.getElementById('exportEnrolmentsBtn');
@@ -2482,8 +2514,8 @@
       workshopsTableBody.innerHTML = workshops.map(w => `
         <tr>
           <td>${escapeHtml(courseNames[w.course_slug] || w.course_slug)}</td>
-          <td>${escapeHtml(w.venue)}</td>
-          <td>${formatDate(w.start_date)}</td>
+          <td>${escapeHtml(w.venue)}${w.address ? `<span class="admin-sub">${escapeHtml(w.address)}</span>` : ''}</td>
+          <td>${formatDate(w.start_date)}${w.end_date && w.end_date !== w.start_date ? ` to ${formatDate(w.end_date)}` : ''}${w.start_time ? `<span class="admin-sub">${window.rbcTraining.time(w)}</span>` : ''}</td>
           <td>${escapeHtml(w.trainer_name)}</td>
           <td>${escapeHtml(w.fee)}</td>
           <td>${w.seats ? `${w.seats_taken} of ${w.seats}` : `${w.seats_taken} (no limit)`}${w.waiting ? `<span class="admin-sub">${w.waiting} waiting</span>` : ''}</td>
@@ -2491,6 +2523,9 @@
           <td>
             <div class="admin-row-actions">
               <button type="button" class="admin-link-btn" data-attendees-id="${w.id}">Attendees</button>
+              ${w.status === 'upcoming' && w.start_date >= new Date().toLocaleDateString('en-CA') ? `
+                <a class="admin-link-btn" href="training?id=${w.id}" target="_blank" rel="noopener">View page</a>
+                <a class="admin-link-btn" href="${escapeHtml(window.rbcTraining.whatsappUrl(w, courseNames[w.course_slug] || w.course_slug))}" target="_blank" rel="noopener">Share on WhatsApp</a>` : ''}
               <button type="button" class="admin-link-btn" data-edit-id="${w.id}">Edit</button>
               <button type="button" class="admin-link-btn danger" data-delete-id="${w.id}">Delete</button>
             </div>
@@ -2697,7 +2732,7 @@
       const { course_slug: slug, start_date: startDate, venue, trainer_name: trainer } = attendeesWorkshop;
       document.getElementById('signInSheet').innerHTML = `
         <h1>${escapeHtml(courseNames[slug] || slug)}</h1>
-        <p>Starts ${formatDate(startDate)} · ${escapeHtml(venue)} · Trainer: ${escapeHtml(trainer)}</p>
+        <p>Starts ${[formatDate(startDate), window.rbcTraining.time(attendeesWorkshop)].filter(Boolean).join(', ')} · ${escapeHtml(venue)} · Trainer: ${escapeHtml(trainer)}</p>
         <p>Date of this session: ____________________</p>
         <table>
           <thead><tr><th>#</th><th>Name</th><th>Organisation</th>${showPrivate ? '<th>Phone</th><th>Payment</th>' : ''}<th class="sheet-signature">Signature</th></tr></thead>
@@ -2743,6 +2778,10 @@
       workshopTrainerName.value = workshop ? workshop.trainer_name : '';
       workshopFee.value = workshop ? workshop.fee : '';
       workshopSeats.value = workshop?.seats ?? '';
+      Object.entries(workshopExtras).forEach(([column, input]) => {
+        const value = workshop?.[column] ?? '';
+        input.value = input.type === 'time' ? value.slice(0, 5) : value;
+      });
       workshopStatus.value = workshop ? workshop.status : 'upcoming';
       workshopFormSubmit.textContent = workshop ? 'Update Workshop' : 'Save Workshop';
       workshopForm.classList.add('visible');
@@ -2769,6 +2808,7 @@
         fee: workshopFee.value.trim(),
         seats: workshopSeats.value ? Number(workshopSeats.value) : null,
         status: workshopStatus.value,
+        ...Object.fromEntries(Object.entries(workshopExtras).map(([column, input]) => [column, input.value.trim() || null])),
       };
 
       const editingId = workshopFormId.value;
@@ -2865,7 +2905,10 @@
       downloadCsv('workshops.csv', [
         { header: 'Course', value: w => courseNames[w.course_slug] || w.course_slug },
         { header: 'Venue', value: w => w.venue },
+        { header: 'Address', value: w => w.address },
         { header: 'Start Date', value: w => w.start_date },
+        { header: 'End Date', value: w => w.end_date },
+        { header: 'Time', value: w => window.rbcTraining.time(w) },
         { header: 'Trainer', value: w => w.trainer_name },
         { header: 'Fee', value: w => w.fee },
         { header: 'Seats', value: w => w.seats },
