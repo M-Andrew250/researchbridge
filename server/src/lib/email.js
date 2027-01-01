@@ -587,6 +587,37 @@ export async function sendTrainingReminderEmail({ to, firstName, courseName, wor
   });
 }
 
+// Sent to everyone waiting for a full training when a seat opens (see
+// trainingWaitlist.js).
+export async function sendSeatOpenEmail({ to, firstName, courseName, workshop }) {
+  const date = new Date(workshop.start_date).toLocaleDateString('en-GB', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+  });
+  return sendEmail({
+    to,
+    subject: `A seat has opened — ${courseName}`,
+    html: wrap(`
+      <h2 style="color:#0A1F44;">Good news, ${esc(firstName)}!</h2>
+      <p>A seat has opened in the training you are waiting for:</p>
+      <table style="width:100%; border-collapse:collapse; margin:16px 0;">${detailRows([
+        ['Course', courseName],
+        ['Date', date],
+        ['Venue', workshop.venue],
+        ['Fee', workshop.fee],
+      ])}
+      </table>
+      <p>We can't hold it for you: everyone on the waitlist gets this email, and the first to apply gets the seat.</p>
+      <p style="margin-top:24px;">
+        <a href="${SITE_URL}/pages/enrol?course=${encodeURIComponent(workshop.course_slug)}&mode=In-Person&workshop=${workshop.id}" style="background:#3B9EE8; color:#ffffff; padding:12px 24px; border-radius:8px; text-decoration:none; font-weight:600; display:inline-block;">
+          Apply for the Seat
+        </a>
+      </p>
+      <p style="margin-top:24px; color:#5A6A85; font-size:14px;">If someone else gets it first, you stay on the waitlist and we will email you if another seat opens. To leave the waitlist, email
+      <a href="mailto:info@researchbridgeconsulting.com" style="color:#1E5EBC;">info@researchbridgeconsulting.com</a>.</p>
+    `),
+  });
+}
+
 // Sent to a confirmed student who hasn't paid for their training (see
 // paymentReminders.js). How to pay stays on the site, where they must be
 // logged in, so a fake copy of this email can't pass off another number

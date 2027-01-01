@@ -2,17 +2,19 @@ import { supabase } from '../config/supabaseClient.js';
 import { todayInKigali } from './dates.js';
 
 // Workshops along with how many applications hold a seat in each (every
-// one that isn't cancelled). Pass the rows through countSeats.
+// one that isn't cancelled) and how many people are waiting for one.
+// Pass the rows through countSeats.
 export const selectWithSeats = () => supabase
   .from('workshops')
-  .select('*, enrolments(count)')
+  .select('*, enrolments(count), workshop_waitlist(count)')
   .neq('enrolments.status', 'cancelled');
 
-export function countSeats({ enrolments, ...workshop }) {
+export function countSeats({ enrolments, workshop_waitlist: waitlist, ...workshop }) {
   const taken = enrolments[0]?.count ?? 0;
   return {
     ...workshop,
     seats_taken: taken,
+    waiting: waitlist[0]?.count ?? 0,
     // null = no limit
     seats_left: workshop.seats ? Math.max(workshop.seats - taken, 0) : null,
   };
@@ -30,9 +32,10 @@ export async function getUpcomingWorkshops({ courseSlug } = {}) {
 
   const { data, error } = await query;
   if (error) throw error;
-  // How many have applied is the team's business; seats_left is enough.
+  // How many have applied or are waiting is the team's business;
+  // seats_left is enough.
   return data.map((row) => {
-    const { seats_taken: _taken, ...workshop } = countSeats(row);
+    const { seats_taken: _taken, waiting: _waiting, ...workshop } = countSeats(row);
     return workshop;
   });
 }

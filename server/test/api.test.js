@@ -465,6 +465,7 @@ describe('team alerts', () => {
     // Only refused here: a real run could reach real students.
     assert.equal((await fetch(`${API}/api/reminders/trainings`, { method: 'POST' })).status, 401);
     assert.equal((await fetch(`${API}/api/reminders/payments`, { method: 'POST' })).status, 401);
+    assert.equal((await fetch(`${API}/api/reminders/waitlists`, { method: 'POST' })).status, 401);
 
     const { data: enrolment } = await serverSupabase.from('enrolments').insert({
       course_slug: 'stata', first_name: 'A', last_name: 'B', email: 'pending@example.org',
@@ -537,12 +538,27 @@ describe('team alerts', () => {
     })).status;
     try {
       assert.equal(await seatsLeft(), 1);
+      const wait = (name, id = workshop.id) => fetch(`${API}/api/workshops/${id}/waitlist`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ firstName: name, lastName: 'B', email: `${name}@Example.org` }),
+      });
+      assert.equal((await (await wait('seat-three')).json()).seatOpen, true, 'not while there is a seat');
       // Two people after the last seat at the same moment.
       const both = await Promise.all([apply('seat-one'), apply('seat-two')]);
       assert.deepEqual(both.map((r) => r.status).sort(), [201, 409]);
       assert.equal(await seatsLeft(), 0);
       const first = await both.find((r) => r.status === 201).json();
       assert.equal((await both.find((r) => r.status === 409).json()).trainingFull, true);
+
+      // Full: others can wait, and are told when a seat opens.
+      assert.equal((await wait('x', 'x')).status, 404);
+      assert.equal((await wait('')).status, 400);
+      assert.equal((await wait('seat-three')).status, 201);
+      assert.equal((await wait('seat-three')).status, 201, 'twice is fine');
+      const waiting = async () => (await fetch(`${API}/api/admin/workshops/${workshop.id}/waitlist`, { headers })).json();
+      assert.deepEqual((await waiting()).map((w) => w.email), ['seat-three@example.org']);
+      const [shown] = (await (await fetch(`${API}/api/workshops?course=nvivo`)).json()).filter((w) => w.id === workshop.id);
+      assert.ok(!('waiting' in shown) && !('seats_taken' in shown), 'the numbers are for the team');
 
       assert.equal(await setStatus(first.id, 'confirmed'), 200, 'keeps the seat it has');
       const attendees = async (id) => (await fetch(`${API}/api/admin/enrolments?workshop=${id}`, { headers })).json();
@@ -555,7 +571,10 @@ describe('team alerts', () => {
       assert.ok((await attendees('x')).error);
       assert.equal(await setStatus(first.id, 'cancelled'), 200);
       assert.equal(await seatsLeft(), 1);
+      await waitForLog('skipped "A seat has opened — NVivo for Qualitative Research" to seat-three@example.org');
       assert.equal((await apply('seat-three')).status, 201);
+      for (let i = 0; i < 40 && (await waiting()).length; i++) await new Promise((r) => setTimeout(r, 50));
+      assert.deepEqual(await waiting(), [], 'off the waitlist once they have applied');
       assert.equal(await setStatus(first.id, 'pending'), 409, 'its seat has gone');
 
       const listed = (await (await fetch(`${API}/api/admin/workshops?course=nvivo`, { headers })).json())

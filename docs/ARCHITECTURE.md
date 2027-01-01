@@ -257,6 +257,7 @@ unless `profiles.is_admin`). 🔒 = strict rate limit (10 per 15 min per IP).
 | `GET /online-courses` | public | Slugs of courses open for online enrolment (those with at least one lesson) |
 | `POST /online-courses/waitlist` 🔒 | public | Join a course's online waitlist; saved in `contact_messages` with category "Online course waitlist" |
 | `GET /workshops?course=` | public | Upcoming workshops for one course, with `seats_left` (null = no limit, 0 = full) |
+| `POST /workshops/:id/waitlist` 🔒 | public | Wait for a seat in a full training (409 `seatOpen: true` if there is one) |
 | `GET /workshops/next` | public | Soonest upcoming workshop that isn't full (sliding training bar on public pages; homepage pop-up and card) |
 | `POST /thesis-requests` 🔒 | optional | Thesis request with up to 5 files (PDF/Word, 20 MB each) |
 | `GET /thesis-requests/me` | required | Caller's thesis requests, for the dashboard (never includes `admin_notes`) |
@@ -266,6 +267,7 @@ unless `profiles.is_admin`). 🔒 = strict rate limit (10 per 15 min per IP).
 | `GET /certificates/verify/:id` | public | Is this a genuine completed certificate? Returns only name, course, mode, date |
 | `POST /reminders/trainings` | `CRON_SECRET` | Remind confirmed students of a training a week or a day away; called daily by GitHub Actions |
 | `POST /reminders/pending-enrolments` | `CRON_SECRET` | Email the team every pending enrolment; called weekly by GitHub Actions |
+| `POST /reminders/waitlists` | `CRON_SECRET` | Tell people waiting for a training about an open seat, if that failed earlier; called daily by GitHub Actions |
 | `POST /reminders/payments` | `CRON_SECRET` | Remind confirmed students who haven't paid for an upcoming training; called daily by GitHub Actions |
 | `/admin/*` | admin | Everything behind the admin panel tabs (see `routes/admin.js`) |
 
@@ -293,6 +295,13 @@ Unpaid students are reminded twice (§9); nobody loses a seat automatically.
 **Attendees** (admin Workshops tab) lists a training's confirmed students
 with their payment, prints a sign-in sheet, and marks several as
 completed, one request each.
+
+**Waitlist for full trainings** (`workshop_waitlist`). When a seat opens
+(a cancellation or a higher limit), everyone waiting is emailed once and
+the first to apply gets it; no seat is held. Applying takes that email
+off the list. When the training fills up again the others go back to
+waiting, so they hear of the next seat too. This is separate from the
+online waitlist, which is kept in `contact_messages`.
 
 ### 5.3 Middleware (`server/src/middleware/`)
 - **`requireAuth.js`** — verifies `Authorization: Bearer <token>` via
@@ -324,7 +333,8 @@ completed, one request each.
 - **`workshops.js`** — upcoming trainings with their seats left.
 - **`trainingReminders.js`** — who is due a training reminder, and sending it once.
 - **`paymentReminders.js`** — who hasn't paid for a training and is due a reminder.
-- **`remindOnce.js`** — marks an enrolment before emailing, so repeated or overlapping runs email once.
+- **`trainingWaitlist.js`** — waiting for a full training, and telling people when a seat opens. `updateTrainingWaitlist()` runs after anything that may change a training's seats.
+- **`remindOnce.js`** — marks a row before emailing, so repeated or overlapping runs email once.
 - **`coursePrices.js`** — reads, checks and saves course prices.
 - **`payments.js`** — MoMo settings, what an enrolment owes, and its transaction ID.
 - **`courseNames.js`** — slug → display name (see duplication note in §9).
@@ -346,7 +356,7 @@ with a dev server on 4000) and sends real HTTP requests to the
 Supabase project in `server/.env`. Each test creates throwaway
 users/enrolments/content and deletes them afterward.
 
-Covered (56 tests): MoMo payments, payment reminders, seat limits, training reminders, course prices, group emails, error alerts, in-person completion and certificates, past training dates, the weekly limit on progress reminders, emailing the waitlist, the weekly reminder, the online waitlist and account requirement, team alert and thesis status emails, thesis
+Covered (57 tests): MoMo payments, training waitlists, payment reminders, seat limits, training reminders, course prices, group emails, error alerts, in-person completion and certificates, past training dates, the weekly limit on progress reminders, emailing the waitlist, the weekly reminder, the online waitlist and account requirement, team alert and thesis status emails, thesis
 request privacy, failed quizzes not counting towards completion, resetting quiz attempts, phone-duplicate check, profile update, enrolment
 validation, the one-online-course rule (including that catch-alls
 don't block it), cancelling, duplicate in-person blocking, guest
@@ -394,6 +404,7 @@ migration** — write a new one.
 | `20261231120000_add_workshop_seats_and_reminders` | `workshops.seats`, enforced by a trigger on `enrolments` (every application that isn't cancelled holds a seat); `enrolments.week_reminder_at` and `day_reminder_at` |
 | `20261231180000_add_momo_payments` | `payment_settings` (singleton, id = 1); `enrolments.payment_reference`, `payment_amount_rwf`, `payment_submitted_at`, `paid_at` |
 | `20270101120000_add_payment_reminders` | `enrolments.confirmed_at`, `payment_reminder_at`, `last_payment_reminder_at` |
+| `20270102120000_add_training_waitlist` | `workshop_waitlist` (one row per email and training; deleted with the training) |
 
 ### Key tables
 - **`profiles`** — one per auth user. `full_name`, `phone`, `country`,
@@ -493,6 +504,7 @@ All templates live in `server/src/lib/email.js`:
 | Quiz attempts reset | Admin resets a student's attempts (confirmed enrolments only) |
 | Training reminder | Daily, by `.github/workflows/training-reminders.yml`: confirmed students, a week before and the day before an upcoming (not closed) training |
 | Payment reminder | Same daily workflow: confirmed students who haven't paid or sent an ID, 3 days after confirmation and 3 days before the training. Only while the MoMo details are set and the fee is readable |
+| Seat open | A seat opens in a training with a waitlist; the daily workflow retries any that failed |
 | Pending enrolments (to team) | Mondays, by `.github/workflows/weekly-reminder.yml`; nothing is sent if none are pending |
 | Message to chosen students | Admin ticks rows in the Enrolments tab and writes it (50 enrolments at most); replies go to `ADMIN_EMAIL`, which gets a copy. Sent as one batch with a request id, so a retry within 24 hours can't email anyone twice |
 | Error alert (to team) | An unexpected server error (see `errorAlerts.js` in §5.4) |

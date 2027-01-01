@@ -881,7 +881,7 @@
         try {
           const res = await fetch(`${window.rbcApiBaseUrl}/api/workshops?course=${slug}`);
           const workshops = res.ok ? await res.json() : [];
-          const next = workshops.find(w => w.seats_left !== 0);
+          const next = workshops.find(w => w.seats_left !== 0) || workshops[0];
 
           if (!next) {
             trainingEl.innerHTML = '<p class="cb-chip-empty">No in-person training scheduled yet.</p>';
@@ -891,7 +891,7 @@
             });
             trainingEl.innerHTML = `
               <p class="cb-chip-label">Next In-Person</p>
-              <p class="cb-chip-date">${dateLabel} · ${next.venue}</p>
+              <p class="cb-chip-date">${dateLabel} · ${next.venue}${next.seats_left === 0 ? ' (full, waitlist open)' : ''}</p>
             `;
           }
         } catch (err) {

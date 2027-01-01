@@ -1,5 +1,6 @@
 # Asks the API to remind confirmed students of a training that is a week
-# or a day away, and those who haven't paid for theirs. Needs CRON_SECRET, like weekly-reminder.yml.
+# or a day away, and those who haven't paid for theirs,
+# and to tell waitlists about open seats. Needs CRON_SECRET, like weekly-reminder.yml.
 name: Daily training reminders
 
 on:
@@ -36,3 +37,13 @@ jobs:
           curl --fail-with-body --silent --show-error --max-time 240 --retry 2 --retry-delay 15 \
             -X POST -H "Authorization: Bearer $CRON_SECRET" \
             https://api.researchbridgeconsulting.com/api/reminders/payments
+
+      # Catches up on any that failed when a seat opened.
+      - name: Tell waitlists about open seats
+        if: ${{ !cancelled() }}
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 240 --retry 2 --retry-delay 15 \
+            -X POST -H "Authorization: Bearer $CRON_SECRET" \
+            https://api.researchbridgeconsulting.com/api/reminders/waitlists

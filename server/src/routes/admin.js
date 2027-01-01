@@ -14,6 +14,7 @@ import { saveCoursePrices, toPriceRows } from '../lib/coursePrices.js';
 import { getPaymentSettings, getRepeatedReferences, savePaymentSettings, toSettingsRow } from '../lib/payments.js';
 import { getOpenOnlineCourses } from '../lib/onlineCourses.js';
 import { countWaiting, emailWaitlist } from '../lib/waitlist.js';
+import { updateTrainingWaitlistLater } from '../lib/trainingWaitlist.js';
 import { MAX_QUIZ_ATTEMPTS } from '../lib/enrolmentProgress.js';
 
 export const adminRouter = Router();
@@ -201,6 +202,8 @@ adminRouter.patch('/enrolments/:id/status', async (req, res) => {
   if (error) {
     return res.status(404).json({ error: 'Enrolment not found.' });
   }
+  // A seat may have opened, or the last one been taken.
+  if (status !== existing?.status) updateTrainingWaitlistLater(data.workshop_id);
 
   if (status === 'confirmed' && existing?.status !== 'confirmed') {
     sendEnrolmentApprovedEmail({
@@ -719,6 +722,24 @@ adminRouter.patch('/workshops/:id', async (req, res) => {
     return res.status(404).json({ error: 'Workshop not found.' });
   }
 
+  updateTrainingWaitlistLater(data.id); // the seat limit may have changed
+  res.json(data);
+});
+
+// GET /api/admin/workshops/:id/waitlist — who is waiting for a seat,
+// longest first.
+adminRouter.get('/workshops/:id/waitlist', async (req, res) => {
+  if (!UUID.test(req.params.id)) {
+    return res.status(400).json({ error: 'That is not a valid workshop.' });
+  }
+  const { data, error } = await supabase
+    .from('workshop_waitlist')
+    .select('id, first_name, last_name, email, created_at, notified_at')
+    .eq('workshop_id', req.params.id)
+    .order('created_at');
+  if (error) {
+    return sendServerError(res, error, 'admin.workshops.waitlist');
+  }
   res.json(data);
 });
 

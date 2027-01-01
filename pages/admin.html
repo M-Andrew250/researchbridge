@@ -304,6 +304,114 @@
       font-size: .85rem;
     }
 
+    .confirm-btn {
+      display: block;
+      margin-bottom: 0.5rem;
+    }
+
+    .phone-only { display: none; }
+
+    /* Phones: every table row becomes a card, one line per column. The
+       labels and card classes are added by labelCards() below. */
+    @media (max-width: 760px) {
+      .phone-only { display: inline; }
+
+      .admin-table-wrap {
+        background: none;
+        border: none;
+        border-radius: 0;
+        overflow: visible;
+      }
+
+      .admin-table-wrap .admin-table { min-width: 0; }
+      .admin-table, .admin-table tbody, .admin-table thead { display: block; }
+      .admin-table th { display: none; }
+
+      .admin-table th.th-select {
+        display: block;
+        padding: 0 0 0.8rem;
+        background: none;
+        border: none;
+      }
+
+      .admin-table tbody tr {
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        margin-bottom: 0.9rem;
+        padding: 0.9rem 1rem;
+        background: var(--surface);
+        border: 1.5px solid var(--border);
+        border-radius: 12px;
+      }
+
+      .admin-table td {
+        position: relative;
+        padding: 0.35rem 0 0.35rem 7rem;
+        border: none;
+        overflow-wrap: anywhere;
+      }
+
+      .admin-table td::before {
+        content: attr(data-label);
+        position: absolute;
+        left: 0;
+        width: 6.5rem;
+        color: var(--muted);
+        font-size: 0.78rem;
+        font-weight: 600;
+        line-height: 1.5;
+      }
+
+      .admin-table td.card-title {
+        order: -1;
+        padding: 0 2.5rem 0.4rem 0;
+        color: var(--heading);
+        font-size: 1rem;
+        font-weight: 700;
+      }
+
+      .admin-table td.card-title .admin-sub { font-weight: 400; }
+      .admin-table td.card-title::before,
+      .admin-table td.card-select::before,
+      .admin-table td[colspan]::before { content: none; }
+      .admin-table td[colspan] { padding-left: 0; }
+
+      .admin-table td.card-select {
+        position: absolute;
+        top: 0.9rem;
+        right: 1rem;
+        padding: 0;
+      }
+
+      .admin-table input[type="checkbox"] {
+        width: 1.25rem;
+        height: 1.25rem;
+        vertical-align: middle;
+      }
+
+      .admin-message-cell { max-width: none; }
+      .admin-stuck-quiz { max-width: none; }
+
+      /* Buttons big enough for a thumb. */
+      .admin-table td .admin-outline-btn,
+      .admin-table td .admin-link-btn,
+      .admin-table .admin-status-select {
+        min-height: 2.6rem;
+        padding: 0.5rem 0.9rem;
+        font-size: 0.85rem;
+      }
+
+      .admin-table td .admin-link-btn {
+        border: 1.5px solid currentColor;
+        border-radius: 8px;
+      }
+
+      .admin-table .admin-row-actions { flex-wrap: wrap; }
+
+      .admin-module-body .admin-table { padding: 0.8rem 0.8rem 0; }
+    }
+
     #attendeesTitle:focus { outline: none; }
 
     #signInSheet { display: none; }
@@ -703,8 +811,8 @@
           <table class="admin-table">
             <thead>
               <tr>
-                <th><input type="checkbox" id="selectAllEnrolments" aria-label="Select every enrolment shown" /></th>
-                <th>Name</th>
+                <th class="th-select"><label><input type="checkbox" id="selectAllEnrolments" aria-label="Select every enrolment shown" /> <span class="phone-only">Select all</span></label></th>
+                <th class="th-title">Name</th>
                 <th>Contact</th>
                 <th>Course</th>
                 <th>Mode / Details</th>
@@ -741,7 +849,7 @@
           <table class="admin-table">
             <thead>
               <tr>
-                <th>Name</th>
+                <th class="th-title">Name</th>
                 <th>Contact</th>
                 <th>Category / Interest</th>
                 <th>Message</th>
@@ -828,8 +936,8 @@
             <table class="admin-table">
               <thead>
                 <tr>
-                  <th><input type="checkbox" id="attendeesSelectAll" aria-label="Select everyone not yet completed" /></th>
-                  <th>Name</th>
+                  <th class="th-select"><label><input type="checkbox" id="attendeesSelectAll" aria-label="Select everyone not yet completed" /> <span class="phone-only">Select all</span></label></th>
+                  <th class="th-title">Name</th>
                   <th>Phone and Email</th>
                   <th>Organisation</th>
                   <th>Payment</th>
@@ -839,6 +947,7 @@
               <tbody id="attendeesTableBody"></tbody>
             </table>
           </div>
+          <p id="attendeesWaiting" style="font-size:0.85rem; margin-top:1rem; overflow-wrap:anywhere;"></p>
           <div class="attendees-actions">
             <button type="button" class="btn-primary" id="attendeesCompleteBtn" disabled>Mark as completed</button>
             <span id="attendeesCompleteNote" role="status"></span>
@@ -849,7 +958,7 @@
           <table class="admin-table">
             <thead>
               <tr>
-                <th>Course</th>
+                <th class="th-title">Course</th>
                 <th>Venue</th>
                 <th>Start Date</th>
                 <th>Trainer</th>
@@ -1042,7 +1151,7 @@
           <table class="admin-table">
             <thead>
               <tr>
-                <th>Name</th>
+                <th class="th-title">Name</th>
                 <th>Contact</th>
                 <th>Document</th>
                 <th>Service</th>
@@ -1374,6 +1483,21 @@
     let thesisPricingLoaded = false;
     let certificateSettingsLoaded = false;
 
+    // ── TABLES AS CARDS ON PHONES ──
+    // Gives each cell its column's name, for the phone styles above.
+    // Watching the page covers every table, whenever it's drawn.
+    function labelCards() {
+      document.querySelectorAll('.admin-table').forEach(table => {
+        const heads = [...table.tHead.rows[0].cells];
+        [...table.tBodies[0].rows].forEach(row => [...row.cells].forEach((cell, i) => {
+          cell.dataset.label = heads[i].textContent.trim();
+          cell.classList.toggle('card-select', heads[i].classList.contains('th-select') && cell.colSpan === 1);
+          cell.classList.toggle('card-title', heads[i].classList.contains('th-title'));
+        }));
+      });
+    }
+    new MutationObserver(labelCards).observe(document.getElementById('adminContent'), { childList: true, subtree: true });
+
     Object.entries(courseNames).forEach(([slug, name]) => {
       filterWorkshopCourse.insertAdjacentHTML('beforeend', `<option value="${slug}">${escapeHtml(name)}</option>`);
       workshopCourseSlug.insertAdjacentHTML('beforeend', `<option value="${slug}">${escapeHtml(name)}</option>`);
@@ -1593,7 +1717,8 @@
             <td><span class="admin-status admin-status-${e.status}">${e.status}</span></td>
             <td>${paymentCell(e)}</td>
             <td>
-              <select class="admin-status-select" data-id="${e.id}">
+              ${e.status === 'pending' ? `<button type="button" class="admin-outline-btn confirm-btn" data-id="${e.id}">Confirm</button>` : ''}
+              <select class="admin-status-select" data-id="${e.id}" aria-label="Status">
                 <option value="pending" ${e.status === 'pending' ? 'selected' : ''}>Pending</option>
                 <option value="confirmed" ${e.status === 'confirmed' ? 'selected' : ''}>Confirmed</option>
                 <option value="cancelled" ${e.status === 'cancelled' ? 'selected' : ''}>Cancelled</option>
@@ -1706,30 +1831,35 @@
         });
       });
 
-      tableBody.querySelectorAll('.admin-status-select').forEach(select => {
-        select.addEventListener('change', async () => {
-          const id = select.dataset.id;
-          const newStatus = select.value;
-          select.disabled = true;
-
-          try {
-            const res = await fetch(`${window.rbcApiBaseUrl}/api/admin/enrolments/${id}/status`, {
-              method: 'PATCH',
-              headers: { 'Content-Type': 'application/json', ...authHeader },
-              body: JSON.stringify({ status: newStatus }),
-            });
-
-            if (!res.ok) {
-              alert('Could not update status. Please try again.');
-              select.disabled = false;
-              return;
-            }
-
-            await loadEnrolments();
-          } catch (err) {
-            alert('Could not reach the server. Please check your connection.');
-            select.disabled = false;
+      // `control` is what was used to change it, disabled meanwhile.
+      async function setStatus(id, status, control) {
+        control.disabled = true;
+        try {
+          const res = await fetch(`${window.rbcApiBaseUrl}/api/admin/enrolments/${id}/status`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', ...authHeader },
+            body: JSON.stringify({ status }),
+          });
+          if (!res.ok) {
+            const { error } = await res.json().catch(() => ({}));
+            alert(error || 'Could not update status. Please try again.');
           }
+          // Also after a refusal, so the list shows the real status.
+          await loadEnrolments();
+        } catch (err) {
+          alert('Could not reach the server. Please check your connection.');
+          control.disabled = false;
+        }
+      }
+
+      tableBody.querySelectorAll('.admin-status-select').forEach(select => {
+        select.addEventListener('change', () => setStatus(select.dataset.id, select.value, select));
+      });
+
+      tableBody.querySelectorAll('.confirm-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const e = latestEnrolments.find(x => x.id === btn.dataset.id);
+          if (confirm(`Confirm ${e.first_name} ${e.last_name}? We will email them.`)) setStatus(e.id, 'confirmed', btn);
         });
       });
     }
@@ -2356,7 +2486,7 @@
           <td>${formatDate(w.start_date)}</td>
           <td>${escapeHtml(w.trainer_name)}</td>
           <td>${escapeHtml(w.fee)}</td>
-          <td>${w.seats ? `${w.seats_taken} of ${w.seats}` : `${w.seats_taken} (no limit)`}</td>
+          <td>${w.seats ? `${w.seats_taken} of ${w.seats}` : `${w.seats_taken} (no limit)`}${w.waiting ? `<span class="admin-sub">${w.waiting} waiting</span>` : ''}</td>
           <td><span class="admin-status admin-status-${w.status === 'upcoming' ? 'confirmed' : 'cancelled'}">${w.status}</span></td>
           <td>
             <div class="admin-row-actions">
@@ -2418,6 +2548,7 @@
     const attendeesPrintPrivate = document.getElementById('attendeesPrintPrivate');
     const attendeesCsvBtn = document.getElementById('attendeesCsvBtn');
     const attendeesCompleteBtn = document.getElementById('attendeesCompleteBtn');
+    const attendeesWaiting = document.getElementById('attendeesWaiting');
     const attendeesCompleteNote = document.getElementById('attendeesCompleteNote');
     let attendeesWorkshop = null;
     let attendees = []; // confirmed students only
@@ -2432,15 +2563,18 @@
       attendeesTitle.textContent = `${courseNames[workshop.course_slug] || workshop.course_slug} — ${formatDate(workshop.start_date)}, ${workshop.venue}`;
       attendeesSummary.textContent = 'Loading…';
       attendeesCompleteNote.textContent = '';
+      attendeesWaiting.textContent = '';
       renderAttendees();
       attendeesPanel.classList.add('visible');
       attendeesTitle.focus();
 
-      let list = null;
-      try {
-        const res = await fetch(`${window.rbcApiBaseUrl}/api/admin/enrolments?workshop=${workshop.id}`, { headers: authHeader });
-        if (res.ok) list = await res.json();
-      } catch (err) { /* reported below */ }
+      // null = could not be loaded
+      const load = (path) => fetch(`${window.rbcApiBaseUrl}/api/admin/${path}`, { headers: authHeader })
+        .then(res => (res.ok ? res.json() : null))
+        .catch(() => null);
+      const [list, waitlist] = await Promise.all([
+        load(`enrolments?workshop=${workshop.id}`), load(`workshops/${workshop.id}/waitlist`),
+      ]);
       if (attendeesWorkshop !== workshop) return; // another one was opened meanwhile
       if (!list) {
         attendeesSummary.textContent = 'Could not load the attendees. Please try again.';
@@ -2453,6 +2587,11 @@
       const pending = list.filter(e => e.status === 'pending').length;
       attendeesSummary.textContent = `${attendees.length} confirmed: ${count('paid')} paid, ${count('check')} to check, ${count('unpaid')} not paid.`
         + (pending ? ` ${pending} more still pending; confirm them in the Enrolments tab to list them here.` : '');
+      if (!waitlist) attendeesWaiting.textContent = 'Could not load the waitlist.';
+      else if (waitlist.length) {
+        attendeesWaiting.textContent = `Waiting for a seat (${waitlist.length}): `
+          + waitlist.map(p => `${fullName(p)}, ${p.email}${p.notified_at ? ` (emailed ${formatDate(p.notified_at)})` : ''}`).join('; ');
+      }
       renderAttendees();
     }
 
@@ -2731,6 +2870,7 @@
         { header: 'Fee', value: w => w.fee },
         { header: 'Seats', value: w => w.seats },
         { header: 'Seats Taken', value: w => w.seats_taken },
+        { header: 'Waiting', value: w => w.waiting },
         { header: 'Status', value: w => w.status },
       ], latestWorkshops);
     });
@@ -2791,7 +2931,7 @@
               ${lessons.length === 0 ? '<p class="admin-sub" style="padding:0.8rem 1.2rem;">No lessons yet.</p>' : `
                 <table class="admin-table">
                   <thead>
-                    <tr><th>Order</th><th>Title</th><th>Type</th><th>Action</th></tr>
+                    <tr><th>Order</th><th class="th-title">Title</th><th>Type</th><th>Action</th></tr>
                   </thead>
                   <tbody>
                     ${lessons.map(l => `

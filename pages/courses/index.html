@@ -484,7 +484,7 @@
       if (!workshopCache[slug]) {
         workshopCache[slug] = fetch(`${window.rbcApiBaseUrl}/api/workshops?course=${encodeURIComponent(slug)}`)
           .then(res => (res.ok ? res.json() : []))
-          .then(list => (Array.isArray(list) ? list.find(w => w.seats_left !== 0) || null : null))
+          .then(list => (Array.isArray(list) ? list.find(w => w.seats_left !== 0) || list[0] || null : null))
           .catch(() => null);
       }
       return workshopCache[slug];
@@ -507,7 +507,7 @@
       el.classList.remove('is-loading');
       if (next) {
         const date = new Date(next.start_date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-        el.innerHTML = `${ICONS.calendar}<span>Next in-person: ${esc(date)}</span>`;
+        el.innerHTML = `${ICONS.calendar}<span>Next in-person: ${esc(date)}${next.seats_left === 0 ? ' (full)' : ''}</span>`;
       } else {
         // The badge below already says "Online soon", so don't repeat it.
         el.innerHTML = open

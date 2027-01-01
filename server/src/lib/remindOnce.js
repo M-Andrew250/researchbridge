@@ -3,16 +3,17 @@ import { supabase } from '../config/supabaseClient.js';
 // Stays within Resend's sending limits.
 const PAUSE_MS = 600;
 
-// Marks an enrolment as reminded (`column`) before calling `send`, so
-// runs at the same time can't email anyone twice, and unmarks it if the
-// email fails. `stillDue` can add filters, for someone whose situation
-// changed since the list was read. Returns 'sent', 'failed' or 'skipped'.
-export async function remindOnce(enrolmentId, column, send, stillDue = (query) => query) {
+// Marks a row (an enrolment, unless `table` says otherwise) as emailed in
+// `column` before calling `send`, so runs at the same time can't email
+// anyone twice, and unmarks it if the email fails. `stillDue` can add
+// filters, for someone whose situation changed since the list was read.
+// Returns 'sent', 'failed' or 'skipped'.
+export async function remindOnce(id, column, send, { table = 'enrolments', stillDue = (query) => query } = {}) {
   const { data: claimed, error: claimError } = await stillDue(
     supabase
-      .from('enrolments')
+      .from(table)
       .update({ [column]: new Date().toISOString() })
-      .eq('id', enrolmentId)
+      .eq('id', id)
       .is(column, null),
   ).select('id');
   if (claimError) throw claimError;
@@ -21,7 +22,7 @@ export async function remindOnce(enrolmentId, column, send, stillDue = (query) =
   const ok = await send();
   if (!ok) {
     const { error: undoError } = await supabase
-      .from('enrolments').update({ [column]: null }).eq('id', enrolmentId);
+      .from(table).update({ [column]: null }).eq('id', id);
     if (undoError) throw undoError;
   }
   await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));

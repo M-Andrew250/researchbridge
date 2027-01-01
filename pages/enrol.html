@@ -276,7 +276,8 @@
     }
 
     .enrol-price[hidden],
-    #trainingGroup[hidden] { display: none; }
+    #trainingGroup[hidden],
+    #trainingWaitlistNotice[hidden] { display: none; }
 
     /* Joining a waitlist only needs a name, email and course. */
     .enrol-form.is-waitlist .enrol-only {
@@ -520,6 +521,14 @@
           <div class="form-group" id="trainingGroup" hidden>
             <label for="training">Training Date</label>
             <select id="training"></select>
+          </div>
+
+          <div class="form-group" id="trainingWaitlistNotice" hidden>
+            <div class="waitlist-notice" role="status">
+              <strong>This training is full.</strong>
+              Join the waitlist and we'll email you if a seat opens. No
+              account or payment needed. You can also choose another date above.
+            </div>
           </div>
 
           <p class="enrol-price" id="enrolPrice" role="status" hidden></p>
@@ -791,7 +800,10 @@
       return !openOnlineCourses.includes(slug);
     }
 
-    const submitLabel = () => (isWaitlist() ? 'Join the Waitlist →' : 'Submit Enrolment →');
+    // A full training has its own waitlist.
+    const isTrainingFull = () => modeSelect.value === 'In-Person' && chosenTraining()?.seats_left === 0;
+
+    const submitLabel = () => (isWaitlist() || isTrainingFull() ? 'Join the Waitlist →' : 'Submit Enrolment →');
     const formTitle = document.getElementById('enrolFormTitle');
     const formIntro = document.getElementById('enrolFormIntro');
     const enrolIntroText = formIntro.textContent;
@@ -801,13 +813,20 @@
     // waitlist don't, so only open Online courses are gated here.
     function updateOnlineGate() {
       const waitlist = isWaitlist();
+      const trainingFull = isTrainingFull();
       const blocked = modeSelect.value === 'Online' && !waitlist && !hasSession;
-      document.getElementById('enrolForm').classList.toggle('is-waitlist', waitlist);
+      document.getElementById('enrolForm').classList.toggle('is-waitlist', waitlist || trainingFull);
+      document.getElementById('trainingWaitlistNotice').hidden = !trainingFull;
       document.getElementById('waitlistNotice').style.display = waitlist ? 'block' : 'none';
-      formTitle.textContent = waitlist ? 'Join the Online Waitlist' : 'Complete Your Enrolment';
-      formIntro.textContent = waitlist
-        ? 'Leave your name and email, and we will let you know as soon as this course opens online.'
-        : enrolIntroText;
+      formTitle.textContent = 'Complete Your Enrolment';
+      formIntro.textContent = enrolIntroText;
+      if (waitlist) {
+        formTitle.textContent = 'Join the Online Waitlist';
+        formIntro.textContent = 'Leave your name and email, and we will let you know as soon as this course opens online.';
+      } else if (trainingFull) {
+        formTitle.textContent = 'Join the Training Waitlist';
+        formIntro.textContent = 'Leave your name and email, and we will let you know if a seat opens.';
+      }
       onlineLoginNotice.style.display = blocked ? 'block' : 'none';
       enrolSubmit.disabled = blocked;
       enrolSubmit.style.opacity = blocked ? '0.5' : '1';
@@ -841,8 +860,8 @@
     const trainingGroup = document.getElementById('trainingGroup');
     const trainingSelect = document.getElementById('training');
     const enrolPrice = document.getElementById('enrolPrice');
-    // The training an "Apply" link was for, if any.
-    const linkedTraining = new URLSearchParams(window.location.search).get('workshop');
+    // Chosen when the dates load: the one an "Apply" link was for, if any.
+    let wantedTraining = new URLSearchParams(window.location.search).get('workshop');
     const ANOTHER_DATE = 'another';
     let trainings = [];
     let trainingsRequest; // the submit handler waits for this
@@ -881,26 +900,31 @@
         new Option('Select a date…', ''),
         ...trainings.map((t) => {
           const seats = window.rbcSeatsLeft(t);
-          const option = new Option(trainingLabel(t) + (seats && ` (${seats})`), t.id);
-          option.disabled = t.seats_left === 0;
-          return option;
+          const note = t.seats_left === 0 ? 'full, join the waitlist' : seats;
+          return new Option(trainingLabel(t) + (note && ` (${note})`), t.id);
         }),
         new Option('Another date (we’ll contact you to arrange it)', ANOTHER_DATE),
       );
-      if (trainings.some((t) => t.id === linkedTraining && t.seats_left !== 0)) trainingSelect.value = linkedTraining;
+      if (trainings.some((t) => t.id === wantedTraining)) trainingSelect.value = wantedTraining;
       trainingGroup.hidden = trainings.length === 0;
+      updateOnlineGate();
       updatePrice();
     }
 
     function refreshTrainings() {
       trainings = [];
       trainingGroup.hidden = true;
+      updateOnlineGate();
       trainingsRequest = loadTrainings();
       updatePrice();
     }
     courseSelect.addEventListener('change', refreshTrainings);
     modeSelect.addEventListener('change', refreshTrainings);
-    trainingSelect.addEventListener('change', updatePrice);
+    trainingSelect.addEventListener('change', () => {
+      enrolError.style.display = 'none'; // it may be about the last choice
+      updateOnlineGate();
+      updatePrice();
+    });
     refreshTrainings();
 
     // ── ENROLMENT FORM LOGIC ──
@@ -913,6 +937,7 @@
       const lastName = document.getElementById('lastName').value.trim();
       const email = document.getElementById('email').value.trim();
       const courseSlug = courseSelect.value;
+      const training = isTrainingFull() ? chosenTraining() : null;
 
       if (!firstName || !lastName || !email || !courseSlug) {
         enrolError.textContent = 'Please enter your name and email, and choose a course.';
@@ -925,7 +950,7 @@
       enrolSubmit.textContent = 'Submitting…';
 
       try {
-        const res = await fetch(`${window.rbcApiBaseUrl}/api/online-courses/waitlist`, {
+        const res = await fetch(`${window.rbcApiBaseUrl}/api/${training ? `workshops/${training.id}` : 'online-courses'}/waitlist`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ courseSlug, firstName, lastName, email }),
@@ -936,6 +961,11 @@
           enrolError.style.display = 'block';
           enrolSubmit.disabled = false;
           enrolSubmit.textContent = submitLabel();
+          // A seat has opened, or the training was closed.
+          if (training && [404, 409].includes(res.status)) {
+            wantedTraining = training.id;
+            refreshTrainings();
+          }
           return;
         }
       } catch (err) {
@@ -948,14 +978,17 @@
 
       document.getElementById('successTitle').textContent = 'You’re on the Waitlist!';
       document.getElementById('successText').textContent =
-        `Thank you, ${firstName}. We will email you at ${email} when ${courseCatalog[courseSlug].name} opens online.`;
+        `Thank you, ${firstName}. We will email you at ${email} `
+        + (training
+          ? `if a seat opens in the ${courseCatalog[courseSlug].name} training on ${trainingLabel(training)}.`
+          : `when ${courseCatalog[courseSlug].name} opens online.`);
       enrolFormWrap.style.display = 'none';
       enrolSuccess.classList.add('visible');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     enrolSubmit.addEventListener('click', async () => {
-      if (isWaitlist()) return joinWaitlist();
+      if (isWaitlist() || isTrainingFull()) return joinWaitlist();
 
       // Get values
       const firstName = document.getElementById('firstName').value.trim();
@@ -1077,7 +1110,10 @@
         enrolSubmit.disabled = false;
         enrolSubmit.textContent = submitLabel();
         // The training may have closed or filled up since the page was opened.
-        if (training && (response.status === 400 || trainingFull)) refreshTrainings();
+        if (training && (response.status === 400 || trainingFull)) {
+          wantedTraining = training.id;
+          refreshTrainings();
+        }
         return;
       }
 

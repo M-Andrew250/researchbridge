@@ -63,7 +63,7 @@ export async function sendPaymentReminders({ courseSlug, settings } = {}) {
         isGroup: payment.isGroup,
         enrolmentId: student.id,
         isLast,
-      }), stillUnpaid);
+      }), { stillDue: stillUnpaid });
       if (result === 'sent') sent += 1;
       if (result === 'failed') failed += 1;
     }

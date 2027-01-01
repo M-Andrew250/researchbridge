@@ -6,6 +6,7 @@ import { sendPendingEnrolmentsReminder } from '../lib/email.js';
 import { sendServerError } from '../lib/errors.js';
 import { sendPaymentReminders } from '../lib/paymentReminders.js';
 import { sendTrainingReminders } from '../lib/trainingReminders.js';
+import { updateAllTrainingWaitlists } from '../lib/trainingWaitlist.js';
 
 export const remindersRouter = Router();
 
@@ -50,6 +51,20 @@ remindersRouter.post('/payments', async (req, res) => {
     res.json({ ok: true });
   } catch (err) {
     sendServerError(res, err, 'reminders.payments');
+  }
+});
+
+// POST /api/reminders/waitlists — daily: tells people waiting for a
+// training about an open seat, if that failed when the seat opened.
+remindersRouter.post('/waitlists', async (req, res) => {
+  try {
+    const { failed } = await updateAllTrainingWaitlists();
+    if (failed) {
+      return res.status(502).json({ error: 'Some emails could not be sent. Check the server log.' });
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    sendServerError(res, err, 'reminders.waitlists');
   }
 });
 

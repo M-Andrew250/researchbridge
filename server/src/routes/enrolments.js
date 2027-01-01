@@ -11,6 +11,7 @@ import {
 } from '../lib/email.js';
 import { getUpcomingWorkshops, isFull, isFullError } from '../lib/workshops.js';
 import { getPayment, saveReference, toReference } from '../lib/payments.js';
+import { leaveTrainingWaitlist, updateTrainingWaitlistLater } from '../lib/trainingWaitlist.js';
 import { todayInKigali } from '../lib/dates.js';
 import { sendServerError } from '../lib/errors.js';
 import { strictLimiter } from '../middleware/rateLimiters.js';
@@ -180,12 +181,18 @@ enrolmentsRouter.post('/', strictLimiter, optionalAuth, async (req, res) => {
 
   if (error && isFullError(error)) {
     return res.status(409).json({
-      error: 'Sorry, this training is now full. Please choose another date.',
+      error: 'Sorry, this training is now full. You can join its waitlist or choose another date.',
       trainingFull: true,
     });
   }
   if (error) {
     return sendServerError(res, error, 'enrolments.create.insert');
+  }
+
+  if (validatedWorkshopId) {
+    leaveTrainingWaitlist(validatedWorkshopId, email)
+      .then(() => updateTrainingWaitlistLater(validatedWorkshopId))
+      .catch((err) => console.error('[waitlist] leaving failed:', err.message));
   }
 
   // Don't let an email hiccup block the response — the enrolment
@@ -433,6 +440,7 @@ enrolmentsRouter.post('/:id/cancel', requireAuth, async (req, res) => {
   if (error) {
     return sendServerError(res, error, 'enrolments.cancel');
   }
+  updateTrainingWaitlistLater(data.workshop_id);
 
   sendEnrolmentCancelledEmail({
     to: data.email,
