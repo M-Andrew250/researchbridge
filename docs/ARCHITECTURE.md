@@ -96,11 +96,13 @@ researchbridge/
 │   │   └── lib/                  email.js, waitlist.js, onlineCourses.js,
 │   │                             enrolmentProgress.js, courseNames.js, errors.js,
 │   │                             errorAlerts.js
+│   ├── backup/                   nightly backup, test restore and restore scripts (see BACKUPS.md)
 │   ├── test/                     api, waitlist and email tests (see §5.5)
 │   ├── .env.example              Template for required environment variables
 │   └── .env                      Real secrets — gitignored, never commit
 ├── netlify/edge-functions/       training-preview.js (link previews, see §5.2)
-├── .github/workflows/            weekly-reminder.yml, training-reminders.yml (see §9)
+├── .github/workflows/            weekly-reminder.yml, training-reminders.yml (see §9),
+│                                 database-backup.yml (see BACKUPS.md)
 └── supabase/
     └── migrations/                Every schema change, in order (see §6)
 ```

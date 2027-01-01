@@ -1,0 +1,69 @@
+# Saves an encrypted copy of the database every night, after proving it
+# can be restored. Copies are kept for 30 days under this workflow's runs
+# (Artifacts). This repository is public, so anyone can download them, but
+# only BACKUP_PASSWORD opens them. To restore one, see docs/BACKUPS.md.
+#
+# Needs two repository secrets: SUPABASE_DB_URL (the Session pooler
+# connection string) and BACKUP_PASSWORD (20 characters or more).
+name: Nightly database backup
+
+on:
+  schedule:
+    - cron: '41 0 * * *' # every night, 02:41 in Kigali
+  workflow_dispatch: # adds a "Run workflow" button
+
+permissions:
+  contents: read
+
+concurrency: database-backup
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Supplies pg_dump. Must be at least the version Supabase runs.
+    container: postgres:17
+    defaults:
+      run:
+        shell: bash
+    services:
+      # An empty database for the test restore; gone when the job ends.
+      spare:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      # Pinned to exact versions, because this job handles secrets.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the encryption tool
+        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends gnupg ca-certificates > /dev/null
+
+      - name: Back up and encrypt
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+        run: |
+          bash server/backup/backup.sh database-backup.gpg
+          echo "NAME=database-backup-$(date -u +%F)" >> "$GITHUB_ENV"
+
+      - name: Test that it can be restored
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+          TARGET_URL: postgresql://postgres@spare:5432/postgres
+        run: bash server/backup/check.sh database-backup.gpg
+
+      - name: Keep it for 30 days
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.NAME }}
+          path: database-backup.gpg
+          retention-days: 30
+          if-no-files-found: error
+          overwrite: true # a second run on the same day
