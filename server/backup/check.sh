@@ -20,7 +20,8 @@ select format('select %L where exists (select 1 from %I.%I)', schemaname || '.' 
   from pg_tables where schemaname = 'public' or (schemaname = 'auth' and tablename in ('users', 'identities')) \gexec
 SQL
 }
-DATABASE_URL=$(tr -d '[:space:]' <<<"$DATABASE_URL")
+source "$here/url.sh"
+DATABASE_URL=$(clean_url "$DATABASE_URL")
 live=$(PGSSLMODE=${PGSSLMODE:-require} filled "$DATABASE_URL") || { echo "::error::Could not read the live database to compare."; exit 1; }
 restored=$(filled "$TARGET_URL")
 missing=$(LC_ALL=C comm -23 <(echo "$live") <(echo "$restored"))
