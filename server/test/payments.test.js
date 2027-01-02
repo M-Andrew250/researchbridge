@@ -54,6 +54,7 @@ test('the MoMo code is shown only to a confirmed student with a known amount', (
     ['pending', describe({ status: 'pending' })],
     ['cancelled', describe({ status: 'cancelled' })],
     ['paid', describe({ paid_at: '2027-01-01' })],
+    ['cancelledPaid', describe({ paid_at: '2027-01-01', status: 'cancelled' })],
     ['unavailable', describe({ course_slug: 'stata' })],
     ['unavailable', describe({ workshop: { fee: 'Ask us' } })],
     ['unavailable', describe({}, { momoCode: null, momoName: null, rwfPerUsd: null })],

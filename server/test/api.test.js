@@ -742,6 +742,48 @@ describe('team alerts', () => {
     }
   });
 
+  test('a training with applicants cannot be deleted, and only an admin can move or cancel one', async () => {
+    const admin = await createTestUser();
+    const call = (path, method, body) => fetch(`${API}/api/admin/workshops/${path}`, {
+      method, headers: { ...admin.authHeader, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+    const { data: workshop, error } = await serverSupabase.from('workshops').insert({
+      course_slug: 'nvivo', venue: 'Test', start_date: '2099-01-01', trainer_name: 'T', fee: '0', status: 'closed',
+    }).select('id').single();
+    assert.ifError(error);
+    const requestId = crypto.randomUUID();
+    const get = async () => (await serverSupabase.from('workshops').select('start_date, status').eq('id', workshop.id).single()).data;
+    try {
+      assert.equal((await call(`${workshop.id}/cancel`, 'POST', { reason: 'x', requestId })).status, 403);
+      await serverSupabase.from('profiles').update({ is_admin: true }).eq('id', admin.userId);
+
+      const { error: enrolError } = await serverSupabase.from('enrolments').insert({
+        user_id: admin.userId, workshop_id: workshop.id, course_slug: 'nvivo', first_name: 'Test', last_name: 'User',
+        email: admin.email, phone: '+250700000000', category: 'Individual', mode: 'In-Person', level: 'Intermediate',
+      });
+      assert.ifError(enrolError);
+      assert.equal((await call(workshop.id, 'DELETE')).status, 409);
+
+      for (const bad of [{}, { start_date: 'soon' }, { start_date: '2099-02-02', end_date: '2099-02-01' }]) {
+        assert.equal((await call(`${workshop.id}/move`, 'POST', { requestId, ...bad })).status, 400);
+      }
+      assert.equal((await call(`${workshop.id}/cancel`, 'POST', { reason: ' ', requestId })).status, 400);
+      for (const date of ['2020-01-01', '2099-01-01']) {
+        assert.equal((await call(`${workshop.id}/move`, 'POST', { requestId, start_date: date })).status, 409, date);
+      }
+      // Tests run without an email key, so nobody can be told.
+      assert.equal((await call(`${workshop.id}/move`, 'POST', { requestId, start_date: '2099-02-01' })).status, 502);
+      assert.equal((await get()).start_date, '2099-01-01', 'nothing changed');
+
+      await serverSupabase.from('enrolments').delete().eq('workshop_id', workshop.id);
+      assert.equal((await call(workshop.id, 'DELETE')).status, 204);
+    } finally {
+      await serverSupabase.from('enrolments').delete().eq('workshop_id', workshop.id);
+      await serverSupabase.from('workshops').delete().eq('id', workshop.id);
+      await deleteTestUser(admin.userId);
+    }
+  });
+
   test('feedback needs a valid link, and only an admin sees the answers', async () => {
     const user = await createTestUser();
     const post = (id, body) => fetch(`${API}/api/feedback/${id}`, {

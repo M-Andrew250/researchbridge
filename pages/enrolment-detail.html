@@ -545,6 +545,7 @@
     const payMessages = {
       pending: ['Nothing to pay yet', 'We are reviewing your application. Once your place is confirmed we will email you, and you can pay here.'],
       cancelled: ['This enrolment is cancelled', 'There is nothing to pay.'],
+      cancelledPaid: ['This enrolment is cancelled', 'We received your payment before it was cancelled. If you have not heard from us about a refund, please email info@researchbridgeconsulting.com.'],
       unavailable: ['We will contact you about payment', 'Our team will send you the amount and how to pay.'],
       submitted: ['Thank you! We are checking your payment', ''],
       paid: ['Payment received', 'Thank you! There is nothing more to pay.'],
@@ -576,6 +577,10 @@
         document.getElementById('paySubmit').textContent = payment.reference ? 'Save the new ID' : 'I have paid';
       }
 
+      if (payment.state.startsWith('cancelled')) {
+        document.getElementById('seatTitle').textContent = 'This enrolment is cancelled';
+        document.getElementById('seatText').textContent = '';
+      }
       receipt = payment.receipt;
       document.getElementById('receiptBtn').hidden = !receipt;
       if (payment.state === 'paid') {

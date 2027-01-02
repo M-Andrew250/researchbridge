@@ -80,7 +80,9 @@ export function describePayment(enrolment, settings, prices) {
     isGroup: enrolment.category !== 'Individual',
   };
   if (enrolment.paid_at) {
-    return { ...info, state: 'paid', paidAt: enrolment.paid_at, receipt: describeReceipt(enrolment) };
+    // Cancelled after paying: the team still has to sort out the refund.
+    const state = enrolment.status === 'cancelled' ? 'cancelledPaid' : 'paid';
+    return { ...info, state, paidAt: enrolment.paid_at, receipt: describeReceipt(enrolment) };
   }
   if (enrolment.status !== 'confirmed') return { ...info, state: enrolment.status };
 

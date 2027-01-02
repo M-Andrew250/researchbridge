@@ -17,6 +17,7 @@ import {
 import { getAllFeedback, setPublished } from '../lib/feedback.js';
 import { getOpenOnlineCourses } from '../lib/onlineCourses.js';
 import { countWaiting, emailWaitlist } from '../lib/waitlist.js';
+import { cancelTraining, moveTraining } from '../lib/trainingChanges.js';
 import { updateTrainingWaitlistLater } from '../lib/trainingWaitlist.js';
 import { MAX_QUIZ_ATTEMPTS } from '../lib/enrolmentProgress.js';
 
@@ -688,6 +689,23 @@ function toWorkshopRow({
 const WORKSHOP_STATUSES = ['upcoming', 'closed'];
 const WORKSHOP_REQUIRED_FIELDS = ['course_slug', 'venue', 'start_date', 'trainer_name', 'fee'];
 
+function validateTrainingDates(body) {
+  const { start_date: startDate, end_date: endDate, start_time: startTime, end_time: endTime } = body;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
+    return 'The start date is not valid.';
+  }
+  if (endDate != null && !(/^\d{4}-\d{2}-\d{2}$/.test(endDate) && endDate >= startDate)) {
+    return 'The end date must not be before the start date.';
+  }
+  if ([startTime, endTime].some((time) => time != null && !/^\d{2}:\d{2}(:\d{2})?$/.test(time))) {
+    return 'Times must look like 09:00.';
+  }
+  if (endTime != null && !(startTime != null && endTime > startTime)) {
+    return 'The end time must be after the start time.';
+  }
+  return null;
+}
+
 function validateWorkshopBody(body) {
   const missing = WORKSHOP_REQUIRED_FIELDS.filter(field => !String(body[field] ?? '').trim());
   if (missing.length > 0) {
@@ -700,16 +718,8 @@ function validateWorkshopBody(body) {
   if (body.seats != null && !(Number.isInteger(body.seats) && body.seats > 0 && body.seats <= 10_000)) {
     return 'Seats must be a whole number above 0, or left empty.';
   }
-  const { start_date: startDate, end_date: endDate, start_time: startTime, end_time: endTime } = body;
-  if (endDate != null && !(/^\d{4}-\d{2}-\d{2}$/.test(endDate) && endDate >= startDate)) {
-    return 'The end date must not be before the start date.';
-  }
-  if ([startTime, endTime].some((time) => time != null && !/^\d{2}:\d{2}(:\d{2})?$/.test(time))) {
-    return 'Times must look like 09:00.';
-  }
-  if (endTime != null && !(startTime != null && endTime > startTime)) {
-    return 'The end time must be after the start time.';
-  }
+  const datesError = validateTrainingDates(body);
+  if (datesError) return datesError;
   if (String(body.address ?? '').length > 200 || String(body.details ?? '').length > 3000) {
     return 'The address can be up to 200 characters, and the details up to 3,000.';
   }
@@ -799,10 +809,65 @@ adminRouter.get('/workshops/:id/waitlist', async (req, res) => {
   res.json(data);
 });
 
-// DELETE /api/admin/workshops/:id — remove a workshop session. Any
-// enrolments pointing at it keep their record (workshop_id just goes
-// null — see the ON DELETE SET NULL on enrolments.workshop_id).
+// Answers for the two routes below.
+function sendTrainingChange(res, result) {
+  if (result.refused) return res.status(409).json({ error: result.refused });
+  if (result.unsent) {
+    return res.status(502).json({ error: 'The emails could not be sent, so the dates and applications were not changed. Please try again in a minute.' });
+  }
+  return res.json(result);
+}
+
+// POST /api/admin/workshops/:id/move — body: { start_date, end_date,
+// start_time, end_time, message, requestId }. Gives a training a new date
+// and tells everyone who applied or is waiting.
+adminRouter.post('/workshops/:id/move', async (req, res) => {
+  const { requestId, start_date, end_date = null, start_time = null, end_time = null } = req.body;
+  const message = String(req.body.message ?? '').trim();
+  const dates = { start_date, end_date, start_time, end_time };
+  const validationError = validateTrainingDates(dates);
+  if (validationError || message.length > 2000 || ![req.params.id, requestId].every((id) => UUID.test(id))) {
+    return res.status(400).json({ error: validationError || 'Keep the message under 2,000 characters.' });
+  }
+  try {
+    sendTrainingChange(res, await moveTraining(req.params.id, { dates, message, requestId }));
+  } catch (err) {
+    sendServerError(res, err, 'admin.workshops.move');
+  }
+});
+
+// POST /api/admin/workshops/:id/cancel — body: { reason, requestId }.
+// Closes a training, tells everyone who applied or is waiting, and cancels
+// their applications. Refunds are made by hand.
+adminRouter.post('/workshops/:id/cancel', async (req, res) => {
+  const { requestId } = req.body;
+  const reason = String(req.body.reason ?? '').trim();
+  if (!reason || reason.length > 2000 || ![req.params.id, requestId].every((id) => UUID.test(id))) {
+    return res.status(400).json({ error: 'Write a short reason, up to 2,000 characters.' });
+  }
+  try {
+    sendTrainingChange(res, await cancelTraining(req.params.id, { reason, requestId }));
+  } catch (err) {
+    sendServerError(res, err, 'admin.workshops.cancel');
+  }
+});
+
+// DELETE /api/admin/workshops/:id — remove a training nobody has applied
+// for. Otherwise it would take the waitlist with it, and the record of who
+// was in it.
 adminRouter.delete('/workshops/:id', async (req, res) => {
+  const counts = await Promise.all(['enrolments', 'workshop_waitlist'].map((table) => supabase
+    .from(table).select('id', { count: 'exact', head: true }).eq('workshop_id', req.params.id)));
+  const countError = counts.find((result) => result.error)?.error;
+  if (countError) {
+    return sendServerError(res, countError, 'admin.workshops.deleteCheck');
+  }
+  if (counts.some(({ count }) => count > 0)) {
+    return res.status(409).json({
+      error: 'People have applied for this training, so it cannot be deleted. If it will not take place, use "Cancel training". Once closed, it no longer shows on the website.',
+    });
+  }
+
   const { error } = await supabase
     .from('workshops')
     .delete()

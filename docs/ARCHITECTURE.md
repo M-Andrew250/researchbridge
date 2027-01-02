@@ -317,6 +317,16 @@ the course, date and venue in the page's head; if the API is slow or
 fails, the page is sent with its general preview. Its `DEFAULT_*` texts
 must match the page (tested).
 
+**Postponing or cancelling a training** (Workshops tab,
+`POST /admin/workshops/:id/move` and `/cancel`). Everyone who applied or
+is waiting is emailed first and the change is saved after, so a failed
+send changes nothing (except that a training being cancelled is already
+closed) and can be retried without emailing anyone twice. Postponing also
+clears the reminder dates, so reminders start again. Cancelling cancels
+the applications; who to refund is listed under Attendees. Changing the
+date with Edit emails nobody, and the page warns about that. A training
+with applicants or a waitlist can't be deleted.
+
 **Feedback** (`training_feedback`). The day after a training ends,
 confirmed students get a personal link to `pages/feedback.html?id=`
 (their enrolment ID; no login). The Feedback tab lists the answers. A
@@ -362,6 +372,7 @@ online waitlist, which is kept in `contact_messages`.
 - **`paymentReminders.js`** — who hasn't paid for a training and is due a reminder.
 - **`trainingInfo.js`** — how a training's date, time and map link are written in emails, and its calendar entry. `rbcTraining` in `js/main.js` words them the same way on the site.
 - **`trainingWaitlist.js`** — waiting for a full training, and telling people when a seat opens. `updateTrainingWaitlist()` runs after anything that may change a training's seats.
+- **`trainingChanges.js`** — moving or cancelling a training and telling everyone.
 - **`remindOnce.js`** — marks a row before emailing, so repeated or overlapping runs email once.
 - **`coursePrices.js`** — reads, checks and saves course prices.
 - **`payments.js`** — MoMo settings, what an enrolment owes, its transaction ID, and its receipt.
@@ -385,7 +396,7 @@ with a dev server on 4000) and sends real HTTP requests to the
 Supabase project in `server/.env`. Each test creates throwaway
 users/enrolments/content and deletes them afterward.
 
-Covered (66 tests): MoMo payments, receipts, feedback after a training, training details, calendar entries and link previews, training waitlists, payment reminders, seat limits, training reminders, course prices, group emails, error alerts, in-person completion and certificates, past training dates, the weekly limit on progress reminders, emailing the waitlist, the weekly reminder, the online waitlist and account requirement, team alert and thesis status emails, thesis
+Covered (70 tests): postponing and cancelling a training, MoMo payments, receipts, feedback after a training, training details, calendar entries and link previews, training waitlists, payment reminders, seat limits, training reminders, course prices, group emails, error alerts, in-person completion and certificates, past training dates, the weekly limit on progress reminders, emailing the waitlist, the weekly reminder, the online waitlist and account requirement, team alert and thesis status emails, thesis
 request privacy, failed quizzes not counting towards completion, resetting quiz attempts, phone-duplicate check, profile update, enrolment
 validation, the one-online-course rule (including that catch-alls
 don't block it), cancelling, duplicate in-person blocking, guest

@@ -971,9 +971,41 @@
           </div>
         </form>
 
+        <form class="admin-form" id="changeForm">
+          <h3 id="changeTitle" tabindex="-1" style="outline:none;"></h3>
+          <p class="admin-form-hint" id="changeHint"></p>
+          <div class="admin-form-grid" id="changeDates">
+            <div class="admin-form-field">
+              <label for="changeStartDate">New Start Date</label>
+              <input type="date" id="changeStartDate" />
+            </div>
+            <div class="admin-form-field">
+              <label for="changeEndDate">New End Date (if more than one day)</label>
+              <input type="date" id="changeEndDate" />
+            </div>
+            <div class="admin-form-field">
+              <label for="changeStartTime">Start Time</label>
+              <input type="time" id="changeStartTime" />
+            </div>
+            <div class="admin-form-field">
+              <label for="changeEndTime">End Time</label>
+              <input type="time" id="changeEndTime" />
+            </div>
+          </div>
+          <div class="admin-form-field" style="margin-bottom:1.2rem;">
+            <label for="changeMessage" id="changeMessageLabel"></label>
+            <textarea id="changeMessage" rows="4" maxlength="2000"></textarea>
+          </div>
+          <div class="admin-form-actions">
+            <button type="submit" class="btn-primary" id="changeSubmit"></button>
+            <button type="button" class="btn-outline" id="changeClose" style="border-color:var(--accent); color:var(--accent);">Go Back</button>
+          </div>
+        </form>
+
         <div class="admin-form" id="attendeesPanel">
           <h3 id="attendeesTitle" tabindex="-1">Attendees</h3>
           <p class="admin-form-hint" id="attendeesSummary" role="status"></p>
+          <div id="attendeesRefunds" style="margin-bottom:1rem; overflow-wrap:anywhere;" hidden></div>
           <div class="attendees-actions">
             <button type="button" class="admin-outline-btn" id="attendeesPrintBtn">Print sign-in sheet</button>
             <label><input type="checkbox" id="attendeesPrintPrivate" /> Print phone and payment too (for the team only)</label>
@@ -2567,7 +2599,10 @@
                 <a class="admin-link-btn" href="training?id=${w.id}" target="_blank" rel="noopener">View page</a>
                 <a class="admin-link-btn" href="${escapeHtml(window.rbcTraining.whatsappUrl(w, courseNames[w.course_slug] || w.course_slug))}" target="_blank" rel="noopener">Share on WhatsApp</a>` : ''}
               <button type="button" class="admin-link-btn" data-edit-id="${w.id}">Edit</button>
-              <button type="button" class="admin-link-btn danger" data-delete-id="${w.id}">Delete</button>
+              ${(w.end_date || w.start_date) >= new Date().toLocaleDateString('en-CA') ? `
+                <button type="button" class="admin-link-btn" data-change="move" data-id="${w.id}">Postpone</button>
+                <button type="button" class="admin-link-btn danger" data-change="cancel" data-id="${w.id}">Cancel training</button>` : ''}
+              ${w.seats_taken || w.waiting ? '' : `<button type="button" class="admin-link-btn danger" data-delete-id="${w.id}">Delete</button>`}
             </div>
           </td>
         </tr>
@@ -2587,9 +2622,13 @@
         });
       });
 
+      workshopsTableBody.querySelectorAll('[data-change]').forEach(btn => {
+        btn.addEventListener('click', () => openChangeForm(btn.dataset.change, latestWorkshops.find(w => w.id === btn.dataset.id)));
+      });
+
       workshopsTableBody.querySelectorAll('[data-delete-id]').forEach(btn => {
         btn.addEventListener('click', async () => {
-          if (!confirm('Delete this workshop session? Any enrolments linked to it will keep their record.')) return;
+          if (!confirm('Delete this workshop session? This cannot be undone.')) return;
           btn.disabled = true;
 
           try {
@@ -2599,7 +2638,8 @@
             });
 
             if (!res.ok) {
-              alert('Could not delete this workshop. Please try again.');
+              const { error } = await res.json().catch(() => ({}));
+              alert(error || 'Could not delete this workshop. Please try again.');
               btn.disabled = false;
               return;
             }
@@ -2613,6 +2653,96 @@
       });
     }
 
+    // ── POSTPONE OR CANCEL A TRAINING ──
+    const changeForm = document.getElementById('changeForm');
+    const changeTitle = document.getElementById('changeTitle');
+    const changeMessage = document.getElementById('changeMessage');
+    const changeSubmit = document.getElementById('changeSubmit');
+    const changeInputs = {
+      start_date: document.getElementById('changeStartDate'),
+      end_date: document.getElementById('changeEndDate'),
+      start_time: document.getElementById('changeStartTime'),
+      end_time: document.getElementById('changeEndTime'),
+    };
+    let change = null; // { kind: 'move' | 'cancel', workshop, requestId }
+
+    function openChangeForm(kind, workshop) {
+      const isMove = kind === 'move';
+      change = { kind, workshop, requestId: crypto.randomUUID() };
+      const people = workshop.seats_taken + workshop.waiting;
+      changeTitle.textContent = `${isMove ? 'Postpone' : 'Cancel'}: ${courseNames[workshop.course_slug] || workshop.course_slug}, ${formatDate(workshop.start_date)}`;
+      document.getElementById('changeHint').textContent = (people
+        ? `${workshop.seats_taken} applied and ${workshop.waiting} on the waitlist will be emailed. Replies go to your team inbox, which also gets a copy.`
+        : 'Nobody has applied or is waiting, so no emails will be sent.')
+        + (isMove
+          ? ' Applications move to the new date, and reminders start again for it.'
+          : ' All applications are cancelled and the training leaves the website. You will then see who to refund.');
+      document.getElementById('changeDates').style.display = isMove ? '' : 'none';
+      Object.entries(changeInputs).forEach(([column, input]) => {
+        input.value = column.endsWith('time') ? (workshop[column] || '').slice(0, 5) : '';
+      });
+      changeInputs.start_date.required = isMove;
+      changeInputs.start_date.min = changeInputs.end_date.min = new Date().toLocaleDateString('en-CA');
+      document.getElementById('changeMessageLabel').textContent = isMove ? 'Message to everyone (optional)' : 'Reason (everyone will read this)';
+      changeMessage.placeholder = isMove ? 'e.g. Our trainer is unwell. We look forward to seeing you on the new date.' : 'e.g. We did not have enough participants this time.';
+      changeMessage.value = '';
+      changeMessage.required = !isMove;
+      changeSubmit.textContent = isMove ? 'Change the Date' : 'Cancel This Training';
+      workshopForm.classList.remove('visible');
+      changeForm.classList.add('visible');
+      changeTitle.focus();
+    }
+
+    // Keeps the length of the training, as a suggestion.
+    changeInputs.start_date.addEventListener('change', () => {
+      const { start_date: oldStart, end_date: oldEnd } = change.workshop;
+      if (!oldEnd || !changeInputs.start_date.value) return;
+      const end = Date.parse(changeInputs.start_date.value) + Date.parse(oldEnd) - Date.parse(oldStart);
+      changeInputs.end_date.value = new Date(end).toISOString().slice(0, 10);
+    });
+
+    // A changed form is a new message, not a retry of the last one.
+    changeForm.addEventListener('input', () => { change.requestId = crypto.randomUUID(); });
+    document.getElementById('changeClose').addEventListener('click', () => changeForm.classList.remove('visible'));
+
+    changeForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const { kind, workshop, requestId } = change;
+      const isMove = kind === 'move';
+      const people = workshop.seats_taken + workshop.waiting;
+      const emails = people ? ` and email ${people} ${people === 1 ? 'person' : 'people'}` : '';
+      if (!confirm(isMove
+        ? `Move this training to ${formatDate(changeInputs.start_date.value)}${emails}?`
+        : `Cancel this training${emails}? This cannot be undone.`)) return;
+
+      const message = changeMessage.value.trim();
+      const body = isMove
+        ? { requestId, message, ...Object.fromEntries(Object.entries(changeInputs).map(([column, input]) => [column, input.value || null])) }
+        : { requestId, reason: message };
+      changeSubmit.disabled = true;
+      try {
+        const res = await fetch(`${window.rbcApiBaseUrl}/api/admin/workshops/${workshop.id}/${kind}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...authHeader },
+          body: JSON.stringify(body),
+        });
+        const result = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          alert(result.error || 'Could not finish this. Please press the button again: nobody is emailed twice.');
+        } else {
+          changeForm.classList.remove('visible');
+          alert(`${isMove ? 'The training has its new date.' : 'The training is cancelled.'} ${result.emailed} emailed.`
+            + (result.failed.length ? ` These addresses did not work, so please contact them yourself: ${result.failed.join(', ')}` : ''));
+          await loadWorkshops();
+          if (!isMove) openAttendees({ ...workshop, status: 'closed' });
+          loadEnrolments();
+        }
+      } catch (err) {
+        alert('Could not reach the server. Please check your connection and press the button again: nobody is emailed twice.');
+      }
+      changeSubmit.disabled = false;
+    });
+
     // ── ATTENDEES OF ONE TRAINING ──
     const attendeesPanel = document.getElementById('attendeesPanel');
     const attendeesTitle = document.getElementById('attendeesTitle');
@@ -2625,6 +2755,7 @@
     const attendeesCompleteBtn = document.getElementById('attendeesCompleteBtn');
     const attendeesWaiting = document.getElementById('attendeesWaiting');
     const attendeesCompleteNote = document.getElementById('attendeesCompleteNote');
+    const attendeesRefunds = document.getElementById('attendeesRefunds');
     let attendeesWorkshop = null;
     let attendees = []; // confirmed students only
     let markingCompleted = false;
@@ -2639,6 +2770,7 @@
       attendeesSummary.textContent = 'Loading…';
       attendeesCompleteNote.textContent = '';
       attendeesWaiting.textContent = '';
+      attendeesRefunds.hidden = true;
       renderAttendees();
       attendeesPanel.classList.add('visible');
       attendeesTitle.focus();
@@ -2662,6 +2794,13 @@
       const pending = list.filter(e => e.status === 'pending').length;
       attendeesSummary.textContent = `${attendees.length} confirmed: ${count('paid')} paid, ${count('check')} to check, ${count('unpaid')} not paid.`
         + (pending ? ` ${pending} more still pending; confirm them in the Enrolments tab to list them here.` : '');
+      const refunds = list.filter(e => e.status === 'cancelled' && (e.paid_at || e.payment_reference));
+      attendeesRefunds.hidden = refunds.length === 0;
+      attendeesRefunds.innerHTML = `<strong>Cancelled after paying (${refunds.length})</strong>
+        <ul style="margin:0.4rem 0 0.4rem 1.2rem;">${refunds.map(e => `<li>${escapeHtml(fullName(e))}, ${escapeHtml(e.phone)}, ${escapeHtml(e.email)}: ${
+          e.paid_at ? (e.paid_amount_rwf ? `RWF ${e.paid_amount_rwf.toLocaleString('en-US')}` : 'paid') : 'says they paid, please check'
+        }${e.payment_reference ? ` (ID ${escapeHtml(e.payment_reference)})` : ''}</li>`).join('')}</ul>
+        <span class="admin-sub">Once you have refunded someone, click Undo next to their payment in the Enrolments tab. That takes them off this list.</span>`;
       if (!waitlist) attendeesWaiting.textContent = 'Could not load the waitlist.';
       else if (waitlist.length) {
         attendeesWaiting.textContent = `Waiting for a seat (${waitlist.length}): `
@@ -2852,6 +2991,10 @@
       };
 
       const editingId = workshopFormId.value;
+      const current = latestWorkshops.find(w => w.id === editingId);
+      const people = current ? current.seats_taken + current.waiting : 0;
+      if (people && (body.start_date !== current.start_date || (body.status === 'closed' && current.status === 'upcoming'))
+        && !confirm(`${people} ${people === 1 ? 'person has' : 'people have'} applied or ${people === 1 ? 'is' : 'are'} waiting, and saving here does not email them. To tell them, press Cancel and use "Postpone" or "Cancel training" instead. Save anyway?`)) return;
       const url = editingId
         ? `${window.rbcApiBaseUrl}/api/admin/workshops/${editingId}`
         : `${window.rbcApiBaseUrl}/api/admin/workshops`;

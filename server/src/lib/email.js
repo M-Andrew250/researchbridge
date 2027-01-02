@@ -715,25 +715,46 @@ export async function sendPaymentReminderEmail({
   });
 }
 
-// One message to several students, written by an admin. Everyone gets
-// their own email, and the team gets a copy listing who it went to.
-// It goes to Resend as a single request: repeating it with the same
-// idempotencyKey within 24 hours sends nothing new, so a retry after a
-// lost connection is safe. Replies go to the team. Returns the addresses
-// that were refused, or null if nothing was sent.
-export async function sendGroupEmail({ people, subject, message, idempotencyKey }) {
-  const line = String(subject).replace(/\s+/g, ' ').trim();
+const MAX_BATCH = 100; // Resend's limit per request
+
+// Sends several emails ({ to, subject, html }) with replies going to the
+// team. Repeating it with the same emails and idempotencyKey within 24
+// hours sends nothing new, so a retry after a failure is safe. Returns the
+// addresses that were refused, or null if it failed (`label` is logged).
+async function sendBatch(emails, { label, idempotencyKey }) {
+  const failed = [];
+  if (emails.length === 0) return failed;
   if (!resend) {
-    console.warn(`[email] RESEND_API_KEY not set — skipped "${line}" to ${people.length} people`);
+    console.warn(`[email] RESEND_API_KEY not set — skipped ${label}`);
     return null;
   }
+  for (let start = 0; start < emails.length; start += MAX_BATCH) {
+    const part = emails.slice(start, start + MAX_BATCH);
+    try {
+      // "permissive": one bad address doesn't hold back the others.
+      const { data, error } = await resend.batch.send(
+        part.map((email) => ({ from: FROM, replyTo: ADMIN_EMAIL || undefined, ...email })),
+        { idempotencyKey: start ? `${idempotencyKey}/${start}` : idempotencyKey, batchValidation: 'permissive' },
+      );
+      if (error) throw new Error(error.message);
+      failed.push(...(data.errors || []).map(({ index }) => part[index].to));
+    } catch (err) {
+      console.error(`[email] Failed to send ${label}:`, err.message);
+      return null;
+    }
+  }
+  return failed.filter((address) => address !== ADMIN_EMAIL);
+}
 
+// One message to several students, written by an admin. Everyone gets
+// their own email, and the team gets a copy listing who it went to.
+// Returns the addresses that were refused, or null if nothing was sent.
+export async function sendGroupEmail({ people, subject, message, idempotencyKey }) {
+  const line = String(subject).replace(/\s+/g, ' ').trim();
   const text = `<p style="white-space:pre-wrap;">${esc(message)}</p>`;
   const emails = people.map((person) => ({
-    from: FROM,
     to: person.email,
     subject: line,
-    replyTo: ADMIN_EMAIL || undefined,
     html: wrap(`
       <p>Hi ${esc(person.firstName)},</p>
       ${text}
@@ -742,7 +763,6 @@ export async function sendGroupEmail({ people, subject, message, idempotencyKey 
   }));
   if (ADMIN_EMAIL) {
     emails.push({
-      from: FROM,
       to: ADMIN_EMAIL,
       subject: `Copy: ${line}`,
       html: wrap(`
@@ -753,18 +773,107 @@ export async function sendGroupEmail({ people, subject, message, idempotencyKey 
     });
   }
 
-  try {
-    // "permissive": one bad address doesn't hold back the others.
-    const { data, error } = await resend.batch.send(emails, { idempotencyKey, batchValidation: 'permissive' });
-    if (error) {
-      console.error(`[email] Failed to send "${line}" to ${people.length} people:`, error);
-      return null;
-    }
-    return (data.errors || []).filter(({ index }) => index < people.length).map(({ index }) => people[index].email);
-  } catch (err) {
-    console.error(`[email] Failed to send "${line}" to ${people.length} people:`, err.message);
-    return null;
+  return sendBatch(emails, { label: `"${line}" to ${people.length} people`, idempotencyKey });
+}
+
+// ── A TRAINING IS MOVED OR CANCELLED (see trainingChanges.js) ──
+// `people` are enrolments and waitlist entries (isWaiting). Both return
+// what sendBatch does.
+
+const francs = (amount) => `RWF ${amount.toLocaleString('en-US')}`;
+
+export async function sendTrainingMovedEmails({
+  people, courseName, message, oldWorkshop, workshop, idempotencyKey,
+}) {
+  const subject = `New date for the ${courseName} training`;
+  const details = `
+      <table style="width:100%; border-collapse:collapse; margin:16px 0;">${detailRows([
+        ['Course', courseName],
+        ['Old date', trainingDates(oldWorkshop)],
+        ['New date', trainingDates(workshop)],
+        ...trainingRows(workshop).slice(1),
+      ])}
+      </table>
+      ${textBlock('A message from our team', message)}`;
+  const emails = people.map((person) => ({
+    to: person.email,
+    subject,
+    html: wrap(`
+      <h2 style="color:#0A1F44;">The date has changed</h2>
+      <p>Hi ${esc(person.first_name)}, the training you ${person.isWaiting ? 'are waiting' : 'applied'} for will take place on a new date. We are sorry for the change.</p>
+      ${details}
+      ${person.isWaiting
+        ? '<p style="margin-top:20px;">You are still on the waitlist, and we will email you if a seat opens.</p>'
+        : `<p style="margin-top:20px;">You don't need to apply again: your application moves to the new date. <strong>If you can't come on the new date, please reply to this email</strong> as soon as you can.</p>
+      <p>If you saved the old date in your calendar, please remove it and add the new one:</p>
+      ${trainingLinks(workshop)}`}
+    `),
+  }));
+  if (ADMIN_EMAIL && people.length) {
+    emails.push({
+      to: ADMIN_EMAIL,
+      subject: `Copy: ${subject}`,
+      html: wrap(`
+        <p>This was sent from the admin panel to:</p>
+        <p>${people.map((person) => esc(person.email)).join('<br/>')}</p>
+        ${details}
+      `),
+    });
   }
+  return sendBatch(emails, { label: `"${subject}" to ${people.length} people`, idempotencyKey });
+}
+
+export async function sendTrainingCancelledEmails({ people, courseName, reason, workshop, idempotencyKey }) {
+  const subject = `Cancelled: ${courseName} training`;
+  const aboutPayment = (person) => {
+    if (person.isWaiting) return '';
+    if (person.paid_at) {
+      return `<p>We received your payment${person.paid_amount_rwf ? ` of <strong>${francs(person.paid_amount_rwf)}</strong>` : ''}. Our team will contact you about your refund.</p>`;
+    }
+    if (person.payment_reference) return '<p>You told us that you had paid. We will check this and contact you about your refund.</p>';
+    return '<p>Your application is cancelled too, so <strong>please do not pay</strong> for this training.</p>';
+  };
+  const details = `
+      <table style="width:100%; border-collapse:collapse; margin:16px 0;">${detailRows([
+        ['Course', courseName],
+        ['Date', trainingDates(workshop)],
+        ['Venue', workshop.venue],
+      ])}
+      </table>
+      ${textBlock('Why', reason)}`;
+  const emails = people.map((person) => ({
+    to: person.email,
+    subject,
+    html: wrap(`
+      <h2 style="color:#0A1F44;">This training is cancelled</h2>
+      <p>Hi ${esc(person.first_name)}, we are sorry: the training you ${person.isWaiting ? 'are waiting' : 'applied'} for will not take place.</p>
+      ${details}
+      <div style="margin-top:20px;">${aboutPayment(person)}</div>
+      <p>Would another date suit you? Have a look, or reply to this email with any questions.</p>
+      <p style="margin-top:24px;">
+        <a href="${SITE_URL}/pages/enrol?course=${encodeURIComponent(workshop.course_slug)}&mode=In-Person" style="background:#3B9EE8; color:#ffffff; padding:12px 24px; border-radius:8px; text-decoration:none; font-weight:600; display:inline-block;">
+          See Other Dates
+        </a>
+      </p>
+    `),
+  }));
+  if (ADMIN_EMAIL && people.length) {
+    const refunds = people.filter((person) => person.paid_at || person.payment_reference);
+    emails.push({
+      to: ADMIN_EMAIL,
+      subject: `Copy: ${subject}`,
+      html: wrap(`
+        <p>This was sent from the admin panel to:</p>
+        <p>${people.map((person) => esc(person.email)).join('<br/>')}</p>
+        ${details}
+        <h3 style="color:#0A1F44; margin-top:24px;">${refunds.length ? 'People to refund' : 'Nobody had paid'}</h3>
+        ${refunds.map((person) => `<p>${esc(`${person.first_name} ${person.last_name}`)}, ${esc(person.phone)}: ${
+          person.paid_at ? (person.paid_amount_rwf ? francs(person.paid_amount_rwf) : 'paid') : 'says they paid, please check'
+        }${person.payment_reference ? ` (ID ${esc(person.payment_reference)})` : ''}</p>`).join('')}
+      `),
+    });
+  }
+  return sendBatch(emails, { label: `"${subject}" to ${people.length} people`, idempotencyKey });
 }
 
 // Tells the team that something broke on the server (see errorAlerts.js,
