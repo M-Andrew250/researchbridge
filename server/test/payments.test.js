@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import 'dotenv/config';
 import { supabase } from '../src/config/supabaseClient.js';
 import {
-  describePayment, feeInFrancs, getRepeatedReferences, saveReference, toReference, toSettingsRow,
+  describePayment, describeReceipt, feeInFrancs, getRepeatedReferences, saveReference, toReference, toSettingsRow,
 } from '../src/lib/payments.js';
 
 const settings = { momoCode: '123456', momoName: 'Test Ltd', rwfPerUsd: 1450 };
@@ -61,6 +61,25 @@ test('the MoMo code is shown only to a confirmed student with a known amount', (
     assert.equal(info.state, state);
     assert.ok(!('momoCode' in info), state);
   }
+});
+
+test('a receipt says who paid, how much was received and for what', () => {
+  const paid = {
+    ...enrolment, first_name: 'Ann', last_name: 'Lee', organisation: 'Org', paid_at: '2027-01-02T23:30:00Z',
+    paid_amount_rwf: 150750, receipt_number: 1001, payment_reference: 'A1B2C3', payment_amount_rwf: 50250,
+    workshop: { start_date: '2027-02-06', end_date: null, venue: 'Hall' },
+  };
+  const receipt = describe(paid).receipt;
+  assert.equal(receipt.number, 'RBC-1001');
+  assert.deepEqual(Object.fromEntries(receipt.lines), {
+    'Receipt number': 'RBC-1001', Date: '3 January 2027', 'Received from': 'Ann Lee, Org',
+    For: 'Excel for Professionals (in-person training)', 'Training date': 'Saturday, 6 February 2027', Venue: 'Hall',
+    'Transaction ID': 'A1B2C3', 'Amount received': 'RWF 150,750',
+  });
+  const short = describeReceipt({ ...paid, mode: 'Online', workshop: null, payment_reference: null, organisation: null });
+  assert.deepEqual(short.lines.map(([label]) => label), ['Receipt number', 'Date', 'Received from', 'For', 'Amount received']);
+  assert.equal(describeReceipt({ ...paid, paid_at: null }), null);
+  assert.equal(describeReceipt({ ...paid, paid_amount_rwf: null }), null);
 });
 
 test('transaction IDs are tidied and checked', () => {

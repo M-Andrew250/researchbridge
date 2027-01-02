@@ -1,5 +1,7 @@
 import { supabase } from '../config/supabaseClient.js';
+import { courseNames } from './courseNames.js';
 import { getCoursePrices } from './coursePrices.js';
+import { trainingDates } from './trainingInfo.js';
 
 const MIN_RATE = 100;
 const MAX_RATE = 10_000;
@@ -45,6 +47,30 @@ export function feeInFrancs(fee, rwfPerUsd) {
   return (isFrancs ? amount : amount * rwfPerUsd) || null;
 }
 
+// The receipt for a paid enrolment (which includes its workshop) as
+// labelled lines, used in the email and the PDF. Null for one marked as
+// paid before amounts were recorded.
+export function describeReceipt(enrolment) {
+  const { workshop, mode } = enrolment;
+  if (!enrolment.paid_at || !enrolment.paid_amount_rwf || !enrolment.receipt_number) return null;
+  const number = `RBC-${enrolment.receipt_number}`;
+  return {
+    number,
+    lines: [
+      ['Receipt number', number],
+      ['Date', new Date(enrolment.paid_at).toLocaleDateString('en-GB', {
+        day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Kigali',
+      })],
+      ['Received from', [`${enrolment.first_name} ${enrolment.last_name}`, enrolment.organisation].filter(Boolean).join(', ')],
+      ['For', `${courseNames[enrolment.course_slug] || enrolment.course_slug} (${mode === 'Online' ? 'online course' : 'in-person training'})`],
+      ['Training date', workshop && trainingDates(workshop)],
+      ['Venue', workshop?.venue],
+      ['Transaction ID', enrolment.payment_reference],
+      ['Amount received', `RWF ${enrolment.paid_amount_rwf.toLocaleString('en-US')}`],
+    ].filter(([, value]) => value),
+  };
+}
+
 // What a student sees on their Payment tab. `enrolment` includes its
 // workshop. The MoMo code is only given once their place is confirmed.
 export function describePayment(enrolment, settings, prices) {
@@ -53,7 +79,9 @@ export function describePayment(enrolment, settings, prices) {
     amountRwf: enrolment.payment_amount_rwf,
     isGroup: enrolment.category !== 'Individual',
   };
-  if (enrolment.paid_at) return { ...info, state: 'paid', paidAt: enrolment.paid_at };
+  if (enrolment.paid_at) {
+    return { ...info, state: 'paid', paidAt: enrolment.paid_at, receipt: describeReceipt(enrolment) };
+  }
   if (enrolment.status !== 'confirmed') return { ...info, state: enrolment.status };
 
   const { momoCode, momoName, rwfPerUsd } = settings;

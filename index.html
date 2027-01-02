@@ -457,6 +457,16 @@
       </div>
     </section>
 
+    <!-- WHAT STUDENTS SAY: real comments chosen in the admin panel, filled
+         in by the script below. Hidden while there are none. -->
+    <section class="home-section home-section-alt" id="homeFeedback" aria-labelledby="homeFeedbackTitle" hidden>
+      <div class="home-inner">
+        <p class="home-kicker">From our trainings</p>
+        <h2 class="home-title" id="homeFeedbackTitle">What our students say</h2>
+        <div class="home-quotes" id="homeQuotes"></div>
+      </div>
+    </section>
+
     <!-- CLOSING BOX -->
     <section class="home-cta-wrap" aria-labelledby="homeCtaTitle">
       <div class="home-cta">
@@ -750,6 +760,25 @@
 
           showTrainingPopup(workshop, course.name, dateLabel, applyUrl);
         }
+
+        fetch(`${window.rbcApiBaseUrl}/api/feedback/published`)
+          .then((res) => (res.ok ? res.json() : []))
+          .then((comments) => {
+            comments.forEach(({ rating, quote, firstName, courseName }) => {
+              const figure = document.createElement('figure');
+              figure.className = 'home-quote';
+              figure.innerHTML = '<p class="home-quote-stars" role="img"></p><blockquote></blockquote><figcaption><strong></strong><span></span></figcaption>';
+              const stars = figure.querySelector('.home-quote-stars');
+              stars.textContent = '★'.repeat(rating) + '☆'.repeat(5 - rating);
+              stars.setAttribute('aria-label', `${rating} out of 5`);
+              figure.querySelector('blockquote').textContent = quote;
+              figure.querySelector('strong').textContent = firstName;
+              figure.querySelector('span').textContent = courseName;
+              document.getElementById('homeQuotes').append(figure);
+            });
+            document.getElementById('homeFeedback').hidden = comments.length === 0;
+          })
+          .catch(() => {}); // the section simply stays hidden
 
         // The waitlist wording is replaced once any course is open online.
         if ((await window.rbcOpenOnlineCourses())?.length) {

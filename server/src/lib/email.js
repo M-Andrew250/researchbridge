@@ -420,15 +420,22 @@ export async function sendPaymentToCheckAdminNotification({
   });
 }
 
-export async function sendPaymentReceivedEmail({ to, firstName, courseName, reference }) {
+// `receipt` comes from describeReceipt (see payments.js).
+export async function sendPaymentReceivedEmail({ to, firstName, courseName, receipt, enrolmentId }) {
   await sendEmail({
     to,
-    subject: `Payment received — ${courseName}`,
+    subject: `Your receipt ${receipt.number} — ${courseName}`,
     html: wrap(`
       <h2 style="color:#0A1F44;">Thank you, ${esc(firstName)}!</h2>
       <p>We have received your payment for <strong>${esc(courseName)}</strong>, and your place is secured.</p>
-      <table style="width:100%; border-collapse:collapse; margin:16px 0;">${detailRows([['Transaction ID', reference]])}
+      <table style="width:100%; border-collapse:collapse; margin:16px 0;">${detailRows(receipt.lines)}
       </table>
+      <p style="margin-top:24px;">
+        <a href="${SITE_URL}/pages/enrolment-detail?id=${enrolmentId}#payment" style="background:#3B9EE8; color:#ffffff; padding:12px 24px; border-radius:8px; text-decoration:none; font-weight:600; display:inline-block;">
+          Download as PDF
+        </a>
+      </p>
+      <p style="color:#5A6A85; font-size:14px;">Log in as <strong>${esc(to)}</strong> to download it.</p>
       <p>Any questions? Just email
       <a href="mailto:info@researchbridgeconsulting.com" style="color:#1E5EBC;">info@researchbridgeconsulting.com</a>.</p>
     `),
@@ -596,6 +603,53 @@ export async function sendTrainingReminderEmail({ to, firstName, courseName, wor
       <p>Any questions, or can't make it? Please email
       <a href="mailto:info@researchbridgeconsulting.com" style="color:#1E5EBC;">info@researchbridgeconsulting.com</a>
       as soon as you can.</p>
+    `),
+  });
+}
+
+// Sent the day after a training ends (see feedback.js). The link needs no
+// login.
+export async function sendFeedbackRequestEmail({ to, firstName, courseName, enrolmentId }) {
+  return sendEmail({
+    to,
+    subject: `How was your ${courseName} training?`,
+    html: wrap(`
+      <h2 style="color:#0A1F44;">Thank you for learning with us, ${esc(firstName)}!</h2>
+      <p>Your <strong>${esc(courseName)}</strong> training is over. How was it? Your answers take about a minute and help us improve the next one.</p>
+      <p style="margin-top:24px;">
+        <a href="${SITE_URL}/pages/feedback?id=${enrolmentId}" style="background:#3B9EE8; color:#ffffff; padding:12px 24px; border-radius:8px; text-decoration:none; font-weight:600; display:inline-block;">
+          Give Feedback
+        </a>
+      </p>
+      <p style="margin-top:24px; color:#5A6A85; font-size:14px;">This link is personal, so please don't forward it. If you couldn't come, you can ignore this email.</p>
+    `),
+  });
+}
+
+// Team alert for new feedback.
+export async function sendNewFeedbackAdminNotification({
+  firstName, lastName, courseName, dates, rating, liked, improve, may_publish: mayPublish,
+}) {
+  if (!ADMIN_EMAIL) {
+    console.warn('[email] ADMIN_EMAIL not set — skipped feedback admin notification.');
+    return;
+  }
+  await sendEmail({
+    to: ADMIN_EMAIL,
+    subject: `Training feedback: ${rating} out of 5 — ${courseName}`,
+    html: wrap(`
+      <h2 style="color:#0A1F44;">New training feedback</h2>
+      <table style="width:100%; border-collapse:collapse; margin:16px 0;">${detailRows([
+        ['Rating', `${rating} out of 5`],
+        ['From', `${firstName} ${lastName}`],
+        ['Course', courseName],
+        ['Date', dates],
+        ['May be shown on the website', mayPublish ? 'Yes' : 'No'],
+      ])}
+      </table>
+      ${textBlock('What they liked', liked)}
+      ${textBlock('What could be better', improve)}
+      ${adminPanelButton}
     `),
   });
 }

@@ -11,7 +11,10 @@ import {
 import { courseNames, NON_COURSE_SLUGS } from '../lib/courseNames.js';
 import { countSeats, isFullError, selectWithSeats } from '../lib/workshops.js';
 import { saveCoursePrices, toPriceRows } from '../lib/coursePrices.js';
-import { getPaymentSettings, getRepeatedReferences, savePaymentSettings, toSettingsRow } from '../lib/payments.js';
+import {
+  describeReceipt, getPaymentSettings, getRepeatedReferences, savePaymentSettings, toSettingsRow,
+} from '../lib/payments.js';
+import { getAllFeedback, setPublished } from '../lib/feedback.js';
 import { getOpenOnlineCourses } from '../lib/onlineCourses.js';
 import { countWaiting, emailWaitlist } from '../lib/waitlist.js';
 import { updateTrainingWaitlistLater } from '../lib/trainingWaitlist.js';
@@ -271,26 +274,31 @@ adminRouter.patch('/enrolments/:id/completed', async (req, res) => {
   res.json({ completedAt: enrolment.completed_at });
 });
 
-// PATCH /api/admin/enrolments/:id/paid — body: { paid: boolean }. Says
-// the money has arrived (by MoMo or any other way) and emails the
-// student; paid: false takes it back, without an email.
+const MAX_PAYMENT_RWF = 100_000_000;
+
+// PATCH /api/admin/enrolments/:id/paid — body: { paid: boolean,
+// amountRwf }. Says the money has arrived (by MoMo or any other way) and
+// how much, and emails the student a receipt; paid: false takes it back,
+// without an email.
 adminRouter.patch('/enrolments/:id/paid', async (req, res) => {
-  const { paid } = req.body;
+  const { paid, amountRwf } = req.body;
   if (typeof paid !== 'boolean') {
     return res.status(400).json({ error: 'paid must be true or false.' });
+  }
+  if (paid && (!Number.isInteger(amountRwf) || amountRwf < 1 || amountRwf > MAX_PAYMENT_RWF)) {
+    return res.status(400).json({ error: 'Enter the amount received, as a whole number of francs.' });
   }
 
   let query = supabase
     .from('enrolments')
-    .update({ paid_at: paid ? new Date().toISOString() : null })
+    .update({ paid_at: paid ? new Date().toISOString() : null, paid_amount_rwf: paid ? amountRwf : null })
     .eq('id', req.params.id);
   // Skips one that's already paid, so the student is emailed once.
   query = paid
     ? query.eq('status', 'confirmed').is('paid_at', null)
     : query.not('paid_at', 'is', null);
 
-  const { data, error } = await query
-    .select('id, email, first_name, course_slug, payment_reference, paid_at');
+  const { data, error } = await query.select('*, workshop:workshops(*)');
   if (error) {
     return sendServerError(res, error, 'admin.enrolments.paid');
   }
@@ -304,10 +312,37 @@ adminRouter.patch('/enrolments/:id/paid', async (req, res) => {
       to: enrolment.email,
       firstName: enrolment.first_name,
       courseName: courseNames[enrolment.course_slug] || enrolment.course_slug,
-      reference: enrolment.payment_reference,
+      enrolmentId: enrolment.id,
+      receipt: describeReceipt(enrolment),
     }).catch((err) => console.error('[email] payment received failed:', err.message));
   }
   res.json({ paidAt: enrolment.paid_at });
+});
+
+// GET /api/admin/feedback — what students said about their training.
+adminRouter.get('/feedback', async (req, res) => {
+  try {
+    res.json(await getAllFeedback());
+  } catch (err) {
+    sendServerError(res, err, 'admin.feedback.list');
+  }
+});
+
+// PATCH /api/admin/feedback/:id/published — body: { published: boolean }.
+// Shows a comment on the homepage or takes it down.
+adminRouter.patch('/feedback/:id/published', async (req, res) => {
+  const { published } = req.body;
+  if (typeof published !== 'boolean' || !UUID.test(req.params.id)) {
+    return res.status(400).json({ error: 'Invalid request.' });
+  }
+  try {
+    if (!(await setPublished(req.params.id, published))) {
+      return res.status(409).json({ error: 'This comment can only be shown if its writer allowed it.' });
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    sendServerError(res, err, 'admin.feedback.publish');
+  }
 });
 
 // GET /api/admin/payment-settings — where students pay by MoMo, and the

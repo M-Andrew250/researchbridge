@@ -437,3 +437,39 @@
 
 .training-popup-close:hover,
 .training-popup-later:hover { color: var(--heading); }
+
+/* ── WHAT STUDENTS SAY ── */
+.home-section[hidden] { display: none; }
+
+.home-quotes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 1.3rem;
+  margin-top: 2rem;
+}
+
+.home-quote {
+  display: flex;
+  flex-direction: column;
+  max-width: 640px;
+  margin: 0;
+  padding: 1.6rem;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+}
+
+.home-quote-stars { color: #B4690E; letter-spacing: 0.1em; }
+[data-theme="dark"] .home-quote-stars { color: #F0B65A; }
+
+.home-quote blockquote {
+  flex: 1;
+  margin: 0.7rem 0 1.2rem;
+  color: var(--text);
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.home-quote strong { display: block; color: var(--heading); }
+.home-quote figcaption span { color: var(--muted); font-size: 0.88rem; }

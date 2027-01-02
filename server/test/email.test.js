@@ -20,7 +20,7 @@ globalThis.fetch = async (_url, options) => {
 const {
   sendAttemptsResetEmail, sendCourseCompletedEmail, sendCourseOpenEmail, sendGroupEmail, sendNewContactAdminNotification,
   sendNewThesisRequestAdminNotification, sendPaymentReceivedEmail, sendPaymentToCheckAdminNotification,
-  sendPendingEnrolmentsReminder, sendThesisStatusEmail,
+  sendNewFeedbackAdminNotification, sendPendingEnrolmentsReminder, sendThesisStatusEmail,
 } = await import('../src/lib/email.js');
 const { reportError } = await import('../src/lib/errorAlerts.js');
 
@@ -109,10 +109,24 @@ test('payment emails: the team gets the ID to check, the student a receipt', asy
   assert.ok(sent.html.includes('RWF 50,750'));
   assert.ok(!sent.html.includes('<b>Ann</b>'));
 
-  await sendPaymentReceivedEmail({ to: 'ann@example.org', firstName: 'Ann', courseName: 'Excel for Professionals', reference: null });
+  await sendPaymentReceivedEmail({ to: 'ann@example.org', firstName: 'Ann', courseName: 'Excel for Professionals', enrolmentId: 'abc',
+    receipt: { number: 'RBC-1001', lines: [['Received from', '<b>Ann</b> Lee'], ['Amount received', 'RWF 50,750']] } });
   assert.equal(sent.to, 'ann@example.org');
-  assert.equal(sent.subject, 'Payment received — Excel for Professionals');
-  assert.ok(!sent.html.includes('Transaction ID'), 'left out when paid another way');
+  assert.equal(sent.subject, 'Your receipt RBC-1001 — Excel for Professionals');
+  assert.ok(sent.html.includes('RWF 50,750'));
+  assert.ok(sent.html.includes('/pages/enrolment-detail?id=abc#payment'));
+  assert.ok(!sent.html.includes('<b>Ann</b>'));
+});
+
+test('new feedback goes to the team, with the answers escaped', async () => {
+  await sendNewFeedbackAdminNotification({
+    firstName: 'Ann', lastName: 'Lee', courseName: 'Excel for Professionals', dates: '6 February 2027',
+    rating: 2, liked: null, improve: '<img src=x>', may_publish: false,
+  });
+  assert.equal(sent.to, 'team@example.org');
+  assert.equal(sent.subject, 'Training feedback: 2 out of 5 — Excel for Professionals');
+  assert.ok(sent.html.includes('&lt;img src=x&gt;'));
+  assert.ok(!sent.html.includes('What they liked'), 'empty answers are left out');
 });
 
 test('a group email goes to each student separately, with a copy to the team', async () => {

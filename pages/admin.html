@@ -762,6 +762,7 @@
         <button type="button" class="admin-tab active" id="tabEnrolments">Enrolments</button>
         <button type="button" class="admin-tab" id="tabMessages">Messages</button>
         <button type="button" class="admin-tab" id="tabWorkshops">Workshops</button>
+        <button type="button" class="admin-tab" id="tabFeedback">Feedback</button>
         <button type="button" class="admin-tab" id="tabContent">Course Content</button>
         <button type="button" class="admin-tab" id="tabPrices">Course Prices</button>
         <button type="button" class="admin-tab" id="tabThesis">Thesis Requests</button>
@@ -833,6 +834,29 @@
           <p id="emptyState" style="display:none; text-align:center; color:var(--muted); padding:2rem;">
             No enrolments match these filters.
           </p>
+        </div>
+      </div>
+
+      <div id="feedbackSection" style="display:none;">
+        <div class="admin-filters">
+          <span class="admin-result-count" id="feedbackSummary"></span>
+        </div>
+        <p class="admin-form-hint">Students are asked for feedback by email the day after their training ends. Only comments whose writer said yes can be shown on the homepage, with their first name and the course.</p>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th class="th-title">Name</th>
+                <th>Training</th>
+                <th>Rating</th>
+                <th>What they liked</th>
+                <th>To improve</th>
+                <th>Sent</th>
+                <th>Homepage</th>
+              </tr>
+            </thead>
+            <tbody id="feedbackTableBody"></tbody>
+          </table>
         </div>
       </div>
 
@@ -1584,6 +1608,8 @@
         ${e.paid_at ? `<span class="admin-sub">${formatDate(e.paid_at)}</span>` : ''}
         ${e.payment_reference ? `<span class="admin-sub">ID ${escapeHtml(e.payment_reference)}</span>
           <span class="admin-sub">RWF ${Number(e.payment_amount_rwf).toLocaleString('en-US')}${e.category === 'Individual' ? '' : ' per person'}</span>` : ''}
+        ${e.paid_at && e.paid_amount_rwf ? `<span class="admin-sub">Received RWF ${e.paid_amount_rwf.toLocaleString('en-US')}</span>
+          <span class="admin-sub">Receipt RBC-${e.receipt_number}</span>` : ''}
         ${e.referenceRepeated ? '<span class="admin-sub" style="color:var(--danger);">Same ID on another enrolment</span>' : ''}
         ${state ? `<button type="button" class="admin-outline-btn paid-btn" data-id="${e.id}" data-paid="${!e.paid_at}" style="margin-top:0.4rem;">${e.paid_at ? 'Undo' : 'Mark as paid'}</button>` : ''}`;
     }
@@ -1777,22 +1803,36 @@
       tableBody.querySelectorAll('.paid-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
           const paid = btn.dataset.paid === 'true';
-          if (!confirm(paid
-            ? 'Have you seen this money in your account? We will email the student that their payment was received.'
-            : 'Undo this? The student will be shown as not paid. They are not emailed.')) return;
+          let amountRwf;
+          if (paid) {
+            const e = latestEnrolments.find(x => x.id === btn.dataset.id);
+            const isGroup = e.category !== 'Individual';
+            const answer = prompt(
+              `How much did you receive from ${e.first_name} ${e.last_name}, in Rwandan francs? Check it in your account first: we will email them a receipt for this amount.${isGroup ? ' This is a group, so enter the total.' : ''}`,
+              isGroup ? '' : e.payment_amount_rwf || '',
+            );
+            if (answer === null) return;
+            const digits = answer.replace(/RWF|FRW|[\s,]/gi, '');
+            amountRwf = /^\d+$/.test(digits) ? Number(digits) : 0;
+            if (!amountRwf) {
+              alert('Please enter the amount as a whole number, for example 50,750. Nothing was saved.');
+              return;
+            }
+          } else if (!confirm('Undo this? The student will be shown as not paid and can no longer download the receipt. They are not emailed.')) return;
           btn.disabled = true;
 
           try {
             const res = await fetch(`${window.rbcApiBaseUrl}/api/admin/enrolments/${btn.dataset.id}/paid`, {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json', ...authHeader },
-              body: JSON.stringify({ paid }),
+              body: JSON.stringify({ paid, amountRwf }),
             });
 
             // 404 means it already changed (e.g. in another tab), so
             // reloading the list is the right outcome for that too.
             if (!res.ok && res.status !== 404) {
-              alert('Could not save this. Please try again.');
+              const { error } = await res.json().catch(() => ({}));
+              alert(error || 'Could not save this. Please try again.');
               btn.disabled = false;
               return;
             }
@@ -2882,6 +2922,8 @@
         { header: 'Level', value: e => e.level },
         { header: 'Status', value: e => e.status },
         { header: 'Paid On', value: e => e.paid_at },
+        { header: 'Received (RWF)', value: e => e.paid_amount_rwf },
+        { header: 'Receipt Number', value: e => (e.paid_amount_rwf ? `RBC-${e.receipt_number}` : '') },
         { header: 'MoMo Transaction ID', value: e => e.payment_reference },
         { header: 'Fee Per Person (RWF)', value: e => e.payment_amount_rwf },
         { header: 'Submitted', value: e => e.created_at },
@@ -3778,6 +3820,62 @@
       }
     }
 
+    // ── FEEDBACK ──
+    const feedbackTableBody = document.getElementById('feedbackTableBody');
+    const feedbackSummary = document.getElementById('feedbackSummary');
+
+    function homepageCell(f) {
+      if (!f.may_publish) return 'Not allowed by the student';
+      if (!f.liked) return 'No comment to show';
+      return `${f.published_at ? '<span class="admin-status admin-status-confirmed">shown</span>' : ''}
+        <button type="button" class="admin-outline-btn publish-btn" data-id="${f.id}" data-published="${!f.published_at}">${f.published_at ? 'Take down' : 'Show on homepage'}</button>`;
+    }
+
+    async function loadFeedback() {
+      try {
+        const res = await fetch(`${window.rbcApiBaseUrl}/api/admin/feedback`, { headers: authHeader });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const list = await res.json();
+        const average = list.reduce((sum, f) => sum + f.rating, 0) / list.length;
+        feedbackSummary.textContent = list.length
+          ? `${list.length} answer${list.length === 1 ? '' : 's'}, average ${average.toFixed(1)} out of 5`
+          : '';
+        feedbackTableBody.innerHTML = list.map(f => `
+          <tr>
+            <td>${escapeHtml(fullName(f.enrolment))}</td>
+            <td>${escapeHtml(courseNames[f.enrolment.course_slug] || f.enrolment.course_slug)}${f.enrolment.workshop ? `<span class="admin-sub">${escapeHtml(f.enrolment.workshop.venue)}, ${formatDate(f.enrolment.workshop.start_date)}</span>` : ''}</td>
+            <td>${f.rating} out of 5</td>
+            <td class="admin-message-cell">${escapeHtml(f.liked) || '—'}</td>
+            <td class="admin-message-cell">${escapeHtml(f.improve) || '—'}</td>
+            <td>${formatDate(f.created_at)}</td>
+            <td>${homepageCell(f)}</td>
+          </tr>`).join('') || '<tr><td colspan="7">No feedback yet.</td></tr>';
+      } catch (err) {
+        feedbackSummary.textContent = 'Could not load the feedback. Open this tab again to retry.';
+      }
+    }
+
+    feedbackTableBody.addEventListener('click', async (event) => {
+      const btn = event.target.closest('.publish-btn');
+      if (!btn) return;
+      btn.disabled = true;
+      try {
+        const res = await fetch(`${window.rbcApiBaseUrl}/api/admin/feedback/${btn.dataset.id}/published`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', ...authHeader },
+          body: JSON.stringify({ published: btn.dataset.published === 'true' }),
+        });
+        if (!res.ok) {
+          const { error } = await res.json().catch(() => ({}));
+          alert(error || 'Could not save this. Please try again.');
+        }
+        await loadFeedback();
+      } catch (err) {
+        alert('Could not reach the server. Please check your connection.');
+      }
+      btn.disabled = false;
+    });
+
     const tabs = [
       { tab: tabEnrolments, section: enrolmentsSection, onShow: null },
       { tab: tabMessages, section: messagesSection, onShow: () => { if (!messagesLoaded) { messagesLoaded = true; loadMessages(); } } },
@@ -3786,6 +3884,7 @@
         // Payments may have changed in the Enrolments tab.
         if (attendeesPanel.classList.contains('visible') && !markingCompleted) openAttendees(attendeesWorkshop);
       } },
+      { tab: document.getElementById('tabFeedback'), section: document.getElementById('feedbackSection'), onShow: loadFeedback },
       { tab: tabContent, section: contentSection, onShow: null },
       { tab: document.getElementById('tabPrices'), section: document.getElementById('pricesSection'), onShow: () => { loadPrices(); loadPaymentSettings(); } },
       { tab: tabThesis, section: thesisSection, onShow: () => { if (!thesisLoaded) { thesisLoaded = true; loadThesisRequests(); } } },

@@ -699,7 +699,8 @@ describe('team alerts', () => {
       method, headers: { ...user.authHeader, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     });
     const state = async () => (await (await fetch(url, { headers: student.authHeader })).json()).state;
-    const markPaid = (paid) => send(`${API}/api/admin/enrolments/${enrolment.id}/paid`, 'PATCH', { paid }, admin);
+    const markPaid = (paid, amountRwf = 50750) => send(`${API}/api/admin/enrolments/${enrolment.id}/paid`, 'PATCH', { paid, amountRwf }, admin);
+    const receipt = async () => (await (await fetch(url, { headers: student.authHeader })).json()).receipt;
 
     try {
       assert.equal((await fetch(url)).status, 401);
@@ -717,14 +718,46 @@ describe('team alerts', () => {
 
       assert.equal((await markPaid(true)).status, 404, 'not confirmed yet');
       await serverSupabase.from('enrolments').update({ status: 'confirmed' }).eq('id', enrolment.id);
+      for (const bad of [null, 0, -5, 10.5, '50750', 100_000_001]) {
+        assert.equal((await markPaid(true, bad)).status, 400, String(bad));
+      }
       assert.equal((await markPaid(true)).status, 200);
       assert.equal(await state(), 'paid');
+      const { number, lines } = await receipt();
+      assert.match(number, /^RBC-\d{4,}$/);
+      assert.deepEqual(lines.at(-1), ['Amount received', 'RWF 50,750']);
+      await waitForLog(`skipped "Your receipt ${number}`);
       assert.equal((await markPaid(true)).status, 404, 'emailed once');
       assert.equal((await markPaid(false)).status, 200);
       assert.notEqual(await state(), 'paid');
+      assert.equal(await receipt(), undefined);
+      // Corrected: same number, new amount.
+      assert.equal((await markPaid(true, 40000)).status, 200);
+      const corrected = await receipt();
+      assert.equal(corrected.number, number);
+      assert.equal(corrected.lines.at(-1)[1], 'RWF 40,000');
     } finally {
       await serverSupabase.from('enrolments').delete().eq('id', enrolment.id);
       await Promise.all([deleteTestUser(student.userId), deleteTestUser(admin.userId)]);
+    }
+  });
+
+  test('feedback needs a valid link, and only an admin sees the answers', async () => {
+    const user = await createTestUser();
+    const post = (id, body) => fetch(`${API}/api/feedback/${id}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+    try {
+      assert.ok(Array.isArray(await (await fetch(`${API}/api/feedback/published`)).json()));
+      for (const id of ['x', crypto.randomUUID()]) {
+        assert.equal((await fetch(`${API}/api/feedback/${id}`)).status, 404);
+        assert.equal((await post(id, { rating: 5 })).status, 404);
+      }
+      assert.equal((await post(crypto.randomUUID(), { rating: 9 })).status, 400);
+      assert.equal((await fetch(`${API}/api/admin/feedback`, { headers: user.authHeader })).status, 403);
+      assert.equal((await fetch(`${API}/api/reminders/feedback`, { method: 'POST' })).status, 401);
+    } finally {
+      await deleteTestUser(user.userId);
     }
   });
 

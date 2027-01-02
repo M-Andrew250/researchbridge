@@ -172,6 +172,7 @@
     }
 
     /* PAYMENT */
+    #receiptBtn[hidden],
     #proceedToPayment[hidden] {
       display: none;
     }
@@ -407,6 +408,7 @@
             <div class="detail-stub-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="../images/icons.svg#card"/></svg></div>
             <h3 id="payMessageTitle">Loading…</h3>
             <p id="payMessageText"></p>
+            <button type="button" class="btn-primary" id="receiptBtn" style="margin-top:1.2rem; border:none; cursor:pointer;" hidden>Download receipt (PDF)</button>
           </div>
 
           <div class="detail-card" id="payCard" hidden>
@@ -504,6 +506,7 @@
   </footer>
 
   <script src="../js/main.js"></script>
+  <script src="../js/receipt.js"></script>
   <script>
     // ── TABS ──
     document.querySelectorAll('.detail-tab').forEach(tab => {
@@ -519,7 +522,24 @@
       document.querySelector('.detail-tab[data-tab="payment"]').click();
     });
 
+    // The link in the receipt email.
+    if (window.location.hash === '#payment') document.getElementById('proceedToPayment').click();
+
     // ── PAYMENT ──
+    let receipt = null;
+    document.getElementById('receiptBtn').addEventListener('click', async (event) => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      button.textContent = 'Preparing…';
+      try {
+        await window.rbcDownloadReceipt(receipt);
+      } catch (err) {
+        alert('Could not make the PDF. Please check your connection and try again. Your receipt is also in the email we sent you.');
+      }
+      button.disabled = false;
+      button.textContent = 'Download receipt (PDF)';
+    });
+
     const payForm = document.getElementById('payForm');
     const payReference = document.getElementById('payReference');
     const payMessages = {
@@ -556,6 +576,8 @@
         document.getElementById('paySubmit').textContent = payment.reference ? 'Save the new ID' : 'I have paid';
       }
 
+      receipt = payment.receipt;
+      document.getElementById('receiptBtn').hidden = !receipt;
       if (payment.state === 'paid') {
         document.getElementById('seatTitle').textContent = 'Your seat is confirmed';
         document.getElementById('seatText').textContent = seatDetails;

@@ -69,6 +69,7 @@ researchbridge/
 │   ├── main.js                  Loaded on every page (see §4)
 │   ├── certificate-render.js    Draws the certificate (canvas + vector PDF + QR);
 │   │                             shared by dashboard.html and verify-certificate.html
+│   ├── receipt.js               Payment receipt PDF, for enrolment-detail
 │   └── countries.js             Country list for signup and enrolment forms
 ├── images/, videos/              Static assets; images/icons.svg holds the line icons
 ├── pages/
@@ -80,6 +81,7 @@ researchbridge/
 │   ├── enrol                     Enrolment form (Online / In-Person)
 │   ├── enrolment-detail          One In-Person enrolment (venue, date, trainer, fee)
 │   ├── learn                     Online learning platform
+│   ├── feedback                  Feedback form after a training, opened from an email
 │   ├── verify-certificate        Public certificate check by ID
 │   ├── thesis-editing            Service page + quote calculator
 │   ├── thesis-request            5-step thesis request wizard (file upload)
@@ -274,6 +276,10 @@ unless `profiles.is_admin`). 🔒 = strict rate limit (10 per 15 min per IP).
 | `POST /reminders/pending-enrolments` | `CRON_SECRET` | Email the team every pending enrolment; called weekly by GitHub Actions |
 | `POST /reminders/waitlists` | `CRON_SECRET` | Tell people waiting for a training about an open seat, if that failed earlier; called daily by GitHub Actions |
 | `POST /reminders/payments` | `CRON_SECRET` | Remind confirmed students who haven't paid for an upcoming training; called daily by GitHub Actions |
+| `GET /feedback/published` | public | Comments the team chose to show on the homepage: first name, course, rating, text |
+| `GET /feedback/:enrolmentId` | public | The training a feedback form is about, and whether it is open, early or already done |
+| `POST /feedback/:enrolmentId` 🔒 | public | Send feedback, once per enrolment; alerts the team |
+| `POST /reminders/feedback` | `CRON_SECRET` | Ask students how a training that has just ended was; called daily by GitHub Actions |
 | `/admin/*` | admin | Everything behind the admin panel tabs (see `routes/admin.js`) |
 
 \* **online** = `requireAuth` + `verifyOnlineEnrolment`.
@@ -293,8 +299,11 @@ MoMo code and the fee in francs (the training's fee, else the course
 price, × the admin's rate). A training fee that isn't a plain dollar or
 franc amount is never guessed: the student is told the team will
 contact them. The student sends their transaction ID, the team finds it
-in the MoMo account and clicks "Mark as paid", which sets
-`enrolments.paid_at`. An ID used twice is flagged in the Enrolments tab.
+in the MoMo account, clicks "Mark as paid" and enters the amount
+received, which sets `enrolments.paid_at` and `paid_amount_rwf`. The
+database gives a receipt number (RBC-1001 onwards) the first time, kept
+if it is undone and redone. The receipt is emailed, and `js/receipt.js`
+makes the PDF in the browser. An ID used twice is flagged in the Enrolments tab.
 Unpaid students are reminded twice (§9); nobody loses a seat automatically.
 
 **Attendees** (admin Workshops tab) lists a training's confirmed students
@@ -307,6 +316,12 @@ don't run scripts, so `netlify/edge-functions/training-preview.js` puts
 the course, date and venue in the page's head; if the API is slow or
 fails, the page is sent with its general preview. Its `DEFAULT_*` texts
 must match the page (tested).
+
+**Feedback** (`training_feedback`). The day after a training ends,
+confirmed students get a personal link to `pages/feedback.html?id=`
+(their enrolment ID; no login). The Feedback tab lists the answers. A
+comment appears on the homepage only if its writer allowed it *and* an
+admin shows it; the database enforces the first part.
 
 **Waitlist for full trainings** (`workshop_waitlist`). When a seat opens
 (a cancellation or a higher limit), everyone waiting is emailed once and
@@ -349,7 +364,8 @@ online waitlist, which is kept in `contact_messages`.
 - **`trainingWaitlist.js`** — waiting for a full training, and telling people when a seat opens. `updateTrainingWaitlist()` runs after anything that may change a training's seats.
 - **`remindOnce.js`** — marks a row before emailing, so repeated or overlapping runs email once.
 - **`coursePrices.js`** — reads, checks and saves course prices.
-- **`payments.js`** — MoMo settings, what an enrolment owes, and its transaction ID.
+- **`payments.js`** — MoMo settings, what an enrolment owes, its transaction ID, and its receipt.
+- **`feedback.js`** — asking for feedback after a training, saving it, and choosing what the homepage shows.
 - **`courseNames.js`** — slug → display name (see duplication note in §9).
 - **`errors.js`** — `sendServerError()`: logs the real error, alerts
   the team, and returns a generic 500 so DB internals never reach the
@@ -369,7 +385,7 @@ with a dev server on 4000) and sends real HTTP requests to the
 Supabase project in `server/.env`. Each test creates throwaway
 users/enrolments/content and deletes them afterward.
 
-Covered (60 tests): MoMo payments, training details, calendar entries and link previews, training waitlists, payment reminders, seat limits, training reminders, course prices, group emails, error alerts, in-person completion and certificates, past training dates, the weekly limit on progress reminders, emailing the waitlist, the weekly reminder, the online waitlist and account requirement, team alert and thesis status emails, thesis
+Covered (66 tests): MoMo payments, receipts, feedback after a training, training details, calendar entries and link previews, training waitlists, payment reminders, seat limits, training reminders, course prices, group emails, error alerts, in-person completion and certificates, past training dates, the weekly limit on progress reminders, emailing the waitlist, the weekly reminder, the online waitlist and account requirement, team alert and thesis status emails, thesis
 request privacy, failed quizzes not counting towards completion, resetting quiz attempts, phone-duplicate check, profile update, enrolment
 validation, the one-online-course rule (including that catch-alls
 don't block it), cancelling, duplicate in-person blocking, guest
@@ -419,6 +435,7 @@ migration** — write a new one.
 | `20270101120000_add_payment_reminders` | `enrolments.confirmed_at`, `payment_reminder_at`, `last_payment_reminder_at` |
 | `20270102120000_add_training_waitlist` | `workshop_waitlist` (one row per email and training; deleted with the training) |
 | `20270102180000_add_training_details` | `workshops.end_date`, `start_time`, `end_time` (Kigali time), `address`, `details`; all optional |
+| `20270103120000_add_receipts_and_feedback` | `enrolments.paid_amount_rwf`, `receipt_number` (set by a trigger), `feedback_requested_at`; `training_feedback` (one row per enrolment) |
 
 ### Key tables
 - **`profiles`** — one per auth user. `full_name`, `phone`, `country`,
@@ -516,6 +533,7 @@ All templates live in `server/src/lib/email.js`:
 | Thesis status update | Admin changes a request to in progress, completed or cancelled |
 | Course now open | Admin clicks "Email the waitlist" in Course Content |
 | Quiz attempts reset | Admin resets a student's attempts (confirmed enrolments only) |
+| Feedback request | Daily, by the same workflow: confirmed students, the day after their training ends (up to a week late if runs were missed), once each |
 | Training reminder | Daily, by `.github/workflows/training-reminders.yml`: confirmed students, a week before and the day before an upcoming (not closed) training |
 | Payment reminder | Same daily workflow: confirmed students who haven't paid or sent an ID, 3 days after confirmation and 3 days before the training. Only while the MoMo details are set and the fee is readable |
 | Seat open | A seat opens in a training with a waitlist; the daily workflow retries any that failed |

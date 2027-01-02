@@ -4,6 +4,7 @@ import { supabase } from '../config/supabaseClient.js';
 import { courseNames } from '../lib/courseNames.js';
 import { sendPendingEnrolmentsReminder } from '../lib/email.js';
 import { sendServerError } from '../lib/errors.js';
+import { sendFeedbackRequests } from '../lib/feedback.js';
 import { sendPaymentReminders } from '../lib/paymentReminders.js';
 import { sendTrainingReminders } from '../lib/trainingReminders.js';
 import { updateAllTrainingWaitlists } from '../lib/trainingWaitlist.js';
@@ -51,6 +52,20 @@ remindersRouter.post('/payments', async (req, res) => {
     res.json({ ok: true });
   } catch (err) {
     sendServerError(res, err, 'reminders.payments');
+  }
+});
+
+// POST /api/reminders/feedback — daily: asks students how a training that
+// has just ended was.
+remindersRouter.post('/feedback', async (req, res) => {
+  try {
+    const { failed } = await sendFeedbackRequests();
+    if (failed) {
+      return res.status(502).json({ error: 'Some emails could not be sent. Check the server log.' });
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    sendServerError(res, err, 'reminders.feedback');
   }
 });
 
