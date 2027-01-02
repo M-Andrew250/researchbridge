@@ -247,13 +247,23 @@ window.rbcTraining = (() => {
   };
 })();
 
-// Fills the sliding bar under the navbar. Closing it hides it until a
-// different training is next.
+// The training bar and the homepage pop-up, once closed, stay closed while
+// moving between pages. A refresh or a new visit brings them back.
+(() => {
+  const arrival = performance.getEntriesByType('navigation')[0]?.type;
+  const fromThisSite = document.referrer.startsWith(`${window.location.origin}/`);
+  if (arrival === 'reload' || (arrival === 'navigate' && !fromThisSite)) {
+    sessionStorage.removeItem('trainingBarClosed');
+    sessionStorage.removeItem('trainingPopupSeen');
+  }
+})();
+
+// Fills the sliding bar under the navbar.
 (async () => {
   const bar = document.getElementById('trainingBar');
   if (!bar) return;
   const workshop = await window.rbcNextWorkshop();
-  if (!workshop || localStorage.getItem('trainingBarClosed') === workshop.id) return;
+  if (!workshop || sessionStorage.getItem('trainingBarClosed') === workshop.id) return;
 
   const courseNames = {
     excel: 'Excel', python: 'Python', stata: 'Stata', spss: 'SPSS', r: 'R',
@@ -293,7 +303,7 @@ window.rbcTraining = (() => {
   close.setAttribute('aria-label', 'Close training announcement');
   close.textContent = '✕';
   close.addEventListener('click', () => {
-    localStorage.setItem('trainingBarClosed', workshop.id);
+    sessionStorage.setItem('trainingBarClosed', workshop.id);
     bar.hidden = true;
     document.documentElement.classList.remove('has-training-bar');
   });

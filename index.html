@@ -315,7 +315,7 @@
     </section>
 
     <!-- TRAINING POP-UP: opened below when a training is scheduled, once
-         per training for each visitor. -->
+         per visit and again after a refresh (see js/main.js). -->
     <dialog class="training-popup" id="trainingPopup" aria-labelledby="trainingPopupTitle">
         <button type="button" class="training-popup-close" aria-label="Close" data-close>✕</button>
         <p class="home-kicker">Upcoming in-person training</p>
@@ -689,10 +689,10 @@
         };
 
         const inPersonBody = document.getElementById('inPersonPromoBody');
-        // Each visitor sees it once per training.
+        // Once per visit; js/main.js brings it back after a refresh.
         function showTrainingPopup(workshop, courseName, dateLabel, applyUrl) {
           const popup = document.getElementById('trainingPopup');
-          if (localStorage.getItem('trainingPopupSeen') === workshop.id) return;
+          if (sessionStorage.getItem('trainingPopupSeen') === workshop.id) return;
 
           document.getElementById('trainingPopupTitle').textContent = courseName;
           document.getElementById('trainingPopupDate').textContent = dateLabel;
@@ -707,7 +707,7 @@
           document.getElementById('trainingPopupApply').href = applyUrl;
           setTimeout(() => {
             popup.showModal();
-            localStorage.setItem('trainingPopupSeen', workshop.id);
+            sessionStorage.setItem('trainingPopupSeen', workshop.id);
           }, 1200);
         }
 
